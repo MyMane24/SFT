@@ -1,0 +1,21 @@
+using MyMane.API.Models;
+
+namespace MyMane.API.Contracts;
+
+public sealed record LeadRequest(
+    string Name,
+    string MobileNumber,
+    string? Email,
+    string? City,
+    decimal? Budget,
+    RequirementType RequirementType,
+    string? SourceChannel,
+    string? CampaignId,
+    string? AdSource,
+    string? UtmData,
+    string? Notes);
+
+public sealed record LeadStatusRequest(LeadStatus Status);
+public sealed record LeadAssignRequest(int? AssignedToUserId);
+public sealed record LeadFollowUpRequest(DateTime? FollowUpDate);
+public sealed record LeadSearchRequest(string? Search, string? Status, string? SourceChannel, int? AssignedToUserId, DateTime? FollowUpFrom, DateTime? FollowUpTo);

@@ -1,0 +1,188 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MyMane.API.Contracts;
+using MyMane.API.Data;
+using MyMane.API.Models;
+using System.IdentityModel.Tokens.Jwt;
+using MyMane.API.Services;
+
+namespace MyMane.API.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/[controller]")]
+public sealed class LeadsController : ControllerBase
+{
+    private readonly AppDbContext dbContext;
+    private readonly ActivityLogService activityLog;
+
+    public LeadsController(AppDbContext dbContext, ActivityLogService activityLog)
+    {
+        this.dbContext = dbContext;
+        this.activityLog = activityLog;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<Lead>>> GetAll(
+        [FromQuery] string? search,
+        [FromQuery] string? status,
+        [FromQuery] string? sourceChannel,
+        [FromQuery] int? assignedToUserId,
+        [FromQuery] DateTime? followUpFrom,
+        [FromQuery] DateTime? followUpTo,
+        [FromQuery] bool? hasFollowUp,
+        CancellationToken ct)
+    {
+        var query = dbContext.Leads
+            .Include(l => l.AssignedToUser)
+            .AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            query = query.Where(l =>
+                l.Name.ToLower().Contains(term) ||
+                l.MobileNumber.Contains(term) ||
+                (l.LeadNumber != null && l.LeadNumber.ToLower().Contains(term)) ||
+                (l.City != null && l.City.ToLower().Contains(term)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<LeadStatus>(status, true, out var parsedStatus))
+            query = query.Where(l => l.Status == parsedStatus);
+
+        if (!string.IsNullOrWhiteSpace(sourceChannel))
+            query = query.Where(l => l.SourceChannel != null && l.SourceChannel == sourceChannel);
+
+        if (assignedToUserId.HasValue)
+            query = query.Where(l => l.AssignedToUserId == assignedToUserId.Value);
+
+        if (followUpFrom.HasValue)
+            query = query.Where(l => l.FollowUpDate >= followUpFrom.Value);
+
+        if (followUpTo.HasValue)
+            query = query.Where(l => l.FollowUpDate <= followUpTo.Value);
+
+        if (hasFollowUp == true)
+            query = query.Where(l => l.FollowUpDate != null);
+
+        var leads = await query.OrderByDescending(l => l.CreatedAt).ToListAsync(ct);
+        return Ok(leads);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<Lead>> GetById(int id, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads
+            .Include(l => l.AssignedToUser)
+            .Include(l => l.SiteVisits)
+            .Include(l => l.Payments)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(l => l.Id == id, ct);
+        return lead is null ? NotFound() : Ok(lead);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<Lead>> Create(LeadRequest request, CancellationToken ct)
+    {
+        var mobileExists = await dbContext.Leads.AnyAsync(l => l.MobileNumber == request.MobileNumber, ct);
+        if (mobileExists)
+            return Conflict(new { message = "A lead with this mobile number already exists. Possible duplicate.", existingMobile = request.MobileNumber });
+
+        var lead = new Lead
+        {
+            LeadNumber = $"L-{DateTime.UtcNow:yyyyMMddHHmmssfff}",
+            Name = request.Name,
+            MobileNumber = request.MobileNumber,
+            Email = request.Email,
+            City = request.City,
+            Budget = request.Budget,
+            RequirementType = request.RequirementType,
+            SourceChannel = request.SourceChannel,
+            CampaignId = request.CampaignId,
+            AdSource = request.AdSource,
+            UtmData = request.UtmData,
+            Notes = request.Notes,
+            Status = LeadStatus.NewLead
+        };
+
+        dbContext.Leads.Add(lead);
+        await dbContext.SaveChangesAsync(ct);
+
+        var userId = GetCurrentUserId();
+        await activityLog.LogAsync(userId, $"Created lead '{lead.Name}'", "Lead", lead.Id.ToString(), ct);
+
+        return CreatedAtAction(nameof(GetById), new { id = lead.Id }, lead);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, LeadRequest request, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (lead is null) return NotFound();
+
+        lead.Name = request.Name;
+        lead.MobileNumber = request.MobileNumber;
+        lead.Email = request.Email;
+        lead.City = request.City;
+        lead.Budget = request.Budget;
+        lead.RequirementType = request.RequirementType;
+        lead.SourceChannel = request.SourceChannel;
+        lead.CampaignId = request.CampaignId;
+        lead.AdSource = request.AdSource;
+        lead.UtmData = request.UtmData;
+        lead.Notes = request.Notes;
+        lead.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(GetCurrentUserId(), $"Updated lead '{lead.Name}'", "Lead", id.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/status")]
+    public async Task<IActionResult> UpdateStatus(int id, LeadStatusRequest request, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (lead is null) return NotFound();
+
+        lead.Status = request.Status;
+        lead.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(GetCurrentUserId(), $"Updated lead '{lead.Name}' status to {request.Status}", "Lead", id.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/assign")]
+    [Authorize(Roles = "OpsHead")]
+    public async Task<IActionResult> Assign(int id, LeadAssignRequest request, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (lead is null) return NotFound();
+
+        lead.AssignedToUserId = request.AssignedToUserId;
+        lead.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(GetCurrentUserId(), $"Assigned lead '{lead.Name}' to user {request.AssignedToUserId}", "Lead", id.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/follow-up")]
+    public async Task<IActionResult> SetFollowUp(int id, LeadFollowUpRequest request, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (lead is null) return NotFound();
+
+        lead.FollowUpDate = request.FollowUpDate;
+        lead.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        var dateStr = request.FollowUpDate?.ToString("yyyy-MM-dd") ?? "none";
+        await activityLog.LogAsync(GetCurrentUserId(), $"Set follow-up for lead '{lead.Name}' to {dateStr}", "Lead", id.ToString(), ct);
+        return NoContent();
+    }
+
+    private int GetCurrentUserId() =>
+        int.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var uid) ? uid : 0;
+}
