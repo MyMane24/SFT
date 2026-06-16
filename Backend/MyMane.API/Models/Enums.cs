@@ -5,7 +5,12 @@ public enum UserRoleName
     OpsHead = 1,
     SalesAssociate = 2,
     DocumentationTeam = 3,
-    FieldAssociate = 4
+    FieldAssociate = 4,
+    CRS = 5,
+    CoreTeam = 6,
+    DocExecutive = 7,
+    DocTeamHead = 8,
+    Founder = 9
 }
 
 public enum LeadStatus
@@ -55,4 +60,48 @@ public enum PaymentStatus
     Paid = 2,
     Failed = 3,
     Expired = 4
+}
+
+public enum LeadType
+{
+    Owner = 1,
+    Buyer = 2,
+    Tenant = 3
+}
+
+public enum LeadQuality
+{
+    Cold = 1,
+    Warm = 2,
+    Hot = 3
+}
+
+public enum EvaluationRecommendation
+{
+    Proceed = 1,
+    OnHold = 2,
+    Decline = 3
+}
+
+public enum DocumentStatus
+{
+    Pending = 1,
+    Collected = 2,
+    Verified = 3,
+    Rejected = 4
+}
+
+public enum EscalationPriority
+{
+    Normal = 1,
+    High = 2,
+    Critical = 3
+}
+
+public enum EscalationStatus
+{
+    Open = 1,
+    InProgress = 2,
+    Resolved = 3,
+    Closed = 4
 }

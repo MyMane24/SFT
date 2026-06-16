@@ -73,6 +73,60 @@ export const apiService = {
   publishProperty: (token: string, id: number) =>
     request(`/api/Properties/${id}/publish`, { method: 'PATCH', token }),
 
+  // Property - new SOP features
+  scheduleOfficeVisit: (token: string, id: number, scheduledAt: string | null) =>
+    request(`/api/Properties/${id}/office-visit`, { method: 'PATCH', token, body: JSON.stringify({ scheduledAt }) }),
+  completeOfficeVisit: (token: string, id: number) =>
+    request(`/api/Properties/${id}/office-visit/complete`, { method: 'PATCH', token }),
+  setListingFee: (token: string, id: number, listingFee: number) =>
+    request(`/api/Properties/${id}/listing-fee`, { method: 'PATCH', token, body: JSON.stringify({ listingFee }) }),
+  markFeePaid: (token: string, id: number, paymentDate: string) =>
+    request(`/api/Properties/${id}/listing-fee/pay`, { method: 'PATCH', token, body: JSON.stringify({ paymentDate }) }),
+  setCrystalClearTitle: (token: string, id: number, isCrystalClearTitle: boolean) =>
+    request(`/api/Properties/${id}/crystal-clear-title`, { method: 'PATCH', token, body: JSON.stringify({ isCrystalClearTitle }) }),
+
+  // Property Evaluations (14-Parameter Framework)
+  getEvaluations: (token: string, params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request(`/api/property-evaluations${qs}`, { token });
+  },
+  getEvaluation: (token: string, id: number) =>
+    request(`/api/property-evaluations/${id}`, { token }),
+  createEvaluation: (token: string, data: any) =>
+    request('/api/property-evaluations', { method: 'POST', token, body: JSON.stringify(data) }),
+  reviewEvaluation: (token: string, id: number, data: any) =>
+    request(`/api/property-evaluations/${id}/review`, { method: 'PATCH', token, body: JSON.stringify(data) }),
+
+  // Document Submissions
+  getDocumentSubmissions: (token: string, params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request(`/api/document-submissions${qs}`, { token });
+  },
+  getDocumentSubmission: (token: string, id: number) =>
+    request(`/api/document-submissions/${id}`, { token }),
+  createDocumentSubmission: (token: string, data: any) =>
+    request('/api/document-submissions', { method: 'POST', token, body: JSON.stringify(data) }),
+  markDocumentsCollected: (token: string, id: number) =>
+    request(`/api/document-submissions/${id}/collect`, { method: 'PATCH', token }),
+  verifyDocuments: (token: string, id: number, data: any) =>
+    request(`/api/document-submissions/${id}/verify`, { method: 'PATCH', token, body: JSON.stringify(data) }),
+
+  // Escalations
+  getEscalations: (token: string, params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request(`/api/escalations${qs}`, { token });
+  },
+  getEscalation: (token: string, id: number) =>
+    request(`/api/escalations/${id}`, { token }),
+  createEscalation: (token: string, data: any) =>
+    request('/api/escalations', { method: 'POST', token, body: JSON.stringify(data) }),
+  assignEscalation: (token: string, id: number, assignedToId: number | null) =>
+    request(`/api/escalations/${id}/assign`, { method: 'PATCH', token, body: JSON.stringify({ assignedToId }) }),
+  resolveEscalation: (token: string, id: number, resolution: string) =>
+    request(`/api/escalations/${id}/resolve`, { method: 'PATCH', token, body: JSON.stringify({ resolution }) }),
+  closeEscalation: (token: string, id: number) =>
+    request(`/api/escalations/${id}/close`, { method: 'PATCH', token }),
+
   // Site Visits
   getSiteVisits: (token: string, params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';

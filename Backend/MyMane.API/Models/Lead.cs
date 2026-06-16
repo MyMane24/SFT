@@ -25,6 +25,10 @@ public sealed class Lead
 
     public RequirementType RequirementType { get; set; }
 
+    public LeadType LeadType { get; set; } = LeadType.Buyer;
+
+    public LeadQuality? Quality { get; set; }
+
     [MaxLength(100)]
     public string? SourceChannel { get; set; }
 

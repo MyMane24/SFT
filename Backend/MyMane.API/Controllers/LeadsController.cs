@@ -32,6 +32,8 @@ public sealed class LeadsController : ControllerBase
         [FromQuery] DateTime? followUpFrom,
         [FromQuery] DateTime? followUpTo,
         [FromQuery] bool? hasFollowUp,
+        [FromQuery] string? leadType,
+        [FromQuery] string? quality,
         CancellationToken ct)
     {
         var query = dbContext.Leads
@@ -66,6 +68,12 @@ public sealed class LeadsController : ControllerBase
         if (hasFollowUp == true)
             query = query.Where(l => l.FollowUpDate != null);
 
+        if (!string.IsNullOrWhiteSpace(leadType) && Enum.TryParse<LeadType>(leadType, true, out var lt))
+            query = query.Where(l => l.LeadType == lt);
+
+        if (!string.IsNullOrWhiteSpace(quality) && Enum.TryParse<LeadQuality>(quality, true, out var lq))
+            query = query.Where(l => l.Quality == lq);
+
         var leads = await query.OrderByDescending(l => l.CreatedAt).ToListAsync(ct);
         return Ok(leads);
     }
@@ -98,6 +106,8 @@ public sealed class LeadsController : ControllerBase
             City = request.City,
             Budget = request.Budget,
             RequirementType = request.RequirementType,
+            LeadType = request.LeadType,
+            Quality = request.Quality,
             SourceChannel = request.SourceChannel,
             CampaignId = request.CampaignId,
             AdSource = request.AdSource,
@@ -127,6 +137,8 @@ public sealed class LeadsController : ControllerBase
         lead.City = request.City;
         lead.Budget = request.Budget;
         lead.RequirementType = request.RequirementType;
+        lead.LeadType = request.LeadType;
+        lead.Quality = request.Quality;
         lead.SourceChannel = request.SourceChannel;
         lead.CampaignId = request.CampaignId;
         lead.AdSource = request.AdSource;

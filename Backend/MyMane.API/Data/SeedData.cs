@@ -8,10 +8,9 @@ public static class SeedData
 {
     public static async Task InitializeAsync(AppDbContext dbContext, PasswordHasherService hasher, CancellationToken cancellationToken = default)
     {
-        // Apply pending migrations
         await dbContext.Database.MigrateAsync(cancellationToken);
 
-        var roles = new[] { "OpsHead", "SalesAssociate", "DocumentationTeam", "FieldAssociate" };
+        var roles = new[] { "OpsHead", "SalesAssociate", "DocumentationTeam", "FieldAssociate", "CRS", "CoreTeam", "DocExecutive", "DocTeamHead", "Founder" };
 
         foreach (var roleName in roles)
         {
@@ -24,7 +23,6 @@ public static class SeedData
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // Create default admin if none exists
         var adminMobile = "9999999999";
         var admin = await dbContext.Users.FirstOrDefaultAsync(u => u.MobileNumber == adminMobile, cancellationToken);
         if (admin is null)

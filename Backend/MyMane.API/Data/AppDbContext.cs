@@ -16,6 +16,9 @@ public sealed class AppDbContext : DbContext
     public DbSet<SiteVisit> SiteVisits => Set<SiteVisit>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+    public DbSet<PropertyEvaluation> PropertyEvaluations => Set<PropertyEvaluation>();
+    public DbSet<DocumentSubmission> DocumentSubmissions => Set<DocumentSubmission>();
+    public DbSet<Escalation> Escalations => Set<Escalation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -59,6 +62,54 @@ public sealed class AppDbContext : DbContext
             .HasOne(p => p.VerifiedBy)
             .WithMany()
             .HasForeignKey(p => p.VerifiedById)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<PropertyEvaluation>()
+            .HasOne(e => e.Property)
+            .WithMany(p => p.Evaluations)
+            .HasForeignKey(e => e.PropertyId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<PropertyEvaluation>()
+            .HasOne(e => e.EvaluatedBy)
+            .WithMany()
+            .HasForeignKey(e => e.EvaluatedById)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PropertyEvaluation>()
+            .HasOne(e => e.ReviewedBy)
+            .WithMany()
+            .HasForeignKey(e => e.ReviewedById)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<DocumentSubmission>()
+            .HasOne(d => d.Property)
+            .WithOne(p => p.DocumentSubmission)
+            .HasForeignKey<DocumentSubmission>(d => d.PropertyId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<DocumentSubmission>()
+            .HasOne(d => d.CollectedBy)
+            .WithMany()
+            .HasForeignKey(d => d.CollectedById)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<DocumentSubmission>()
+            .HasOne(d => d.VerifiedBy)
+            .WithMany()
+            .HasForeignKey(d => d.VerifiedById)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Escalation>()
+            .HasOne(e => e.RaisedBy)
+            .WithMany()
+            .HasForeignKey(e => e.RaisedById)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Escalation>()
+            .HasOne(e => e.AssignedTo)
+            .WithMany()
+            .HasForeignKey(e => e.AssignedToId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

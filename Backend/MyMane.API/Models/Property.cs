@@ -37,11 +37,25 @@ public sealed class Property
     public int UrgencyScore { get; set; }
     public bool IsPublished { get; set; }
 
+    public bool IsCrystalClearTitle { get; set; }
+
+    public decimal? ListingFee { get; set; }
+    public bool ListingFeePaid { get; set; }
+    public DateTime? FeePaymentDate { get; set; }
+
+    public DateTime? OwnerOfficeVisitScheduledAt { get; set; }
+    public DateTime? OwnerOfficeVisitCompletedAt { get; set; }
+
     public int? VerifiedById { get; set; }
     public AppUser? VerifiedBy { get; set; }
     public DateTime? VerifiedAt { get; set; }
 
     public PropertyStatus Status { get; set; } = PropertyStatus.Draft;
+
+    public ICollection<PropertyEvaluation> Evaluations { get; set; } = new List<PropertyEvaluation>();
+
+    public int? DocumentSubmissionId { get; set; }
+    public DocumentSubmission? DocumentSubmission { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

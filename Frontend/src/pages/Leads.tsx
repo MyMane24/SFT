@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLeads } from '../hooks/useLeads';
-import { Lead, LeadStatusLabels } from '../types';
+import { Lead, LeadStatusLabels, LeadTypeLabels, LeadQualityLabels } from '../types';
 import { Card } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
@@ -11,11 +11,15 @@ export default function LeadsPage() {
   const [showModal, setShowModal] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [leadTypeFilter, setLeadTypeFilter] = useState('');
+  const [qualityFilter, setQualityFilter] = useState('');
 
   function handleSearch() {
     const params: Record<string, string> = {};
     if (search.trim()) params.search = search.trim();
     if (statusFilter) params.status = statusFilter;
+    if (leadTypeFilter) params.leadType = leadTypeFilter;
+    if (qualityFilter) params.quality = qualityFilter;
     refetch(params);
   }
 
@@ -31,19 +35,38 @@ export default function LeadsPage() {
         </Button>
       </div>
 
-      {/* Search & Filter */}
-      <div className="flex gap-4">
+      <div className="flex gap-4 flex-wrap">
         <input
           type="text"
           placeholder="Search by name, mobile, city, lead ID..."
           value={search}
           onChange={e => setSearch(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleSearch()}
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+          className="flex-1 min-w-[200px] px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
         />
         <select
+          value={leadTypeFilter}
+          onChange={e => setLeadTypeFilter(e.target.value)}
+          className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
+        >
+          <option value="">All Types</option>
+          {Object.entries(LeadTypeLabels).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+        <select
+          value={qualityFilter}
+          onChange={e => setQualityFilter(e.target.value)}
+          className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
+        >
+          <option value="">All Quality</option>
+          {Object.entries(LeadQualityLabels).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+        <select
           value={statusFilter}
-          onChange={e => { setStatusFilter(e.target.value); setTimeout(handleSearch, 0); }}
+          onChange={e => setStatusFilter(e.target.value)}
           className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
         >
           <option value="">All Status</option>
@@ -70,8 +93,10 @@ export default function LeadsPage() {
                   </div>
                   <p className="text-sm text-gray-600 mt-1">{lead.mobileNumber}</p>
                   <p className="text-xs text-gray-500">
-                    {lead.city ? lead.city : ''}
-                    {lead.budget ? ` ${lead.city ? '•' : ''} ₹${Number(lead.budget).toLocaleString()}` : ''}
+                    {LeadTypeLabels[lead.leadType] ?? 'Lead'}
+                    {lead.quality ? ` • ${LeadQualityLabels[lead.quality]}` : ''}
+                    {lead.city ? ` • ${lead.city}` : ''}
+                    {lead.budget ? ` • ₹${Number(lead.budget).toLocaleString()}` : ''}
                     {lead.sourceChannel ? ` • ${lead.sourceChannel}` : ''}
                   </p>
                   <div className="flex items-center gap-4 mt-3">

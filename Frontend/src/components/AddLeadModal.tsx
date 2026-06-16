@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { X } from 'lucide-react';
 import { apiService } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
-import { RequirementTypeLabels, SourceChannelLabels } from '../types';
+import { RequirementTypeLabels, SourceChannelLabels, LeadTypeLabels, LeadQualityLabels } from '../types';
 import { Input } from './ui/Input';
 import { Button } from './ui/Button';
 
@@ -16,6 +16,8 @@ const leadSchema = z.object({
   city: z.string().optional(),
   budget: z.string().optional(),
   requirementType: z.string().min(1, 'Requirement type is required'),
+  leadType: z.string().min(1, 'Lead type is required'),
+  quality: z.string().optional(),
   sourceChannel: z.string().optional(),
   campaignId: z.string().optional(),
   adSource: z.string().optional(),
@@ -47,6 +49,8 @@ export default function AddLeadModal({ onClose, onSuccess }: Props) {
       adSource: '',
       utmData: '',
       notes: '',
+      leadType: '2',
+      quality: '',
     },
   });
 
@@ -62,6 +66,8 @@ export default function AddLeadModal({ onClose, onSuccess }: Props) {
         city: data.city || null,
         budget: data.budget ? Number(data.budget) : null,
         requirementType: Number(data.requirementType),
+        leadType: Number(data.leadType),
+        quality: data.quality ? Number(data.quality) : null,
         sourceChannel: data.sourceChannel || null,
         campaignId: data.campaignId || null,
         adSource: data.adSource || null,
@@ -114,14 +120,32 @@ export default function AddLeadModal({ onClose, onSuccess }: Props) {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-2">
+              <label className="block text-sm font-medium text-gray-900">Lead Type *</label>
+              <select {...register('leadType')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900">
+                {Object.entries(LeadTypeLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+              {errors.leadType && <span className="text-sm text-red-600">{errors.leadType.message}</span>}
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="block text-sm font-medium text-gray-900">Quality (Buyer/Tenant)</label>
+              <select {...register('quality')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900">
+                <option value="">Not set</option>
+                {Object.entries(LeadQualityLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
             <Input label="Budget (₹)" type="number" placeholder="5000000" {...register('budget')} error={errors.budget?.message} />
 
             <div className="flex flex-col gap-2">
               <label className="block text-sm font-medium text-gray-900">Requirement Type *</label>
-              <select
-                {...register('requirementType')}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
-              >
+              <select {...register('requirementType')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900">
                 <option value="">Select type</option>
                 {Object.entries(RequirementTypeLabels).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
@@ -135,10 +159,7 @@ export default function AddLeadModal({ onClose, onSuccess }: Props) {
 
           <div className="flex flex-col gap-2">
             <label className="block text-sm font-medium text-gray-900">Source Channel</label>
-            <select
-              {...register('sourceChannel')}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
-            >
+            <select {...register('sourceChannel')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900">
               <option value="">Select source</option>
               {Object.entries(SourceChannelLabels).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
@@ -165,12 +186,8 @@ export default function AddLeadModal({ onClose, onSuccess }: Props) {
           </div>
 
           <div className="flex gap-3 pt-2">
-            <Button type="button" variant="outline" size="lg" className="flex-1" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" size="lg" className="flex-1" isLoading={submitting}>
-              Save Lead
-            </Button>
+            <Button type="button" variant="outline" size="lg" className="flex-1" onClick={onClose}>Cancel</Button>
+            <Button type="submit" variant="primary" size="lg" className="flex-1" isLoading={submitting}>Save Lead</Button>
           </div>
         </form>
       </div>

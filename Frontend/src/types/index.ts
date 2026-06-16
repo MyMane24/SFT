@@ -25,6 +25,8 @@ export interface Lead {
   city: string | null;
   budget: number | null;
   requirementType: number;
+  leadType: number;
+  quality: number | null;
   sourceChannel: string | null;
   campaignId: string | null;
   adSource: string | null;
@@ -44,6 +46,8 @@ export interface LeadRequest {
   city?: string;
   budget?: number;
   requirementType: number;
+  leadType: number;
+  quality?: number;
   sourceChannel?: string;
   campaignId?: string;
   adSource?: string;
@@ -67,6 +71,11 @@ export interface Property {
   longitude: number | null;
   urgencyScore: number;
   isPublished: boolean;
+  isCrystalClearTitle: boolean;
+  listingFee: number | null;
+  listingFeePaid: boolean;
+  ownerOfficeVisitScheduledAt: string | null;
+  ownerOfficeVisitCompletedAt: string | null;
   status: number;
   createdAt: string;
   updatedAt: string;
@@ -85,6 +94,72 @@ export interface PropertyRequest {
   latitude?: number;
   longitude?: number;
   urgencyScore: number;
+}
+
+export interface PropertyEvaluation {
+  id: number;
+  propertyId: number;
+  property?: Property;
+  evaluatedById: number;
+  evaluatedBy?: User;
+  locationConnectivityScore: number;
+  localityDemandScore: number;
+  propertyTypeMarketFitScore: number;
+  pricingVsMarketRateScore: number;
+  constructionQualityScore: number;
+  floorFacingScore: number;
+  configurationScore: number;
+  amenitiesFacilitiesScore: number;
+  legalStatusPotentialScore: number;
+  rentalYieldPotentialScore: number;
+  neighbourhoodProfileScore: number;
+  dealSpeedPotentialScore: number;
+  uniqueSellingPointsScore: number;
+  competitionInAreaScore: number;
+  notes: string | null;
+  recommendation: number;
+  reviewedById: number | null;
+  reviewedBy?: User | null;
+  reviewedAt: string | null;
+  reviewNotes: string | null;
+  createdAt: string;
+}
+
+export interface DocumentSubmission {
+  id: number;
+  propertyId: number;
+  property?: Property;
+  saleDeedCollected: boolean;
+  khataCertificateCollected: boolean;
+  taxReceiptsCollected: boolean;
+  otherDocumentsCollected: boolean;
+  otherDocumentNotes: string | null;
+  status: number;
+  collectedById: number | null;
+  collectedBy?: User | null;
+  collectedAt: string | null;
+  verifiedById: number | null;
+  verifiedBy?: User | null;
+  verifiedAt: string | null;
+  verificationNotes: string | null;
+  createdAt: string;
+}
+
+export interface Escalation {
+  id: number;
+  title: string;
+  description: string | null;
+  entityType: string | null;
+  entityId: string | null;
+  raisedById: number;
+  raisedBy?: User;
+  assignedToId: number | null;
+  assignedTo?: User | null;
+  priority: number;
+  status: number;
+  resolution: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
 }
 
 export interface SiteVisit {
@@ -171,6 +246,18 @@ export const RequirementTypeLabels: Record<number, string> = {
   3: 'Commercial',
 };
 
+export const LeadTypeLabels: Record<number, string> = {
+  1: 'Owner',
+  2: 'Buyer',
+  3: 'Tenant',
+};
+
+export const LeadQualityLabels: Record<number, string> = {
+  1: 'Cold',
+  2: 'Warm',
+  3: 'Hot',
+};
+
 export const SourceChannelLabels: Record<string, string> = {
   website: 'Website Form',
   whatsapp: 'WhatsApp Chatbot',
@@ -219,4 +306,35 @@ export const RoleLabels: Record<string, string> = {
   SalesAssociate: 'Sales Associate',
   DocumentationTeam: 'Documentation Team',
   FieldAssociate: 'Field Associate',
+  CRS: 'CRS / CRP',
+  CoreTeam: 'CORE TEAM',
+  DocExecutive: 'Doc Executive',
+  DocTeamHead: 'Doc Team Head',
+  Founder: 'Founder / CEO',
+};
+
+export const EvaluationRecommendationLabels: Record<number, string> = {
+  1: 'Proceed',
+  2: 'On Hold',
+  3: 'Decline',
+};
+
+export const DocumentStatusLabels: Record<number, string> = {
+  1: 'Pending',
+  2: 'Collected',
+  3: 'Verified',
+  4: 'Rejected',
+};
+
+export const EscalationPriorityLabels: Record<number, string> = {
+  1: 'Normal',
+  2: 'High',
+  3: 'Critical',
+};
+
+export const EscalationStatusLabels: Record<number, string> = {
+  1: 'Open',
+  2: 'In Progress',
+  3: 'Resolved',
+  4: 'Closed',
 };

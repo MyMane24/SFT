@@ -82,6 +82,11 @@ public sealed class PropertiesController : ControllerBase
             p.Longitude,
             p.UrgencyScore,
             p.IsPublished,
+            p.IsCrystalClearTitle,
+            p.ListingFee,
+            p.ListingFeePaid,
+            p.OwnerOfficeVisitScheduledAt,
+            p.OwnerOfficeVisitCompletedAt,
             p.Status,
             p.CreatedAt,
             p.UpdatedAt
@@ -93,7 +98,12 @@ public sealed class PropertiesController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<object>> GetById(int id, CancellationToken ct)
     {
-        var p = await dbContext.Properties.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+        var p = await dbContext.Properties
+            .Include(x => x.Evaluations)
+            .Include(x => x.DocumentSubmission)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id, ct);
+
         if (p is null) return NotFound();
 
         return Ok(new
@@ -113,9 +123,31 @@ public sealed class PropertiesController : ControllerBase
             p.Longitude,
             p.UrgencyScore,
             p.IsPublished,
+            p.IsCrystalClearTitle,
+            p.ListingFee,
+            p.ListingFeePaid,
+            p.FeePaymentDate,
+            p.OwnerOfficeVisitScheduledAt,
+            p.OwnerOfficeVisitCompletedAt,
             p.Status,
             p.CreatedAt,
-            p.UpdatedAt
+            p.UpdatedAt,
+            Evaluations = p.Evaluations?.Select(e => new
+            {
+                e.Id,
+                e.Recommendation,
+                e.ReviewedById,
+                e.ReviewedAt,
+                e.CreatedAt
+            }),
+            DocumentSubmission = p.DocumentSubmission == null ? null : new
+            {
+                p.DocumentSubmission.Id,
+                p.DocumentSubmission.Status,
+                p.DocumentSubmission.CollectedById,
+                p.DocumentSubmission.VerifiedById,
+                p.DocumentSubmission.VerifiedAt
+            }
         });
     }
 
@@ -221,6 +253,79 @@ public sealed class PropertiesController : ControllerBase
 
         await dbContext.SaveChangesAsync(ct);
         await activityLog.LogAsync(GetCurrentUserId(), $"Updated property '{property.PropertyCode}' status to {request.Status}", "Property", id.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/office-visit")]
+    public async Task<IActionResult> ScheduleOfficeVisit(int id, PropertyOfficeVisitRequest request, CancellationToken ct)
+    {
+        var property = await dbContext.Properties.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (property is null) return NotFound();
+
+        property.OwnerOfficeVisitScheduledAt = request.ScheduledAt;
+        property.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(GetCurrentUserId(), $"Scheduled office visit for property '{property.PropertyCode}'", "Property", id.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/office-visit/complete")]
+    public async Task<IActionResult> CompleteOfficeVisit(int id, CancellationToken ct)
+    {
+        var property = await dbContext.Properties.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (property is null) return NotFound();
+
+        property.OwnerOfficeVisitCompletedAt = DateTime.UtcNow;
+        property.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(GetCurrentUserId(), $"Completed office visit for property '{property.PropertyCode}'", "Property", id.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/listing-fee")]
+    [Authorize(Roles = "OpsHead")]
+    public async Task<IActionResult> SetListingFee(int id, PropertyListingFeeRequest request, CancellationToken ct)
+    {
+        var property = await dbContext.Properties.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (property is null) return NotFound();
+
+        property.ListingFee = request.ListingFee;
+        property.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(GetCurrentUserId(), $"Set listing fee for property '{property.PropertyCode}' to {request.ListingFee}", "Property", id.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/listing-fee/pay")]
+    public async Task<IActionResult> MarkFeePaid(int id, PropertyFeePaymentRequest request, CancellationToken ct)
+    {
+        var property = await dbContext.Properties.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (property is null) return NotFound();
+
+        property.ListingFeePaid = true;
+        property.FeePaymentDate = request.PaymentDate;
+        property.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(GetCurrentUserId(), $"Marked listing fee as paid for property '{property.PropertyCode}'", "Property", id.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/crystal-clear-title")]
+    [Authorize(Roles = "OpsHead")]
+    public async Task<IActionResult> SetCrystalClearTitle(int id, CrystalClearTitleRequest request, CancellationToken ct)
+    {
+        var property = await dbContext.Properties.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (property is null) return NotFound();
+
+        property.IsCrystalClearTitle = request.IsCrystalClearTitle;
+        property.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(GetCurrentUserId(), $"Set Crystal Clear Title to {request.IsCrystalClearTitle} for property '{property.PropertyCode}'", "Property", id.ToString(), ct);
         return NoContent();
     }
 

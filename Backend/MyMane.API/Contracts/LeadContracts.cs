@@ -9,6 +9,8 @@ public sealed record LeadRequest(
     string? City,
     decimal? Budget,
     RequirementType RequirementType,
+    LeadType LeadType,
+    LeadQuality? Quality,
     string? SourceChannel,
     string? CampaignId,
     string? AdSource,
@@ -18,4 +20,4 @@ public sealed record LeadRequest(
 public sealed record LeadStatusRequest(LeadStatus Status);
 public sealed record LeadAssignRequest(int? AssignedToUserId);
 public sealed record LeadFollowUpRequest(DateTime? FollowUpDate);
-public sealed record LeadSearchRequest(string? Search, string? Status, string? SourceChannel, int? AssignedToUserId, DateTime? FollowUpFrom, DateTime? FollowUpTo);
+public sealed record LeadSearchRequest(string? Search, string? Status, string? SourceChannel, int? AssignedToUserId, DateTime? FollowUpFrom, DateTime? FollowUpTo, LeadType? LeadType, LeadQuality? Quality);
