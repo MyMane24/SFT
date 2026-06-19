@@ -1,18 +1,25 @@
 import React, { useState } from 'react';
+import { useAuth } from '../hooks/useAuth';
 import { useLeads } from '../hooks/useLeads';
 import { Lead, LeadStatusLabels, LeadTypeLabels, LeadQualityLabels } from '../types';
 import { Card } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import AddLeadModal from '../components/AddLeadModal';
+import { PhoneCall, Target, Star, Clock, UserCheck } from 'lucide-react';
 
 export default function LeadsPage() {
+  const { user } = useAuth();
   const { data: leads, isLoading, error, refetch } = useLeads();
   const [showModal, setShowModal] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [leadTypeFilter, setLeadTypeFilter] = useState('');
   const [qualityFilter, setQualityFilter] = useState('');
+
+  const role = user?.roleName ?? '';
+  const isSA = role === 'SalesAssociate';
+  const isOpsHead = role === 'OpsHead' || role === 'Founder';
 
   function handleSearch() {
     const params: Record<string, string> = {};
@@ -23,16 +30,29 @@ export default function LeadsPage() {
     refetch(params);
   }
 
+  const statusColor = (status: number) => {
+    if (status >= 9) return 'bg-green-100 text-green-800';
+    if (status >= 6) return 'bg-blue-100 text-blue-800';
+    if (status >= 4) return 'bg-yellow-100 text-yellow-800';
+    return 'bg-gray-100 text-gray-800';
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Leads</h1>
-          <p className="text-gray-600 mt-1">Manage your sales leads and prospects</p>
+          <h1 className="text-3xl font-bold text-gray-900">
+            {isSA ? 'My Leads' : 'All Leads'}
+          </h1>
+          <p className="text-gray-600 mt-1">
+            {isSA ? 'Leads assigned to you' : 'Manage all sales leads and prospects'}
+          </p>
         </div>
-        <Button variant="primary" size="lg" onClick={() => setShowModal(true)}>
-          + Add Lead
-        </Button>
+        {(isSA || isOpsHead) && (
+          <Button variant="primary" size="lg" onClick={() => setShowModal(true)}>
+            + Add Lead
+          </Button>
+        )}
       </div>
 
       <div className="flex gap-4 flex-wrap">
@@ -90,29 +110,37 @@ export default function LeadsPage() {
                   <div className="flex items-center gap-3">
                     <h3 className="font-semibold text-gray-900">{lead.name}</h3>
                     <span className="text-xs text-gray-400">{lead.leadNumber}</span>
+                    {isOpsHead && lead.assignedToUserId && (
+                      <span className="text-xs text-blue-600 flex items-center gap-1">
+                        <UserCheck size={12} /> Assigned
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm text-gray-600 mt-1">{lead.mobileNumber}</p>
                   <p className="text-xs text-gray-500">
                     {LeadTypeLabels[lead.leadType] ?? 'Lead'}
-                    {lead.quality ? ` • ${LeadQualityLabels[lead.quality]}` : ''}
+                    {lead.quality ? <span className="inline-flex items-center gap-0.5 ml-1"><Star size={10} className="text-yellow-500" />{LeadQualityLabels[lead.quality]}</span> : ''}
                     {lead.city ? ` • ${lead.city}` : ''}
                     {lead.budget ? ` • ₹${Number(lead.budget).toLocaleString()}` : ''}
                     {lead.sourceChannel ? ` • ${lead.sourceChannel}` : ''}
                   </p>
                   <div className="flex items-center gap-4 mt-3">
-                    <span className={`inline-block px-3 py-1 text-xs font-medium rounded-full ${
-                      lead.status >= 8 ? 'bg-green-100 text-green-800' :
-                      lead.status >= 6 ? 'bg-blue-100 text-blue-800' :
-                      lead.status >= 4 ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
+                    <span className={`inline-block px-3 py-1 text-xs font-medium rounded-full ${statusColor(lead.status)}`}>
                       {LeadStatusLabels[lead.status] ?? 'Unknown'}
                     </span>
-                    <span className="text-xs text-gray-500">Created {new Date(lead.createdAt).toLocaleDateString()}</span>
+                    <span className="text-xs text-gray-500 flex items-center gap-1">
+                      <Clock size={12} />
+                      {new Date(lead.createdAt).toLocaleDateString()}
+                    </span>
                     {lead.followUpDate && (
-                      <span className="text-xs text-orange-600">Follow-up: {new Date(lead.followUpDate).toLocaleDateString()}</span>
+                      <span className="text-xs text-orange-600 flex items-center gap-1">
+                        <PhoneCall size={12} /> Follow-up: {new Date(lead.followUpDate).toLocaleDateString()}
+                      </span>
                     )}
                   </div>
+                </div>
+                <div className="flex items-center gap-2 ml-4">
+                  {lead.quality === 3 && <span className="px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-700">HOT</span>}
                 </div>
               </div>
             </Card>
@@ -120,10 +148,12 @@ export default function LeadsPage() {
         </div>
       ) : (
         <Card><div className="text-center py-12">
-          <p className="text-gray-600">No leads found.</p>
-          <Button variant="primary" size="md" className="mt-4" onClick={() => setShowModal(true)}>
-            + Add Lead
-          </Button>
+          <p className="text-gray-600">{isSA ? 'No leads assigned to you yet.' : 'No leads found.'}</p>
+          {(isSA || isOpsHead) && (
+            <Button variant="primary" size="md" className="mt-4" onClick={() => setShowModal(true)}>
+              + Add Lead
+            </Button>
+          )}
         </div></Card>
       )}
 

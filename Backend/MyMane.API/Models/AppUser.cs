@@ -9,8 +9,8 @@ public sealed class AppUser
     [Required, MaxLength(200)]
     public string FullName { get; set; } = string.Empty;
 
-    [Required, MaxLength(20)]
-    public string MobileNumber { get; set; } = string.Empty;
+    [MaxLength(20)]
+    public string? MobileNumber { get; set; }
 
     [MaxLength(200)]
     public string? Email { get; set; }
@@ -22,6 +22,12 @@ public sealed class AppUser
     public Role? Role { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    public bool IsVerified { get; set; }
+
+    public string? SocialProvider { get; set; }
+
+    public string? SocialProviderId { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

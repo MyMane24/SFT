@@ -1,0 +1,181 @@
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+
+namespace MyMane.API.Services.Public
+{
+    public class WhatsAppService
+    {
+        private readonly HttpClient _httpClient;
+        private readonly IConfiguration _config;
+
+        public WhatsAppService(HttpClient httpClient, IConfiguration config)
+        {
+            _httpClient = httpClient;
+            _config = config;
+        }
+
+        public async Task<string> SendWelcomeMenu(string phone)
+        {
+            var payload = new
+            {
+                messaging_product = "whatsapp",
+                to = phone,
+                type = "interactive",
+                interactive = new
+                {
+                    type = "button",
+                    body = new
+                    {
+                        text = "Welcome to MyMane 🏠\nFind your perfect property easily."
+                    },
+                    action = new
+                    {
+                        buttons = new[]
+                        {
+                            new { type = "reply", reply = new { id = "post_requirement",     title = "Post Requirement"     } },
+                            new { type = "reply", reply = new { id = "get_property_details", title = "Get Property Details" } }
+                        }
+                    }
+                }
+            };
+
+            return await PostAndGetMessageIdAsync(phone, payload);
+        }
+
+        public async Task<string> SendTextMessageAsync(string phoneNumber, string message)
+        {
+            var payload = new
+            {
+                messaging_product = "whatsapp",
+                to = phoneNumber,
+                type = "text",
+                text = new { body = message }
+            };
+
+            return await PostAndGetMessageIdAsync(phoneNumber, payload);
+        }
+
+        public async Task<string> SendInteractiveButtonsAsync(
+            string phoneNumber,
+            string bodyText,
+            IReadOnlyList<(string Id, string Title)> buttons)
+        {
+            if (buttons.Count is < 1 or > 3)
+                throw new ArgumentException("WhatsApp allows 1 to 3 buttons only.");
+
+            var payload = new
+            {
+                messaging_product = "whatsapp",
+                to = phoneNumber,
+                type = "interactive",
+                interactive = new
+                {
+                    type = "button",
+                    body = new { text = bodyText },
+                    action = new
+                    {
+                        buttons = buttons.Select(b => new
+                        {
+                            type = "reply",
+                            reply = new { id = b.Id, title = b.Title }
+                        }).ToArray()
+                    }
+                }
+            };
+
+            return await PostAndGetMessageIdAsync(phoneNumber, payload);
+        }
+
+        public async Task<string> SendInteractiveListAsync(
+            string phoneNumber,
+            string bodyText,
+            string buttonText,
+            string sectionTitle,
+            IReadOnlyList<(string Id, string Title, string? Description)> rows)
+        {
+            if (rows.Count < 1)
+                throw new ArgumentException("WhatsApp list must have at least one row.");
+
+            var payload = new
+            {
+                messaging_product = "whatsapp",
+                to = phoneNumber,
+                type = "interactive",
+                interactive = new
+                {
+                    type = "list",
+                    body = new { text = bodyText },
+                    action = new
+                    {
+                        button = buttonText,
+                        sections = new[]
+                        {
+                            new
+                            {
+                                title = sectionTitle,
+                                rows = rows.Select(r => new
+                                {
+                                    id = r.Id,
+                                    title = r.Title,
+                                    description = r.Description
+                                }).ToArray()
+                            }
+                        }
+                    }
+                }
+            };
+
+            return await PostAndGetMessageIdAsync(phoneNumber, payload);
+        }
+
+        public async Task<string> SendDocumentAsync(
+            string phoneNumber,
+            string documentUrl,
+            string fileName)
+        {
+            var payload = new
+            {
+                messaging_product = "whatsapp",
+                to = phoneNumber,
+                type = "document",
+                document = new
+                {
+                    link = documentUrl,
+                    filename = fileName
+                }
+            };
+
+            return await PostAndGetMessageIdAsync(phoneNumber, payload);
+        }
+
+        private async Task<string> PostAndGetMessageIdAsync(string phoneNumber, object payload)
+        {
+            var token = _config["WhatsApp:AccessToken"]
+                ?? throw new InvalidOperationException("WhatsApp:AccessToken is not configured.");
+            var phoneNumberId = _config["WhatsApp:PhoneNumberId"]
+                ?? throw new InvalidOperationException("WhatsApp:PhoneNumberId is not configured.");
+
+            var url = $"https://graph.facebook.com/v19.0/{phoneNumberId}/messages";
+
+            var request = new HttpRequestMessage(HttpMethod.Post, url);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Content = new StringContent(
+                JsonSerializer.Serialize(payload),
+                Encoding.UTF8,
+                "application/json");
+
+            var response = await _httpClient.SendAsync(request);
+            var json = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+                throw new Exception($"WhatsApp API error [{response.StatusCode}]: {json}");
+
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement
+                .GetProperty("messages")[0]
+                .GetProperty("id")
+                .GetString() ?? string.Empty;
+        }
+    }
+}

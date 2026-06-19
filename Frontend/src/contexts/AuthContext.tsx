@@ -1,4 +1,4 @@
-import React, { createContext, useReducer, ReactNode, useCallback } from 'react';
+import React, { createContext, useReducer, ReactNode, useCallback, useEffect, useState } from 'react';
 import { User, AuthContext as AuthContextType } from '../types';
 import { apiService } from '../services/api';
 
@@ -14,7 +14,38 @@ type AuthAction =
   | { type: 'LOGIN_SUCCESS'; payload: { user: User; token: string } }
   | { type: 'LOGIN_ERROR'; payload: string }
   | { type: 'LOGOUT' }
-  | { type: 'RESTORE_TOKEN'; payload: string };
+  | { type: 'RESTORE_USER'; payload: User }
+  | { type: 'INIT_DONE' };
+
+const CLAIM_NAME = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name';
+const CLAIM_ROLE = 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role';
+
+function decodeJwtPayload(token: string): Record<string, any> | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const payload = parts[1];
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = atob(base64.padEnd(base64.length + (4 - (base64.length % 4)) % 4, '='));
+    return JSON.parse(decoded);
+  } catch {
+    return null;
+  }
+}
+
+function userFromToken(token: string): User | null {
+  const claims = decodeJwtPayload(token);
+  if (!claims) return null;
+  return {
+    id: Number(claims.sub) || 0,
+    fullName: claims[CLAIM_NAME] || claims.name || '',
+    mobileNumber: claims.unique_name || '',
+    email: claims.email || null,
+    roleName: claims[CLAIM_ROLE] || claims.role || '',
+    isActive: true,
+    createdAt: '',
+  };
+}
 
 const initialState: AuthState = {
   user: null,
@@ -36,8 +67,10 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
     case 'LOGOUT':
       localStorage.removeItem('token');
       return { ...state, user: null, token: null };
-    case 'RESTORE_TOKEN':
-      return { ...state, token: action.payload };
+    case 'RESTORE_USER':
+      return { ...state, user: action.payload };
+    case 'INIT_DONE':
+      return state;
     default:
       return state;
   }
@@ -47,6 +80,18 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(authReducer, initialState);
+  const [isRestoring, setIsRestoring] = useState(true);
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      const user = userFromToken(token);
+      if (user && user.id) {
+        dispatch({ type: 'RESTORE_USER', payload: user });
+      }
+    }
+    setIsRestoring(false);
+  }, []);
 
   const login = useCallback(async (mobile: string, password: string) => {
     dispatch({ type: 'LOGIN_START' });
@@ -56,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: response.userId,
         fullName: response.fullName,
         mobileNumber: mobile,
-        email: null,
+        email: response.email || null,
         roleName: response.roleName,
         isActive: true,
         createdAt: new Date().toISOString(),
@@ -82,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthContextType = {
     user: state.user,
     token: state.token,
-    isLoading: state.isLoading,
+    isLoading: state.isLoading || isRestoring,
     login,
     logout,
   };

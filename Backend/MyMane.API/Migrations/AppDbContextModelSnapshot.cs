@@ -54,6 +54,24 @@ namespace MyMane.API.Migrations
                     b.ToTable("ActivityLogs");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.Amenity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("amenities");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.AppUser", b =>
                 {
                     b.Property<int>("Id")
@@ -77,8 +95,10 @@ namespace MyMane.API.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("MobileNumber")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
@@ -89,14 +109,143 @@ namespace MyMane.API.Migrations
                     b.Property<int>("RoleId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("SocialProvider")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SocialProviderId")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("MobileNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"MobileNumber\" IS NOT NULL");
 
                     b.HasIndex("RoleId");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Blog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AuthorId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AuthorName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("HeroImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("LastUpdated")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PostDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PublishDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.ToTable("blogs");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.BlogImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BlogId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlogId");
+
+                    b.ToTable("blog_images");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.CommercialLandDetail", b =>
+                {
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Area")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime?>("AvailableFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool?>("Electricity")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Facing")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<decimal?>("Length")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("LockInPeriod")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("WaterSource")
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("Width")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("PropertyId");
+
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("commercial_land_details");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.DocumentSubmission", b =>
@@ -216,6 +365,105 @@ namespace MyMane.API.Migrations
                     b.ToTable("Escalations");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.GMaps", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FullAddress")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LocationName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("gmaps");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.HouseFlatDetail", b =>
+                {
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("AvailableFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Bathrooms")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Bedrooms")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("BuiltUpArea")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("CarpetArea")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Config")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Facing")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("Floor")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Furnishing")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("LockInPeriod")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Parking")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("WaterSource")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("YearBuilt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("PropertyId");
+
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("house_flat_details");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.Lead", b =>
                 {
                     b.Property<int>("Id")
@@ -303,6 +551,171 @@ namespace MyMane.API.Migrations
                     b.ToTable("Leads");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.LegacyActivityLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int?>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("activity_logs");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Location", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AddressLine1")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("AddressLine2")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PinCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("locations");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Media", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BlogId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("WhatsAppCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlogId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("PropertyId");
+
+                    b.ToTable("media");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ReferenceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("notifications");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.Payment", b =>
                 {
                     b.Property<int>("Id")
@@ -338,6 +751,165 @@ namespace MyMane.API.Migrations
                     b.HasIndex("LeadId");
 
                     b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PgDetail", b =>
+                {
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("AvailableFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool?>("FoodIncluded")
+                        .HasColumnType("boolean");
+
+                    b.Property<TimeSpan?>("GateClosingTime")
+                        .HasColumnType("interval");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RentForType")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SharingTypes")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("WashroomType")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("PropertyId");
+
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("pg_details");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Preference", b =>
+                {
+                    b.Property<int>("PreferenceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("PreferenceId"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("PreferenceId");
+
+                    b.ToTable("preferences");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Project", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BuilderName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool?>("Electricity")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool?>("Water")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("projects");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.ProjectAmenity", b =>
+                {
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AmenityId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ProjectId", "AmenityId");
+
+                    b.HasIndex("AmenityId");
+
+                    b.ToTable("project_amenities");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.ProjectDetail", b =>
+                {
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ApprovalIds")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Approvals")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Configs")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Dimensions")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("FacingAvailable")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("FloorsAvailable")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("ProjectId");
+
+                    b.ToTable("project_details");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Property", b =>
@@ -448,6 +1020,55 @@ namespace MyMane.API.Migrations
                     b.ToTable("Properties");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.PropertyAmenity", b =>
+                {
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AmenityId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PropertyId", "AmenityId");
+
+                    b.HasIndex("AmenityId");
+
+                    b.ToTable("property_amenities");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PropertyDraft", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CurrentStep")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DraftData")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ListingTypeName")
+                        .HasColumnType("text");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PropertyTypeName")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("property_drafts");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.PropertyEvaluation", b =>
                 {
                     b.Property<int>("Id")
@@ -535,6 +1156,267 @@ namespace MyMane.API.Migrations
                     b.ToTable("PropertyEvaluations");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.PropertyPreference", b =>
+                {
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PreferenceId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PropertyId", "PreferenceId");
+
+                    b.HasIndex("PreferenceId");
+
+                    b.ToTable("property_preferences");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PropertyRequirement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AgriUnit")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<decimal?>("AgriValue")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("BHK")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("FloorPreference")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("FoodPreference")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("GuestName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("GuestPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool?>("IndustrialUse")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsFulfilled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LandSize")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("LandUnit")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<decimal?>("LandValue")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("LeaseAmount")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("ListingType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LoanRequired")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("MaxArea")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("MaxBudget")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("MinArea")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("MinBudget")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("PlotLength")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("PlotSize")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal?>("PlotWidth")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("PropertyType")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("property_requirements");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PublicListingType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("listing_types");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PublicProperty", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("ListingTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PropertyTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ListingTypeId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("PropertyTypeId");
+
+                    b.ToTable("public_properties");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PublicPropertyPricing", b =>
+                {
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Deposit")
+                        .HasColumnType("numeric");
+
+                    b.Property<bool>("IsNegotiable")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("LeaseAmount")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("LeaseDuration")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Rent")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("SalePrice")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("PropertyId");
+
+                    b.ToTable("property_pricing");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PublicPropertyType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("property_types");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReviewerId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("PropertyId");
+
+                    b.HasIndex("ReviewerId");
+
+                    b.ToTable("reviews");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.Role", b =>
                 {
                     b.Property<int>("Id")
@@ -554,6 +1436,93 @@ namespace MyMane.API.Migrations
                         .IsUnique();
 
                     b.ToTable("Roles");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.SavedItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BlogId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlogId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("PropertyId");
+
+                    b.HasIndex("UserId", "PropertyId")
+                        .IsUnique();
+
+                    b.ToTable("saved_items");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.ShopDetail", b =>
+                {
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("AvailableFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Bathrooms")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("BuiltUpArea")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("CarpetArea")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Facing")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("Floor")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("LockInPeriod")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Parking")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime?>("YearBuilt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("PropertyId");
+
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("shop_details");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.SiteVisit", b =>
@@ -603,6 +1572,159 @@ namespace MyMane.API.Migrations
                     b.ToTable("SiteVisits");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.UserRefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("user_refresh_tokens");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Visit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)");
+
+                    b.Property<string>("PageUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("VisitedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("visits");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.WhatsAppConversationState", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CollectedBudget")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("CollectedListingType")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("CollectedLocation")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("CollectedPropertyType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Step")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Phone")
+                        .IsUnique();
+
+                    b.ToTable("whatsapp_conversation_states");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.WhatsAppMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MessageBody")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("WaMessageId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("whatsapp_messages");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.AppUser", b =>
                 {
                     b.HasOne("MyMane.API.Models.Role", "Role")
@@ -612,6 +1734,41 @@ namespace MyMane.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Blog", b =>
+                {
+                    b.HasOne("MyMane.API.Models.AppUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId");
+
+                    b.Navigation("Author");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.BlogImage", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Blog", "Blog")
+                        .WithMany()
+                        .HasForeignKey("BlogId");
+
+                    b.Navigation("Blog");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.CommercialLandDetail", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
+
+                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Location");
+
+                    b.Navigation("Property");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.DocumentSubmission", b =>
@@ -657,6 +1814,23 @@ namespace MyMane.API.Migrations
                     b.Navigation("RaisedBy");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.HouseFlatDetail", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
+
+                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Location");
+
+                    b.Navigation("Property");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.Lead", b =>
                 {
                     b.HasOne("MyMane.API.Models.AppUser", "AssignedToUser")
@@ -664,6 +1838,38 @@ namespace MyMane.API.Migrations
                         .HasForeignKey("AssignedToUserId");
 
                     b.Navigation("AssignedToUser");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Media", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Blog", "Blog")
+                        .WithMany()
+                        .HasForeignKey("BlogId");
+
+                    b.HasOne("MyMane.API.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId");
+
+                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId");
+
+                    b.Navigation("Blog");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Property");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Notification", b =>
+                {
+                    b.HasOne("MyMane.API.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Payment", b =>
@@ -677,6 +1883,62 @@ namespace MyMane.API.Migrations
                     b.Navigation("Lead");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.PgDetail", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
+
+                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Location");
+
+                    b.Navigation("Property");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Project", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
+
+                    b.Navigation("Location");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.ProjectAmenity", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Amenity", "Amenity")
+                        .WithMany()
+                        .HasForeignKey("AmenityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MyMane.API.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Amenity");
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.ProjectDetail", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Project", "Project")
+                        .WithOne()
+                        .HasForeignKey("MyMane.API.Models.ProjectDetail", "ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.Property", b =>
                 {
                     b.HasOne("MyMane.API.Models.AppUser", "VerifiedBy")
@@ -685,6 +1947,25 @@ namespace MyMane.API.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("VerifiedBy");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PropertyAmenity", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Amenity", "Amenity")
+                        .WithMany("PropertyAmenities")
+                        .HasForeignKey("AmenityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                        .WithMany("PropertyAmenities")
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Amenity");
+
+                    b.Navigation("Property");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PropertyEvaluation", b =>
@@ -713,6 +1994,137 @@ namespace MyMane.API.Migrations
                     b.Navigation("ReviewedBy");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.PropertyPreference", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Preference", "Preference")
+                        .WithMany("PropertyPreferences")
+                        .HasForeignKey("PreferenceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                        .WithMany("PropertyPreferences")
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Preference");
+
+                    b.Navigation("Property");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PropertyRequirement", b =>
+                {
+                    b.HasOne("MyMane.API.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PublicProperty", b =>
+                {
+                    b.HasOne("MyMane.API.Models.PublicListingType", "ListingType")
+                        .WithMany("Properties")
+                        .HasForeignKey("ListingTypeId");
+
+                    b.HasOne("MyMane.API.Models.AppUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId");
+
+                    b.HasOne("MyMane.API.Models.PublicPropertyType", "PropertyType")
+                        .WithMany("Properties")
+                        .HasForeignKey("PropertyTypeId");
+
+                    b.Navigation("ListingType");
+
+                    b.Navigation("Owner");
+
+                    b.Navigation("PropertyType");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PublicPropertyPricing", b =>
+                {
+                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                        .WithOne()
+                        .HasForeignKey("MyMane.API.Models.PublicPropertyPricing", "PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Property");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Review", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId");
+
+                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId");
+
+                    b.HasOne("MyMane.API.Models.AppUser", "Reviewer")
+                        .WithMany()
+                        .HasForeignKey("ReviewerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Property");
+
+                    b.Navigation("Reviewer");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.SavedItem", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Blog", "Blog")
+                        .WithMany()
+                        .HasForeignKey("BlogId");
+
+                    b.HasOne("MyMane.API.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId");
+
+                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MyMane.API.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Blog");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Property");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.ShopDetail", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
+
+                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Location");
+
+                    b.Navigation("Property");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.SiteVisit", b =>
                 {
                     b.HasOne("MyMane.API.Models.AppUser", "FieldAssociate")
@@ -736,11 +2148,32 @@ namespace MyMane.API.Migrations
                     b.Navigation("Property");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.UserRefreshToken", b =>
+                {
+                    b.HasOne("MyMane.API.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Amenity", b =>
+                {
+                    b.Navigation("PropertyAmenities");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.Lead", b =>
                 {
                     b.Navigation("Payments");
 
                     b.Navigation("SiteVisits");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Preference", b =>
+                {
+                    b.Navigation("PropertyPreferences");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Property", b =>
@@ -750,6 +2183,23 @@ namespace MyMane.API.Migrations
                     b.Navigation("Evaluations");
 
                     b.Navigation("SiteVisits");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PublicListingType", b =>
+                {
+                    b.Navigation("Properties");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PublicProperty", b =>
+                {
+                    b.Navigation("PropertyAmenities");
+
+                    b.Navigation("PropertyPreferences");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.PublicPropertyType", b =>
+                {
+                    b.Navigation("Properties");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Role", b =>

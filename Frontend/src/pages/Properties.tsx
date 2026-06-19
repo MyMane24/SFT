@@ -1,16 +1,25 @@
 import React, { useState } from 'react';
+import { useAuth } from '../hooks/useAuth';
 import { useProperties } from '../hooks/useProperties';
 import { Property, PropertyStatusLabels } from '../types';
 import { Card } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import AddPropertyModal from '../components/AddPropertyModal';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function PropertiesPage() {
+  const { user } = useAuth();
   const { data: properties, isLoading, error, refetch } = useProperties();
   const [showModal, setShowModal] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+
+  const role = user?.roleName ?? '';
+  const isFA = role === 'FieldAssociate';
+  const canSeeOwnerData = role === 'OpsHead' || role === 'Founder' || role === 'DocExecutive' || role === 'DocTeamHead';
+  const canAddProperty = role === 'SalesAssociate' || role === 'OpsHead' || role === 'Founder' || role === 'CoreTeam';
+  const [showOwnerData, setShowOwnerData] = useState(false);
 
   function handleSearch() {
     const params: Record<string, string> = {};
@@ -24,14 +33,15 @@ export default function PropertiesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Properties</h1>
-          <p className="text-gray-600 mt-1">Manage your property listings</p>
+          <p className="text-gray-600 mt-1">{isFA ? 'View properties for site visits' : 'Manage your property listings'}</p>
         </div>
-        <Button variant="primary" size="lg" onClick={() => setShowModal(true)}>
-          + Add Property
-        </Button>
+        {canAddProperty && (
+          <Button variant="primary" size="lg" onClick={() => setShowModal(true)}>
+            + Add Property
+          </Button>
+        )}
       </div>
 
-      {/* Search & Filter */}
       <div className="flex gap-4">
         <input
           type="text"
@@ -56,6 +66,13 @@ export default function PropertiesPage() {
         </select>
         <Button variant="secondary" size="md" onClick={handleSearch}>Search</Button>
       </div>
+
+      {!canSeeOwnerData && (
+        <div className="flex items-center gap-2 text-sm text-gray-500 bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
+          <EyeOff size={16} />
+          Owner details are masked. Payment unlocks full contact info.
+        </div>
+      )}
 
       {isLoading ? (
         <Card><div className="space-y-4">{[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-200 rounded animate-pulse" />)}</div></Card>
@@ -82,7 +99,16 @@ export default function PropertiesPage() {
                 <div className="text-sm text-gray-600">
                   <p>Type: {property.type} {property.bedrooms ? `• ${property.bedrooms} BHK` : ''}</p>
                   {property.areaSqFt && <p>Area: {property.areaSqFt} sq.ft.</p>}
-                  <p className="text-xs text-gray-400 mt-2">Owner: {property.ownerName} | {property.ownerMobile}</p>
+                  <div className="flex items-center gap-2 mt-2 text-xs text-gray-400">
+                    {canSeeOwnerData ? (
+                      <span>Owner: {property.ownerName} | {property.ownerMobile}</span>
+                    ) : (
+                      <span className="flex items-center gap-1">
+                        <EyeOff size={12} />
+                        Owner: {property.ownerName?.charAt(0)}*** | XX-XXXX
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <p className="text-xs text-gray-500">Created {new Date(property.createdAt).toLocaleDateString()}</p>
               </div>
@@ -92,9 +118,11 @@ export default function PropertiesPage() {
       ) : (
         <Card><div className="text-center py-12">
           <p className="text-gray-600">No properties found.</p>
-          <Button variant="primary" size="md" className="mt-4" onClick={() => setShowModal(true)}>
-            + Add Property
-          </Button>
+          {canAddProperty && (
+            <Button variant="primary" size="md" className="mt-4" onClick={() => setShowModal(true)}>
+              + Add Property
+            </Button>
+          )}
         </div></Card>
       )}
 

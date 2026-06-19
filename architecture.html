@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>hing automatically
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyMane — Unified Architecture</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: #f0f2f5;
+  color: #1a1a2e;
+  padding: 30px 20px;
+}
+.page { max-width: 1100px; margin: 0 auto; }
+
+h1 { font-size: 1.5rem; margin-bottom: 4px; }
+.subtitle { color: #666; margin-bottom: 24px; font-size: 0.92rem; }
+
+.card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  padding: 24px 28px;
+  margin-bottom: 22px;
+}
+.card h2 {
+  font-size: 1.1rem;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #f0f2f5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card h2 .badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.badge-green  { background: #e8f5e9; color: #1b5e20; }
+.badge-blue   { background: #e3f2fd; color: #0d47a1; }
+.badge-red    { background: #fce8e6; color: #b71c1c; }
+.badge-orange { background: #fff3e0; color: #e65100; }
+.badge-purple { background: #f3e5f5; color: #6a1b9a; }
+.badge-gray   { background: #f5f5f5; color: #424242; }
+
+.card h3 { font-size: 0.92rem; margin: 16px 0 8px; color: #333; }
+.card p, .card li { font-size: 0.88rem; line-height: 1.6; color: #444; }
+.card ul { padding-left: 20px; }
+.card li { margin-bottom: 4px; }
+
+.diagram-box {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  padding: 10px;
+  margin-bottom: 22px;
+  overflow-x: auto;
+}
+.diagram-box svg { display: block; margin: 0 auto; }
+
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 4px;
+  margin: 12px 0;
+  padding: 12px 16px;
+  background: #fafafa;
+  border-radius: 8px;
+  border-left: 4px solid #1a73e8;
+}
+.flow .step {
+  background: #fff;
+  border: 1.5px solid #ddd;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.flow .step b { color: #1a1a2e; }
+.flow .arrow { color: #aaa; font-size: 1rem; }
+
+.compare {
+  display: flex;
+  gap: 20px;
+  margin: 12px 0;
+}
+.compare-col {
+  flex: 1;
+  background: #fafafa;
+  border-radius: 8px;
+  padding: 14px 16px;
+  border-top: 3px solid #ddd;
+}
+.compare-col h4 { font-size: 0.85rem; margin-bottom: 8px; }
+.compare-col p { font-size: 0.82rem; line-height: 1.5; margin-top: 4px; }
+
+.cmd {
+  background: #1a1a2e;
+  color: #a5d6ff;
+  border-radius: 8px;
+  padding: 14px 18px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 0.82rem;
+  line-height: 1.8;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.cmd .comment { color: #5a5a7a; font-style: italic; }
+.cmd .path { color: #c5e1a5; }
+.cmd .highlight { color: #ffcc80; }
+
+.info {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin: 10px 0;
+  line-height: 1.5;
+}
+.info-blue  { background: #e3f2fd; border-left: 4px solid #1a73e8; color: #0d47a1; }
+.info-green { background: #e8f5e9; border-left: 4px solid #2e7d32; color: #1b5e20; }
+.info-red   { background: #fce8e6; border-left: 4px solid #d93025; color: #b71c1c; }
+.info-purple{ background: #f3e5f5; border-left: 4px solid #7b1fa2; color: #4a148c; }
+
+table.summary {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  margin-top: 8px;
+}
+table.summary th {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 2px solid #ddd;
+  background: #f5f5f5;
+}
+table.summary td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #eee;
+}
+table.summary tr:nth-child(even) { background: #fafafa; }
+
+.strikethrough {
+  text-decoration: line-through;
+  color: #bbb;
+}
+
+@media (max-width: 700px) {
+  .card { padding: 16px; }
+  .compare { flex-direction: column; }
+  .flow { flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>🏢 MyMane — Unified Architecture</h1>
+<div class="subtitle">Single CRM backend + Single Admin Panel manages everything (website + CRM)</div>
+
+<!-- ═══════ DIAGRAM ═══════ -->
+<div class="diagram-box">
+<svg width="1040" height="520" xmlns="http://www.w3.org/2000/svg" style="font-family:'Segoe UI',sans-serif;">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#666" />
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2e7d32" />
+    </marker>
+  </defs>
+
+  <!-- Titles -->
+  <text x="250" y="22" text-anchor="middle" font-size="13" fill="#888" font-style="italic">🌐 for the public (separate frontend)</text>
+  <text x="770" y="22" text-anchor="middle" font-size="13" fill="#888" font-style="italic">👥 for the team (admin panel)</text>
+
+  <!-- Public Website -->
+  <rect x="100" y="60" width="200" height="65" rx="8" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+  <text x="200" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#1b5e20">Public Website</text>
+  <text x="200" y="108" text-anchor="middle" font-size="10" fill="#555">React 19 · separate deploy</text>
+
+  <!-- Arrow: public website → CRM API -->
+  <path d="M 200 125 L 200 150 Q 200 170 220 170 L 370 170 Q 390 170 390 190 L 390 230" stroke="#2e7d32" stroke-width="1.8" fill="none" marker-end="url(#arr-g)" />
+
+  <!-- Unified Admin Panel -->
+  <rect x="620" y="60" width="240" height="65" rx="8" fill="#e3f2fd" stroke="#1a73e8" stroke-width="2" />
+  <text x="740" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#0d47a1">Unified Admin Panel</text>
+  <text x="740" y="108" text-anchor="middle" font-size="10" fill="#555">React 18 · Tailwind</text>
+
+  <!-- Arrow: admin → CRM API -->
+  <line x1="740" y1="125" x2="740" y2="165" stroke="#666" stroke-width="1.5" marker-end="url(#arr)" />
+
+  <!-- CRM API (single backend) -->
+  <rect x="480" y="170" width="260" height="65" rx="8" fill="#fce8e6" stroke="#d93025" stroke-width="2" />
+  <text x="610" y="198" text-anchor="middle" font-size="14" font-weight="700" fill="#b71c1c">CRM API</text>
+  <text x="610" y="218" text-anchor="middle" font-size="10" fill="#555">ASP.NET Core 10 · Npgsql</text>
+  <text x="610" y="228" text-anchor="middle" font-size="9" fill="#aaa">localhost:5080</text>
+
+  <!-- Arrow: CRM API → DB -->
+  <line x1="610" y1="235" x2="610" y2="290" stroke="#666" stroke-width="1.8" marker-end="url(#arr)" />
+
+  <!-- Legacy website API (decommissioned) -->
+  <rect x="100" y="200" width="200" height="50" rx="6" fill="#f5f5f5" stroke="#ccc" stroke-width="1" stroke-dasharray="6 3" />
+  <text x="200" y="218" text-anchor="middle" font-size="11" fill="#bbb" font-style="italic">Legacy Website API</text>
+  <text x="200" y="235" text-anchor="middle" font-size="10" fill="#ccc">DEPRECATED — will be removed</text>
+
+  <!-- Database -->
+  <rect x="460" y="300" width="300" height="65" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+  <text x="610" y="328" text-anchor="middle" font-size="14" font-weight="700" fill="#1b5e20">🐘 PostgreSQL 16</text>
+  <text x="610" y="348" text-anchor="middle" font-size="10" fill="#388e3c">mymane_crm</text>
+
+  <!-- DB annotation: unified tables -->
+  <text x="610" y="395" text-anchor="middle" font-size="10" fill="#555">All tables in one database — no name collision needed anymore</text>
+  <text x="610" y="412" text-anchor="middle" font-size="10" fill="#888">Single set of models: Users, Properties, Leads, Payments, Blogs, Visits, WhatsApp...</text>
+</svg>
+</div>
+
+<!-- ═══════ WHAT CHANGES ═══════ -->
+<div class="card">
+  <h2>🎯 What This Means</h2>
+
+  <div class="compare">
+    <div class="compare-col" style="border-top-color:#d93025;">
+      <h4 style="color:#b71c1c;">❌ Before (two backends)</h4>
+      <p>
+        Website Frontend → <strong>Website API</strong> (.NET 8) → DB<br>
+        CRM Frontend → <strong>CRM API</strong> (.NET 10) → DB<br><br>
+        Two separate backends. Two logins. Two user tables.<br>
+        Admin had to switch between two apps.
+      </p>
+    </div>
+    <div class="compare-col" style="border-top-color:#1a73e8;">
+      <h4 style="color:#0d47a1;">✅ After (single backend)</h4>
+      <p>
+        Public Website Frontend ─┐<br>
+        Unified Admin Panel ────┤→ <strong>CRM API</strong> (only one) → DB<br><br>
+        One backend. One login. One user table.<br>
+        Staff manage everything from a single admin panel.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ COMPONENT BREAKDOWN ═══════ -->
+<div class="card">
+  <h2>🧩 Components</h2>
+
+  <h3>1. 📱 Public Website Frontend <span class="badge badge-green">Still Exists</span></h3>
+  <p>The public-facing website that regular users visit — property listings, blogs, WhatsApp contact. It's a separate React app that calls the CRM API for data. <strong>It's NOT the admin panel.</strong></p>
+
+  <h3>2. 🖥️ Unified Admin Panel <span class="badge badge-blue">NEW</span></h3>
+  <p>A single React dashboard where staff manage everything:</p>
+  <ul>
+    <li><strong>Website content</strong> — Manage blogs, approve property listings, view WhatsApp messages, handle requirements, see visit analytics</li>
+    <li><strong>CRM operations</strong> — Manage leads, track payments, schedule site visits, create evaluations, handle escalations</li>
+    <li><strong>Staff &amp; roles</strong> — Create users, assign roles, permissions</li>
+  </ul>
+
+  <h3>3. ⚙️ CRM API <span class="badge badge-red">The Only Backend</span></h3>
+  <p>The single .NET 10 API that serves everything. It already has all the controllers for CRM operations (Leads, Payments, SiteVisits, etc.). We just need to add controllers for website data too:</p>
+  <ul>
+    <li><code>PublicPropertiesController</code> — serve property listings to the public website</li>
+    <li><code>BlogsController</code> — CRUD for blog posts</li>
+    <li><code>WhatsAppController</code> — handle webhooks + message history</li>
+    <li><code>PublicAuthController</code> — WhatsApp OTP login for public users</li>
+    <li>All other website features</li>
+  </ul>
+
+  <h3>4. 🗄️ PostgreSQL <span class="badge badge-green">Simplified</span></h3>
+  <p>Since there's only one backend, we don't need separate PascalCase vs snake_case tables anymore. We can have a <strong>single set of clean models</strong>. But for now the existing tables work fine as-is.</p>
+</div>
+
+<!-- ═══════ TABLE MERGE PLAN ═══════ -->
+<div class="card">
+  <h2>📋 Table Merge — What Happens</h2>
+
+  <table class="summary">
+    <tr>
+      <th>Before (two separate tables)</th>
+      <th>After (single table)</th>
+    </tr>
+    <tr>
+      <td><code>users</code> (website) + <code>"Users"</code> (CRM)</td>
+      <td>→ <code>"Users"</code> — one unified user table with a RoleId to distinguish staff vs public</td>
+    </tr>
+    <tr>
+      <td><code>properties</code> (website) + <code>"Properties"</code> (CRM)</td>
+      <td>→ <code>"Properties"</code> — both CRM internal properties AND public listings live here, with a Status field to distinguish</td>
+    </tr>
+    <tr>
+      <td><code>blogs</code>, <code>visits</code>, <code>whatsapp_messages</code> (website only)</td>
+      <td>→ Stay the same, just also managed through the CRM API</td>
+    </tr>
+    <tr>
+      <td><code>"Leads"</code>, <code>"Payments"</code>, <code>"SiteVisits"</code> (CRM only)</td>
+      <td>→ Stay the same, managed through admin panel</td>
+    </tr>
+  </table>
+
+  <div class="info info-purple" style="margin-top:14px;">
+    <strong>Note:</strong> This merge can happen gradually. The admin panel can start managing website content even while the legacy website backend still runs. Once all features are migrated, shut down the legacy backend.
+  </div>
+</div>
+
+<!-- ═══════ USER FLOWS ═══════ -->
+<div class="card">
+  <h2>🔄 Complete User Flows</h2>
+
+  <h3>Flow A: Public user browses properties</h3>
+  <div class="flow">
+    <span class="step">🌍 User visits mymane.com</span>
+    <span class="arrow">→</span>
+    <span class="step">📄 <b>Public Website</b> loads</span>
+    <span class="arrow">→</span>
+    <span class="step">📡 Calls <b>CRM API</b> → GET /api/public/properties</span>
+    <span class="arrow">→</span>
+    <span class="step">🗄️ Queries <b>"Properties"</b> table</span>
+    <span class="arrow">→</span>
+    <span class="step">📦 Returns JSON → page renders listings</span>
+  </div>
+
+  <h3>Flow B: Staff manages blog posts in admin panel</h3>
+  <div class="flow">
+    <span class="step">🔐 Staff logs into <b>Admin Panel</b></span>
+    <span class="arrow">→</span>
+    <span class="step">📝 Goes to "Blogs" section</span>
+    <span class="arrow">→</span>
+    <span class="step">📡 Calls <b>CRM API</b> → POST /api/blogs</span>
+    <span class="arrow">→</span>
+    <span class="step">🗄️ Saves to <b>"Blogs"</b> table</span>
+    <span class="arrow">→</span>
+    <span class="step">✅ Blog instantly live on public website</span>
+  </div>
+
+  <h3>Flow C: Staff creates a lead + schedules site visit</h3>
+  <div class="flow">
+    <span class="step">📞 Staff takes a call, creates <b>Lead</b> in admin panel</span>
+    <span class="arrow">→</span>
+    <span class="step">📅 Schedules <b>Site Visit</b> — assigns field associate</span>
+    <span class="arrow">→</span>
+    <span class="step">📡 All via <b>CRM API</b> → same session, same auth</span>
+    <span class="arrow">→</span>
+    <span class="step">🗄️ "Leads" + "SiteVisits" tables</span>
+  </div>
+
+  <h3>Flow D: Public user sends WhatsApp message</h3>
+  <div class="flow">
+    <span class="step">💬 User sends WhatsApp</span>
+    <span class="arrow">→</span>
+    <span class="step">🔗 Facebook Webhook → <b>CRM API</b></span>
+    <span class="arrow">→</span>
+    <span class="step">🤖 Bot processes &amp; saves to <b>"WhatsAppMessages"</b></span>
+    <span class="arrow">→</span>
+    <span class="step">📤 Staff can view &amp; reply from <b>Admin Panel</b></span>
+  </div>
+</div>
+
+<!-- ═══════ WHAT NEEDS TO BE DONE ═══════ -->
+<div class="card">
+  <h2>📋 What We Need to Build</h2>
+
+  <table class="summary">
+    <tr><th style="width:30px;">#</th><th>Task</th><th>Status</th></tr>
+    <tr>
+      <td>1</td>
+      <td><strong>Add website controllers to CRM API</strong> — PublicProperties, Blogs, WhatsApp, PublicAuth, etc.</td>
+      <td><span class="badge badge-red">Pending</span></td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td><strong>Build admin panel pages</strong> for managing website content (Blogs, Properties, WhatsApp messages, Requirements)</td>
+      <td><span class="badge badge-red">Pending</span></td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td><strong>Unify the user table</strong> — merge public users + staff users into one <code>"Users"</code> table with a role column</td>
+      <td><span class="badge badge-orange">Future</span></td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td><strong>Update public website frontend</strong> to call CRM API instead of legacy website API</td>
+      <td><span class="badge badge-orange">Future</span></td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td><strong>Decommission legacy backend</strong> — stop the .NET 8 website API</td>
+      <td><span class="badge badge-orange">Future</span></td>
+    </tr>
+  </table>
+</div>
+
+<!-- ═══════ HOW TO RUN ═══════ -->
+<div class="card">
+  <h2>🚀 How to Run (Simpler Now)</h2>
+  <div class="cmd">
+    <span class="comment"># Terminal 1 — Database</span><br>
+    docker compose up -d<br><br>
+    <span class="comment"># Terminal 2 — CRM API (the only backend)</span><br>
+    cd <span class="path">Backend\MyMane.API</span><br>
+    dotnet run<br>
+    <span class="comment"># http://localhost:5080</span><br><br>
+    <span class="comment"># Terminal 3 — Admin Panel (manages everything)</span><br>
+    cd <span class="path">Frontend</span><br>
+    npm run dev<br>
+    <span class="comment"># http://localhost:5173</span><br><br>
+    <span class="comment"># Terminal 4 — Public website (for end users, separate)</span><br>
+    cd <span class="path">MyMane\MyMane_Frontend\MyMane_React</span><br>
+    npm run dev<br>
+    <span class="comment"># (separate port, points to same CRM API)</span>
+  </div>
+  <div class="info info-green" style="margin-top:12px;">
+    <strong>No more legacy .NET 8 backend needed.</strong> Once we add the website controllers to the CRM API, you can stop the old Website API entirely.
+  </div>
+</div>
+
+<!-- ═══════ SUMMARY ═══════ -->
+<div class="card">
+  <h2>📊 Summary</h2>
+
+  <table class="summary">
+    <tr><th>Feature</th><th>Before (Two Backends)</th><th>After (Unified)</th></tr>
+    <tr><td>Backend APIs</td><td>2 (Website .NET 8 + CRM .NET 10)</td><td><strong>1 (CRM .NET 10)</strong></td></tr>
+    <tr><td>Admin panels</td><td>2 separate dashboards</td><td><strong>1 unified admin panel</strong></td></tr>
+    <tr><td>User tables</td><td>users + "Users" (separate)</td><td><strong>Single "Users" table</strong></td></tr>
+    <tr><td>Staff login</td><td>Only for CRM</td><td><strong>Manages everything — website content + CRM ops</strong></td></tr>
+    <tr><td>Public website</td><td>Calls own API</td><td><strong>Calls CRM API</strong></td></tr>
+    <tr><td>Database</td><td>Shared (different names)</td><td><strong>Shared (single set of models)</strong></td></tr>
+  </table>
+</div>
+
+</div>
+</body>
+</html>

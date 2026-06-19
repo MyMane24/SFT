@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using MyMane.API.Models;
 
 namespace MyMane.API.Data;
@@ -9,6 +10,7 @@ public sealed class AppDbContext : DbContext
     {
     }
 
+    // ─── CRM entities ────────────────────────────────────────────────
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<Lead> Leads => Set<Lead>();
@@ -20,42 +22,80 @@ public sealed class AppDbContext : DbContext
     public DbSet<DocumentSubmission> DocumentSubmissions => Set<DocumentSubmission>();
     public DbSet<Escalation> Escalations => Set<Escalation>();
 
+    // ─── Legacy / public-site entities ───────────────────────────────
+    public DbSet<PublicPropertyType> PublicPropertyTypes => Set<PublicPropertyType>();
+    public DbSet<PublicListingType> PublicListingTypes => Set<PublicListingType>();
+    public DbSet<PublicProperty> PublicProperties => Set<PublicProperty>();
+    public DbSet<Location> Locations => Set<Location>();
+    public DbSet<HouseFlatDetail> HouseFlatDetails => Set<HouseFlatDetail>();
+    public DbSet<ShopDetail> ShopDetails => Set<ShopDetail>();
+    public DbSet<CommercialLandDetail> CommercialLandDetails => Set<CommercialLandDetail>();
+    public DbSet<PgDetail> PgDetails => Set<PgDetail>();
+    public DbSet<PublicPropertyPricing> PublicPropertyPricings => Set<PublicPropertyPricing>();
+    public DbSet<Amenity> Amenities => Set<Amenity>();
+    public DbSet<PropertyAmenity> PropertyAmenities => Set<PropertyAmenity>();
+    public DbSet<Preference> Preferences => Set<Preference>();
+    public DbSet<PropertyPreference> PropertyPreferences => Set<PropertyPreference>();
+    public DbSet<Blog> Blogs => Set<Blog>();
+    public DbSet<BlogImage> BlogImages => Set<BlogImage>();
+    public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ProjectDetail> ProjectDetails => Set<ProjectDetail>();
+    public DbSet<ProjectAmenity> ProjectAmenities => Set<ProjectAmenity>();
+    public DbSet<Media> Media => Set<Media>();
+    public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<SavedItem> SavedItems => Set<SavedItem>();
+    public DbSet<GMaps> GMaps => Set<GMaps>();
+    public DbSet<WhatsAppMessage> WhatsAppMessages => Set<WhatsAppMessage>();
+    public DbSet<WhatsAppConversationState> WhatsAppConversationStates => Set<WhatsAppConversationState>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<UserRefreshToken> UserRefreshTokens => Set<UserRefreshToken>();
+    public DbSet<LegacyActivityLog> LegacyActivityLogs => Set<LegacyActivityLog>();
+    public DbSet<PropertyRequirement> PropertyRequirements => Set<PropertyRequirement>();
+    public DbSet<Visit> Visits => Set<Visit>();
+    public DbSet<PropertyDraft> PropertyDrafts => Set<PropertyDraft>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
+        // ─── CRM entity configuration ────────────────────────────────
         modelBuilder.Entity<Role>()
-            .HasIndex(role => role.Name)
+            .HasIndex(r => r.Name)
             .IsUnique();
 
         modelBuilder.Entity<AppUser>()
-            .HasIndex(user => user.MobileNumber)
-            .IsUnique();
+            .HasIndex(u => u.MobileNumber)
+            .IsUnique()
+            .HasFilter("\"MobileNumber\" IS NOT NULL");
+
+        modelBuilder.Entity<AppUser>()
+            .HasOne(u => u.Role)
+            .WithMany(r => r.Users)
+            .HasForeignKey(u => u.RoleId);
 
         modelBuilder.Entity<Lead>()
-            .HasIndex(lead => lead.MobileNumber)
-            .IsUnique(false);
+            .HasIndex(l => l.MobileNumber);
 
         modelBuilder.Entity<Property>()
-            .HasIndex(property => property.PropertyCode)
+            .HasIndex(p => p.PropertyCode)
             .IsUnique();
 
         modelBuilder.Entity<SiteVisit>()
-            .HasOne(visit => visit.Property)
-            .WithMany(property => property.SiteVisits)
-            .HasForeignKey(visit => visit.PropertyId)
+            .HasOne(v => v.Property)
+            .WithMany(p => p.SiteVisits)
+            .HasForeignKey(v => v.PropertyId)
             .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<SiteVisit>()
-            .HasOne(visit => visit.Lead)
-            .WithMany(lead => lead.SiteVisits)
-            .HasForeignKey(visit => visit.LeadId)
+            .HasOne(v => v.Lead)
+            .WithMany(l => l.SiteVisits)
+            .HasForeignKey(v => v.LeadId)
             .OnDelete(DeleteBehavior.SetNull);
 
         modelBuilder.Entity<Payment>()
-            .HasOne(payment => payment.Lead)
-            .WithMany(lead => lead.Payments)
-            .HasForeignKey(payment => payment.LeadId)
+            .HasOne(p => p.Lead)
+            .WithMany(l => l.Payments)
+            .HasForeignKey(p => p.LeadId)
             .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<Property>()
@@ -111,5 +151,82 @@ public sealed class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(e => e.AssignedToId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // ─── Legacy / public entity configuration ────────────────────
+        modelBuilder.Entity<PublicPropertyType>()
+            .Property(p => p.Name)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<PublicListingType>()
+            .Property(p => p.Name)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<PgDetail>()
+            .Property(p => p.Category)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        modelBuilder.Entity<Preference>()
+            .Property(p => p.Category)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<Project>()
+            .Property(p => p.Type)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<Media>()
+            .Property(m => m.MediaType)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<Notification>()
+            .Property(n => n.Type)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<PropertyAmenity>()
+            .HasKey(pa => new { pa.PropertyId, pa.AmenityId });
+
+        modelBuilder.Entity<PropertyAmenity>()
+            .HasOne(pa => pa.Property)
+            .WithMany(p => p.PropertyAmenities)
+            .HasForeignKey(pa => pa.PropertyId);
+
+        modelBuilder.Entity<PropertyAmenity>()
+            .HasOne(pa => pa.Amenity)
+            .WithMany(a => a.PropertyAmenities)
+            .HasForeignKey(pa => pa.AmenityId);
+
+        modelBuilder.Entity<PropertyPreference>()
+            .HasKey(pp => new { pp.PropertyId, pp.PreferenceId });
+
+        modelBuilder.Entity<PropertyPreference>()
+            .HasOne(pp => pp.Property)
+            .WithMany(p => p.PropertyPreferences)
+            .HasForeignKey(pp => pp.PropertyId);
+
+        modelBuilder.Entity<PropertyPreference>()
+            .HasOne(pp => pp.Preference)
+            .WithMany(p => p.PropertyPreferences)
+            .HasForeignKey(pp => pp.PreferenceId);
+
+        modelBuilder.Entity<ProjectAmenity>()
+            .HasKey(pa => new { pa.ProjectId, pa.AmenityId });
+
+        modelBuilder.Entity<SavedItem>()
+            .HasIndex(si => new { si.UserId, si.PropertyId })
+            .IsUnique();
+
+        modelBuilder.Entity<PublicPropertyPricing>()
+            .HasOne(p => p.Property)
+            .WithOne()
+            .HasForeignKey<PublicPropertyPricing>(p => p.PropertyId);
+
+        modelBuilder.Entity<ProjectDetail>()
+            .HasOne(p => p.Project)
+            .WithOne()
+            .HasForeignKey<ProjectDetail>(p => p.ProjectId);
+
+        modelBuilder.Entity<WhatsAppConversationState>()
+            .HasIndex(s => s.Phone)
+            .IsUnique();
     }
 }

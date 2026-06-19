@@ -1,0 +1,24 @@
+{
+  "name": "mymane_crm",
+  "version": "1.0.0",
+  "description": "This repo contains:\r - `Backend/MyMane.API`: ASP.NET Core API for the CRM MVP\r - `Frontend`: Vite + React UI themed like the MyMane property site",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://MyMane24@github.com/MyMane24/MyMane_CRM.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/MyMane24/MyMane_CRM/issues"
+  },
+  "homepage": "https://github.com/MyMane24/MyMane_CRM#readme",
+  "dependencies": {
+    "mysql2": "^3.22.5",
+    "pg": "^8.21.0"
+  }
+}

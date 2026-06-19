@@ -1,0 +1,7 @@
+namespace MyMane.API.Models;
+
+public class GoogleCloudSettings
+{
+    public string CredentialFilePath { get; set; } = string.Empty;
+    public string BucketName { get; set; } = string.Empty;
+}

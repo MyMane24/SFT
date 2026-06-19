@@ -2,8 +2,11 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MyMane.API.Data;
+using MyMane.API.Hubs;
 using MyMane.API.Security;
+using MyMane.API.Models;
 using MyMane.API.Services;
+using MyMane.API.Services.Public;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +15,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
+builder.Services.AddSignalR();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
@@ -19,9 +23,26 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString);
 });
 
+// ─── CRM internal services ───────────────────────────────────────
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<PasswordHasherService>();
 builder.Services.AddScoped<ActivityLogService>();
+
+// ─── Public / website-facing services ────────────────────────────
+builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<IActivityLogger, ActivityLogger>();
+builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<ExternalAuthService>();
+builder.Services.AddScoped<WhatsAppSignatureValidator>();
+builder.Services.AddScoped<WhatsaAppOTPService>();
+builder.Services.AddScoped<GcsService>();
+
+builder.Services.AddHttpClient<WhatsAppService>();
+builder.Services.AddHttpClient<WhatsAppApiService>();
+
+builder.Services.Configure<GoogleCloudSettings>(builder.Configuration.GetSection("GoogleCloud"));
+builder.Services.Configure<WhatsAppOTPSettings>(builder.Configuration.GetSection("WhatsAppOTP"));
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Key"] ?? throw new InvalidOperationException("Jwt:Key is missing.")));
@@ -54,6 +75,14 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod()
               .AllowAnyOrigin();
     });
+
+    options.AddPolicy("SignalR", policy =>
+    {
+        policy.SetIsOriginAllowed(_ => true)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
 });
 
 var app = builder.Build();
@@ -67,6 +96,7 @@ app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<WhatsAppHub>("/hubs/whatsapp");
 
 // Run DB seeder at startup
 using (var scope = app.Services.CreateScope())

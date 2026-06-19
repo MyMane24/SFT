@@ -1,135 +1,155 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { useAuth } from '../hooks/useAuth';
-import { Input } from '../components/ui/Input';
-import { Button } from '../components/ui/Button';
-import { Alert } from '../components/ui/Alert';
+import {
+  ShieldCheck, Users, MapPin, FileText, ScrollText,
+  ClipboardCheck, PhoneCall, Crown, ArrowRight,
+  Building2, BarChart3, FileCheck, Navigation, Folder,
+  MessageSquare, Award
+} from 'lucide-react';
 
-const loginSchema = z.object({
-  mobile: z.string().regex(/^\d{10}$/, 'Mobile must be 10 digits'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-});
+interface RoleCard {
+  role: string;
+  label: string;
+  icon: React.ReactNode;
+  color: string;
+  gradient: string;
+  description: string;
+}
 
-type LoginFormData = z.infer<typeof loginSchema>;
+const roles: RoleCard[] = [
+  {
+    role: 'ops-head',
+    label: 'Ops Head',
+    icon: <ShieldCheck size={36} />,
+    color: 'from-blue-900 to-blue-700',
+    gradient: 'hover:shadow-blue-500/25',
+    description: 'Full business oversight and control',
+  },
+  {
+    role: 'sales-associate',
+    label: 'Sales Associate',
+    icon: <Users size={36} />,
+    color: 'from-orange-500 to-orange-600',
+    gradient: 'hover:shadow-orange-500/25',
+    description: 'Close more deals, faster',
+  },
+  {
+    role: 'field-associate',
+    label: 'Field Associate',
+    icon: <MapPin size={36} />,
+    color: 'from-emerald-600 to-emerald-700',
+    gradient: 'hover:shadow-emerald-500/25',
+    description: 'On-ground mission control',
+  },
+  {
+    role: 'doc-executive',
+    label: 'Doc Executive',
+    icon: <FileText size={36} />,
+    color: 'from-violet-600 to-violet-700',
+    gradient: 'hover:shadow-violet-500/25',
+    description: 'Property document collection',
+  },
+  {
+    role: 'doc-team-head',
+    label: 'Doc Team Head',
+    icon: <ScrollText size={36} />,
+    color: 'from-indigo-600 to-indigo-700',
+    gradient: 'hover:shadow-indigo-500/25',
+    description: 'Document verification hub',
+  },
+  {
+    role: 'core-team',
+    label: 'Core Team',
+    icon: <ClipboardCheck size={36} />,
+    color: 'from-teal-500 to-teal-600',
+    gradient: 'hover:shadow-teal-500/25',
+    description: 'Evaluate and analyze properties',
+  },
+  {
+    role: 'crs',
+    label: 'CRS / CRP',
+    icon: <PhoneCall size={36} />,
+    color: 'from-cyan-500 to-cyan-600',
+    gradient: 'hover:shadow-cyan-500/25',
+    description: 'Client relationship management',
+  },
+  {
+    role: 'founder',
+    label: 'Founder / CEO',
+    icon: <Crown size={36} />,
+    color: 'from-amber-500 to-yellow-600',
+    gradient: 'hover:shadow-amber-500/25',
+    description: 'Executive business overview',
+  },
+];
+
+function RoleCard({ role, label, icon, color, description }: RoleCard) {
+  const nav = useNavigate();
+  return (
+    <button
+      onClick={() => nav(`/login/${role}`)}
+      className={`
+        group relative flex flex-col items-center gap-4 p-8 rounded-2xl
+        bg-white border border-gray-200 shadow-sm
+        hover:shadow-xl hover:-translate-y-1
+        transition-all duration-300 ease-out
+        text-center
+      `}
+    >
+      {/* Top gradient bar */}
+      <div className={`absolute top-0 left-0 right-0 h-1 rounded-t-2xl bg-gradient-to-r ${color}`} />
+
+      {/* Icon container */}
+      <div className={`
+        w-20 h-20 rounded-2xl flex items-center justify-center
+        bg-gradient-to-br ${color} text-white
+        shadow-lg transition-transform duration-300
+        group-hover:scale-110
+      `}>
+        {icon}
+      </div>
+
+      {/* Label */}
+      <div>
+        <h3 className="text-lg font-bold text-gray-900">{label}</h3>
+        <p className="text-sm text-gray-500 mt-1">{description}</p>
+      </div>
+
+      {/* Hover arrow */}
+      <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-gray-400">
+        <ArrowRight size={20} />
+      </div>
+    </button>
+  );
+}
 
 export default function Login() {
-  const nav = useNavigate();
-  const { login, isLoading } = useAuth();
-  const [apiError, setApiError] = useState<string | null>(null);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema),
-  });
-
-  async function onSubmit(data: LoginFormData) {
-    setApiError(null);
-    try {
-      await login(data.mobile, data.password);
-      nav('/dashboard');
-    } catch (err: any) {
-      const message = String(err?.message ?? err ?? 'Login failed');
-      if (
-        message.includes('Failed to connect') ||
-        message.includes('500') ||
-        message.includes('ECONNREFUSED')
-      ) {
-        setApiError(
-          'Backend database is not available. Please start PostgreSQL and try again.'
-        );
-      } else if (message.includes('401') || message.includes('Invalid')) {
-        setApiError('Invalid mobile number or password.');
-      } else {
-        setApiError('Login failed. Please try again.');
-      }
-    }
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-orange-50 flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        <div className="bg-white rounded-2xl shadow-xl p-8">
-          {/* Logo */}
-          <div className="text-center mb-8">
-            <div className="flex items-center justify-center gap-2 text-4xl font-bold mb-4">
-              <span className="text-blue-600">my</span>
-              <span className="text-orange-500">mane</span>
-            </div>
-            <h1 className="text-2xl font-bold text-gray-900">Sign In</h1>
-            <p className="text-gray-600 text-sm mt-2">
-              Access the MyMane CRM dashboard
-            </p>
-          </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-orange-50 flex flex-col">
+      {/* Header */}
+      <header className="py-8 px-6 text-center">
+        <div className="flex items-center justify-center gap-2 text-5xl font-bold tracking-tight mb-3">
+          <span className="text-blue-600">my</span>
+          <span className="text-orange-500">mane</span>
+        </div>
+        <p className="text-lg text-gray-600">Choose your role to access the CRM</p>
+      </header>
 
-          {/* Demo Credentials */}
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6 text-sm">
-            <p className="font-semibold text-blue-900 mb-2">Demo Account</p>
-            <p className="text-blue-800">
-              <strong>Mobile:</strong> 9999999999
-            </p>
-            <p className="text-blue-800">
-              <strong>Password:</strong> Admin@123
-            </p>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            {apiError && (
-              <Alert
-                type="error"
-                message={apiError}
-                onClose={() => setApiError(null)}
-              />
-            )}
-
-            <Input
-              label="Mobile Number"
-              placeholder="9999999999"
-              {...register('mobile')}
-              error={errors.mobile?.message}
-            />
-
-            <Input
-              label="Password"
-              type="password"
-              placeholder="••••••••"
-              {...register('password')}
-              error={errors.password?.message}
-            />
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              isLoading={isLoading}
-              className="w-full"
-            >
-              Sign In
-            </Button>
-          </form>
-
-          {/* Footer */}
-          <div className="mt-6 text-center text-sm text-gray-600">
-            <p>
-              Forgot your password?{' '}
-              <button className="text-orange-500 hover:text-orange-600 font-semibold">
-                Contact support
-              </button>
-            </p>
-          </div>
+      {/* Role Grid */}
+      <main className="flex-1 max-w-6xl mx-auto w-full px-6 pb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {roles.map(role => (
+            <RoleCard key={role.role} {...role} />
+          ))}
         </div>
 
-        {/* Development Info */}
-        <div className="mt-4 text-center text-xs text-gray-500">
-          <p>MyMane CRM • MVP</p>
+        {/* Footer */}
+        <div className="mt-12 text-center">
+          <p className="text-sm text-gray-500">
+            MyMane CRM v1.0 • {new Date().getFullYear()}
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

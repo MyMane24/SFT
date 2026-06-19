@@ -23,23 +23,76 @@ public static class SeedData
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var adminMobile = "9999999999";
-        var admin = await dbContext.Users.FirstOrDefaultAsync(u => u.MobileNumber == adminMobile, cancellationToken);
-        if (admin is null)
+        var demoUsers = new[]
         {
-            var opsRole = await dbContext.Roles.FirstOrDefaultAsync(r => r.Name == "OpsHead", cancellationToken);
-            var user = new AppUser
-            {
-                FullName = "Admin",
-                MobileNumber = adminMobile,
-                Email = "admin@mymane.local",
-                PasswordHash = hasher.HashPassword("Admin@123"),
-                RoleId = opsRole?.Id ?? 0,
-                IsActive = true
-            };
+            new { FullName = "Admin",       Mobile = "9999999999", Password = "Admin@123",   Role = "OpsHead",       Email = "admin@mymane.local" },
+            new { FullName = "Ops Head",    Mobile = "9999999901", Password = "Ops@123",     Role = "OpsHead",       Email = "opshead@mymane.local" },
+            new { FullName = "Sales Assoc", Mobile = "9999999902", Password = "Sales@123",   Role = "SalesAssociate",Email = "sales@mymane.local" },
+            new { FullName = "Field Assoc", Mobile = "9999999903", Password = "Field@123",   Role = "FieldAssociate", Email = "field@mymane.local" },
+            new { FullName = "Doc Exec",    Mobile = "9999999904", Password = "DocExe@123",  Role = "DocExecutive",  Email = "docexe@mymane.local" },
+            new { FullName = "Doc Head",    Mobile = "9999999905", Password = "DocHead@123", Role = "DocTeamHead",   Email = "dochead@mymane.local" },
+            new { FullName = "Core Team",   Mobile = "9999999906", Password = "Core@123",    Role = "CoreTeam",      Email = "core@mymane.local" },
+            new { FullName = "CRS User",    Mobile = "9999999907", Password = "CRS@123",     Role = "CRS",           Email = "crs@mymane.local" },
+            new { FullName = "Founder",     Mobile = "9999999908", Password = "Founder@123", Role = "Founder",       Email = "founder@mymane.local" },
+        };
 
-            dbContext.Users.Add(user);
-            await dbContext.SaveChangesAsync(cancellationToken);
+        var roleEntities = await dbContext.Roles.ToListAsync(cancellationToken);
+        var roleMap = roleEntities.ToDictionary(r => r.Name, r => r.Id);
+
+        foreach (var demo in demoUsers)
+        {
+            var exists = await dbContext.Users.AnyAsync(u => u.MobileNumber == demo.Mobile, cancellationToken);
+            if (!exists && roleMap.TryGetValue(demo.Role, out var roleId))
+            {
+                dbContext.Users.Add(new AppUser
+                {
+                    FullName = demo.FullName,
+                    MobileNumber = demo.Mobile,
+                    Email = demo.Email,
+                    PasswordHash = hasher.HashPassword(demo.Password),
+                    RoleId = roleId,
+                    IsActive = true
+                });
+            }
         }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        // ─── Seed legacy/public entity reference data ────────────────
+        var propertyTypes = new Dictionary<string, PropertyTypeName>
+        {
+            ["House"] = PropertyTypeName.House,
+            ["Flat"] = PropertyTypeName.Flat,
+            ["PG"] = PropertyTypeName.PG,
+            ["Shop"] = PropertyTypeName.Shop,
+            ["Plot"] = PropertyTypeName.Plot,
+            ["Land"] = PropertyTypeName.Land,
+            ["Agricultural"] = PropertyTypeName.Agricultural,
+        };
+
+        foreach (var (name, enumVal) in propertyTypes)
+        {
+            if (!await dbContext.PublicPropertyTypes.AnyAsync(pt => pt.Name == enumVal, cancellationToken))
+            {
+                dbContext.PublicPropertyTypes.Add(new PublicPropertyType { Name = enumVal });
+            }
+        }
+
+        var listingTypes = new Dictionary<string, ListingTypeName>
+        {
+            ["Rent"] = ListingTypeName.Rent,
+            ["Buy"] = ListingTypeName.Buy,
+            ["Lease"] = ListingTypeName.Lease,
+        };
+
+        foreach (var (name, enumVal) in listingTypes)
+        {
+            if (!await dbContext.PublicListingTypes.AnyAsync(lt => lt.Name == enumVal, cancellationToken))
+            {
+                dbContext.PublicListingTypes.Add(new PublicListingType { Name = enumVal });
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 }

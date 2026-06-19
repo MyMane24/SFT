@@ -1,26 +1,83 @@
 import React, { useState } from 'react';
+import { useAuth } from '../hooks/useAuth';
 import { useSiteVisits } from '../hooks/useSiteVisits';
 import { SiteVisit, SiteVisitStatusLabels } from '../types';
 import { Card } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import ScheduleVisitModal from '../components/ScheduleVisitModal';
+import { apiService } from '../services/api';
+import { MapPin, CheckCircle, Play, Clock } from 'lucide-react';
 
 export default function SiteVisitsPage() {
+  const { user, token } = useAuth();
   const { data: visits, isLoading, error, refetch } = useSiteVisits();
   const [filter, setFilter] = useState<string>('');
   const [showModal, setShowModal] = useState(false);
+  const [actionLoading, setActionLoading] = useState<number | null>(null);
+
+  const role = user?.roleName ?? '';
+  const isFA = role === 'FieldAssociate';
+  const isSA = role === 'SalesAssociate';
+  const isOpsHead = role === 'OpsHead' || role === 'Founder';
 
   const filtered = visits
-    ? filter ? visits.filter(v => SiteVisitStatusLabels[v.status]?.toLowerCase().includes(filter.toLowerCase())) : visits
+    ? filter
+      ? visits.filter(v => SiteVisitStatusLabels[v.status]?.toLowerCase().includes(filter.toLowerCase()))
+      : visits
     : [];
+
+  const handleStart = async (id: number) => {
+    if (!token) return;
+    setActionLoading(id);
+    try {
+      await apiService.startSiteVisit(token, id);
+      refetch();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleComplete = async (id: number) => {
+    if (!token) return;
+    setActionLoading(id);
+    try {
+      await apiService.completeSiteVisit(token, id, {
+        remarks: 'Visit completed',
+        latitude: null,
+        longitude: null,
+      });
+      refetch();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const statusBadge = (status: number) => {
+    const colors: Record<number, string> = {
+      1: 'bg-yellow-100 text-yellow-800',
+      2: 'bg-blue-100 text-blue-800',
+      3: 'bg-indigo-100 text-indigo-800',
+      4: 'bg-green-100 text-green-800',
+      5: 'bg-red-100 text-red-800',
+    };
+    return colors[status] || 'bg-gray-100 text-gray-800';
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Site Visits</h1>
-          <p className="text-gray-600 mt-1">Track and manage field operations</p>
+          <h1 className="text-3xl font-bold text-gray-900">
+            {isFA ? 'My Visits' : 'Site Visits'}
+          </h1>
+          <p className="text-gray-600 mt-1">
+            {isFA ? 'Your assigned site visits' : isSA ? 'Schedule and track client visits' : 'Track and manage field operations'}
+          </p>
         </div>
         <div className="flex gap-3">
           <input
@@ -30,11 +87,19 @@ export default function SiteVisitsPage() {
             onChange={e => setFilter(e.target.value)}
             className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 w-64"
           />
-          <Button variant="primary" size="lg" onClick={() => setShowModal(true)}>
-            + Schedule Visit
-          </Button>
+          {(isSA || isOpsHead) && (
+            <Button variant="primary" size="lg" onClick={() => setShowModal(true)}>
+              + Schedule Visit
+            </Button>
+          )}
         </div>
       </div>
+
+      {isFA && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 text-sm text-blue-800">
+          <strong>Tip:</strong> Start a visit when you arrive on-site, then complete it after showing the property.
+        </div>
+      )}
 
       {isLoading ? (
         <Card><div className="space-y-4">{[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-200 rounded animate-pulse" />)}</div></Card>
@@ -47,37 +112,68 @@ export default function SiteVisitsPage() {
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-3">
-                    <span className={`inline-block px-3 py-1 text-xs font-medium rounded-full ${
-                      visit.status === 4 ? 'bg-green-100 text-green-800' :
-                      visit.status === 3 ? 'bg-blue-100 text-blue-800' :
-                      visit.status === 5 ? 'bg-red-100 text-red-800' :
-                      'bg-yellow-100 text-yellow-800'
-                    }`}>
+                    <span className={`inline-block px-3 py-1 text-xs font-medium rounded-full ${statusBadge(visit.status)}`}>
                       {SiteVisitStatusLabels[visit.status] ?? 'Unknown'}
                     </span>
-                    <span className="text-sm text-gray-500">
+                    <span className="text-sm text-gray-500 flex items-center gap-1">
+                      <Clock size={14} />
                       {new Date(visit.scheduledAt).toLocaleString()}
                     </span>
                   </div>
                   <div className="mt-2 text-sm text-gray-600">
                     {visit.lead && <span>Lead: {visit.lead.name} ({visit.lead.mobileNumber})</span>}
                     {visit.fieldAssociate && <span className="ml-4">Assigned: {visit.fieldAssociate.fullName}</span>}
+                    {visit.property && <span className="ml-4">Property: {visit.property.locality}</span>}
                   </div>
                   {visit.remarks && <p className="text-sm text-gray-500 mt-1">{visit.remarks}</p>}
                   {visit.latitude && visit.longitude && (
-                    <p className="text-xs text-gray-400 mt-1">GPS: {visit.latitude}, {visit.longitude}</p>
+                    <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
+                      <MapPin size={12} /> GPS: {visit.latitude.toFixed(4)}, {visit.longitude.toFixed(4)}
+                    </p>
                   )}
                 </div>
+
+                {/* FA Actions */}
+                {isFA && visit.status === 1 && (
+                  <div className="flex gap-2 ml-4">
+                    <Button
+                      onClick={() => handleStart(visit.id)}
+                      variant="primary"
+                      size="sm"
+                      isLoading={actionLoading === visit.id}
+                      className="flex items-center gap-1"
+                    >
+                      <Play size={14} /> Start
+                    </Button>
+                  </div>
+                )}
+                {isFA && visit.status === 3 && (
+                  <div className="flex gap-2 ml-4">
+                    <Button
+                      onClick={() => handleComplete(visit.id)}
+                      variant="primary"
+                      size="sm"
+                      isLoading={actionLoading === visit.id}
+                      className="flex items-center gap-1 !bg-green-600 hover:!bg-green-700"
+                    >
+                      <CheckCircle size={14} /> Complete
+                    </Button>
+                  </div>
+                )}
               </div>
             </Card>
           ))}
         </div>
       ) : (
         <Card><div className="text-center py-12">
-          <p className="text-gray-600">No site visits found.</p>
-          <Button variant="primary" size="md" className="mt-4" onClick={() => setShowModal(true)}>
-            + Schedule Visit
-          </Button>
+          <p className="text-gray-600">
+            {isFA ? 'No visits assigned to you.' : 'No site visits found.'}
+          </p>
+          {(isSA || isOpsHead) && (
+            <Button variant="primary" size="md" className="mt-4" onClick={() => setShowModal(true)}>
+              + Schedule Visit
+            </Button>
+          )}
         </div></Card>
       )}
 

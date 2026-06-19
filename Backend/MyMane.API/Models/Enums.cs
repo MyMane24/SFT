@@ -1,5 +1,7 @@
 namespace MyMane.API.Models;
 
+// ─── CRM-specific enums ──────────────────────────────────────────────
+
 public enum UserRoleName
 {
     OpsHead = 1,
@@ -104,4 +106,67 @@ public enum EscalationStatus
     InProgress = 2,
     Resolved = 3,
     Closed = 4
+}
+
+// ─── Legacy/Public-site enums ────────────────────────────────────────
+
+public enum PropertyTypeName
+{
+    House = 1,
+    Flat = 2,
+    PG = 3,
+    Shop = 4,
+    Plot = 5,
+    Land = 6,
+    Agricultural = 7
+}
+
+public enum ListingTypeName
+{
+    Rent = 1,
+    Buy = 2,
+    Lease = 3
+}
+
+public enum MediaType
+{
+    Image = 1,
+    Video = 2,
+    VirtualTour = 3,
+    Pdf = 4
+}
+
+public enum NotificationType
+{
+    System = 0,
+    Success = 1,
+    Alert = 2,
+    Info = 3
+}
+
+public enum PgCategory
+{
+    Boys = 1,
+    Girls = 2,
+    Coliving = 3
+}
+
+public enum PreferenceCategory
+{
+    Tenant = 1,
+    Food = 2
+}
+
+public enum ProjectType
+{
+    Layout = 1,
+    Apartment = 2
+}
+
+public enum PublicPropertyStatus
+{
+    Pending = 0,
+    Approved = 1,
+    Rejected = 2,
+    Sold = 3
 }
