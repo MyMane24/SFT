@@ -67,7 +67,7 @@ public sealed class SiteVisitsController : ControllerBase
             PropertyId = request.PropertyId,
             LeadId = request.LeadId,
             FieldAssociateId = request.FieldAssociateId,
-            ScheduledAt = request.ScheduledAt,
+            ScheduledAt = DateTime.SpecifyKind(request.ScheduledAt, DateTimeKind.Utc),
             Remarks = request.Remarks,
             Latitude = request.Latitude,
             Longitude = request.Longitude,

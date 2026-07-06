@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { X } from 'lucide-react';
+import { X, UserRound } from 'lucide-react';
 import { apiService } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import { Input } from './ui/Input';
@@ -11,6 +11,7 @@ import { Button } from './ui/Button';
 const visitSchema = z.object({
   leadId: z.string().min(1, 'Lead is required'),
   propertyId: z.string().optional(),
+  fieldAssociateId: z.string().optional(),
   scheduledAt: z.string().min(1, 'Date & time is required'),
   remarks: z.string().optional(),
 });
@@ -23,17 +24,25 @@ interface Props {
 }
 
 export default function ScheduleVisitModal({ onClose, onSuccess }: Props) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [leads, setLeads] = useState<any[]>([]);
   const [properties, setProperties] = useState<any[]>([]);
+  const [fieldAssociates, setFieldAssociates] = useState<any[]>([]);
+
+  const isOpsHead = user?.roleName === 'OpsHead' || user?.roleName === 'Founder';
 
   useEffect(() => {
     if (!token) return;
     apiService.getLeads(token).then(setLeads).catch(() => {});
     apiService.getProperties(token).then(setProperties).catch(() => {});
-  }, [token]);
+    if (isOpsHead) {
+      apiService.getUsers(token).then(users => {
+        setFieldAssociates(users.filter((u: any) => u.roleName === 'FieldAssociate' && u.isActive));
+      }).catch(() => {});
+    }
+  }, [token, isOpsHead]);
 
   const {
     register,
@@ -51,6 +60,7 @@ export default function ScheduleVisitModal({ onClose, onSuccess }: Props) {
       await apiService.createSiteVisit(token, {
         leadId: Number(data.leadId),
         propertyId: data.propertyId ? Number(data.propertyId) : null,
+        fieldAssociateId: data.fieldAssociateId ? Number(data.fieldAssociateId) : null,
         scheduledAt: data.scheduledAt,
         remarks: data.remarks || null,
       });
@@ -105,6 +115,23 @@ export default function ScheduleVisitModal({ onClose, onSuccess }: Props) {
               ))}
             </select>
           </div>
+
+          {isOpsHead && (
+            <div className="flex flex-col gap-2">
+              <label className="block text-sm font-medium text-gray-900 flex items-center gap-1.5">
+                <UserRound size={14} /> Assign Field Associate
+              </label>
+              <select
+                {...register('fieldAssociateId')}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
+              >
+                <option value="">Auto-assign later</option>
+                {fieldAssociates.map((fa: any) => (
+                  <option key={fa.id} value={fa.id}>{fa.fullName} ({fa.mobileNumber})</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <Input
             label="Scheduled Date & Time *"

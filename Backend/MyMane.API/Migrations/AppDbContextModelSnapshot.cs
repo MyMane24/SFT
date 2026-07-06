@@ -1331,7 +1331,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("PropertyTypeId");
 
-                    b.ToTable("public_properties");
+                    b.ToTable("properties");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PublicPropertyPricing", b =>

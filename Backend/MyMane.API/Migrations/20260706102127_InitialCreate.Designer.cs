@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyMane.API.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260618064526_UnifiedSchema")]
-    partial class UnifiedSchema
+    [Migration("20260706102127_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1334,7 +1334,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("PropertyTypeId");
 
-                    b.ToTable("public_properties");
+                    b.ToTable("properties");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PublicPropertyPricing", b =>

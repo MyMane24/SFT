@@ -262,7 +262,9 @@ public sealed class PropertiesController : ControllerBase
         var property = await dbContext.Properties.FirstOrDefaultAsync(p => p.Id == id, ct);
         if (property is null) return NotFound();
 
-        property.OwnerOfficeVisitScheduledAt = request.ScheduledAt;
+        property.OwnerOfficeVisitScheduledAt = request.ScheduledAt.HasValue
+            ? DateTime.SpecifyKind(request.ScheduledAt.Value, DateTimeKind.Utc)
+            : null;
         property.UpdatedAt = DateTime.UtcNow;
 
         await dbContext.SaveChangesAsync(ct);

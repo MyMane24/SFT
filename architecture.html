@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>hing automatically
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MyMane — Unified Architecture</title>
+<title>MyMane CRM — Architecture</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -99,7 +99,8 @@ h1 { font-size: 1.5rem; margin-bottom: 4px; }
   border-top: 3px solid #ddd;
 }
 .compare-col h4 { font-size: 0.85rem; margin-bottom: 8px; }
-.compare-col p { font-size: 0.82rem; line-height: 1.5; margin-top: 4px; }
+.compare-col p, .compare-col li { font-size: 0.82rem; line-height: 1.5; }
+.compare-col ul { padding-left: 16px; margin-top: 4px; }
 
 .cmd {
   background: #1a1a2e;
@@ -114,7 +115,6 @@ h1 { font-size: 1.5rem; margin-bottom: 4px; }
 }
 .cmd .comment { color: #5a5a7a; font-style: italic; }
 .cmd .path { color: #c5e1a5; }
-.cmd .highlight { color: #ffcc80; }
 
 .info {
   padding: 12px 16px;
@@ -146,11 +146,6 @@ table.summary td {
 }
 table.summary tr:nth-child(even) { background: #fafafa; }
 
-.strikethrough {
-  text-decoration: line-through;
-  color: #bbb;
-}
-
 @media (max-width: 700px) {
   .card { padding: 16px; }
   .compare { flex-direction: column; }
@@ -161,12 +156,12 @@ table.summary tr:nth-child(even) { background: #fafafa; }
 <body>
 <div class="page">
 
-<h1>🏢 MyMane — Unified Architecture</h1>
-<div class="subtitle">Single CRM backend + Single Admin Panel manages everything (website + CRM)</div>
+<h1>MyMane CRM — Architecture</h1>
+<div class="subtitle">Current system landscape — CRM backend + Admin panel + Public website (submodule)</div>
 
 <!-- ═══════ DIAGRAM ═══════ -->
 <div class="diagram-box">
-<svg width="1040" height="520" xmlns="http://www.w3.org/2000/svg" style="font-family:'Segoe UI',sans-serif;">
+<svg width="1040" height="450" xmlns="http://www.w3.org/2000/svg" style="font-family:'Segoe UI',sans-serif;">
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#666" />
@@ -177,260 +172,222 @@ table.summary tr:nth-child(even) { background: #fafafa; }
   </defs>
 
   <!-- Titles -->
-  <text x="250" y="22" text-anchor="middle" font-size="13" fill="#888" font-style="italic">🌐 for the public (separate frontend)</text>
-  <text x="770" y="22" text-anchor="middle" font-size="13" fill="#888" font-style="italic">👥 for the team (admin panel)</text>
+  <text x="250" y="22" text-anchor="middle" font-size="13" fill="#888" font-style="italic">🌐 Public website (MyMane submodule)</text>
+  <text x="770" y="22" text-anchor="middle" font-size="13" fill="#888" font-style="italic">👥 CRM (this repo)</text>
 
-  <!-- Public Website -->
-  <rect x="100" y="60" width="200" height="65" rx="8" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
-  <text x="200" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#1b5e20">Public Website</text>
-  <text x="200" y="108" text-anchor="middle" font-size="10" fill="#555">React 19 · separate deploy</text>
+  <!-- Public Website Frontend -->
+  <rect x="100" y="50" width="200" height="65" rx="8" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+  <text x="200" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#1b5e20">Public Website</text>
+  <text x="200" y="98" text-anchor="middle" font-size="10" fill="#555">React + Vite (JSX)</text>
 
-  <!-- Arrow: public website → CRM API -->
-  <path d="M 200 125 L 200 150 Q 200 170 220 170 L 370 170 Q 390 170 390 190 L 390 230" stroke="#2e7d32" stroke-width="1.8" fill="none" marker-end="url(#arr-g)" />
+  <!-- Arrow: public website → public API -->
+  <path d="M 200 115 L 200 140 Q 200 150 220 150 L 310 150 Q 330 150 330 165 L 330 180" stroke="#2e7d32" stroke-width="1.8" fill="none" marker-end="url(#arr)" />
 
-  <!-- Unified Admin Panel -->
-  <rect x="620" y="60" width="240" height="65" rx="8" fill="#e3f2fd" stroke="#1a73e8" stroke-width="2" />
-  <text x="740" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#0d47a1">Unified Admin Panel</text>
-  <text x="740" y="108" text-anchor="middle" font-size="10" fill="#555">React 18 · Tailwind</text>
+  <!-- Public Website API -->
+  <rect x="140" y="185" width="240" height="65" rx="8" fill="#fce8e6" stroke="#d93025" stroke-width="2" />
+  <text x="260" y="213" text-anchor="middle" font-size="13" font-weight="700" fill="#b71c1c">Public Website API</text>
+  <text x="260" y="233" text-anchor="middle" font-size="10" fill="#555">ASP.NET Core · Npgsql</text>
+
+  <!-- Arrow: public API → PostgreSQL -->
+  <path d="M 260 250 L 260 270 Q 260 285 400 285 L 500 285 Q 520 285 520 300 L 520 315" stroke="#d93025" stroke-width="1.5" fill="none" marker-end="url(#arr)" stroke-dasharray="6 3" />
+
+  <!-- Separator line -->
+  <line x1="470" y1="45" x2="470" y2="360" stroke="#ddd" stroke-width="1.5" stroke-dasharray="6 4" />
+
+  <!-- Admin Panel -->
+  <rect x="600" y="50" width="240" height="65" rx="8" fill="#e3f2fd" stroke="#1a73e8" stroke-width="2" />
+  <text x="720" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#0d47a1">Admin Panel</text>
+  <text x="720" y="98" text-anchor="middle" font-size="10" fill="#555">React 18 + TypeScript + Tailwind 4</text>
 
   <!-- Arrow: admin → CRM API -->
-  <line x1="740" y1="125" x2="740" y2="165" stroke="#666" stroke-width="1.5" marker-end="url(#arr)" />
+  <line x1="720" y1="115" x2="720" y2="150" stroke="#1a73e8" stroke-width="1.5" marker-end="url(#arr)" />
 
-  <!-- CRM API (single backend) -->
-  <rect x="480" y="170" width="260" height="65" rx="8" fill="#fce8e6" stroke="#d93025" stroke-width="2" />
-  <text x="610" y="198" text-anchor="middle" font-size="14" font-weight="700" fill="#b71c1c">CRM API</text>
-  <text x="610" y="218" text-anchor="middle" font-size="10" fill="#555">ASP.NET Core 10 · Npgsql</text>
-  <text x="610" y="228" text-anchor="middle" font-size="9" fill="#aaa">localhost:5080</text>
+  <!-- CRM API -->
+  <rect x="570" y="160" width="300" height="65" rx="8" fill="#fff3e0" stroke="#e65100" stroke-width="2" />
+  <text x="720" y="188" text-anchor="middle" font-size="14" font-weight="700" fill="#e65100">CRM API</text>
+  <text x="720" y="208" text-anchor="middle" font-size="10" fill="#555">ASP.NET Core 10 · EF Core · Npgsql · JWT · SignalR</text>
+  <text x="720" y="218" text-anchor="middle" font-size="9" fill="#aaa">localhost:5080</text>
 
-  <!-- Arrow: CRM API → DB -->
-  <line x1="610" y1="235" x2="610" y2="290" stroke="#666" stroke-width="1.8" marker-end="url(#arr)" />
+  <!-- Arrow: CRM API → PostgreSQL -->
+  <line x1="720" y1="225" x2="720" y2="275" stroke="#e65100" stroke-width="1.5" marker-end="url(#arr)" />
 
-  <!-- Legacy website API (decommissioned) -->
-  <rect x="100" y="200" width="200" height="50" rx="6" fill="#f5f5f5" stroke="#ccc" stroke-width="1" stroke-dasharray="6 3" />
-  <text x="200" y="218" text-anchor="middle" font-size="11" fill="#bbb" font-style="italic">Legacy Website API</text>
-  <text x="200" y="235" text-anchor="middle" font-size="10" fill="#ccc">DEPRECATED — will be removed</text>
-
-  <!-- Database -->
-  <rect x="460" y="300" width="300" height="65" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
-  <text x="610" y="328" text-anchor="middle" font-size="14" font-weight="700" fill="#1b5e20">🐘 PostgreSQL 16</text>
-  <text x="610" y="348" text-anchor="middle" font-size="10" fill="#388e3c">mymane_crm</text>
-
-  <!-- DB annotation: unified tables -->
-  <text x="610" y="395" text-anchor="middle" font-size="10" fill="#555">All tables in one database — no name collision needed anymore</text>
-  <text x="610" y="412" text-anchor="middle" font-size="10" fill="#888">Single set of models: Users, Properties, Leads, Payments, Blogs, Visits, WhatsApp...</text>
+  <!-- PostgreSQL (shared) -->
+  <rect x="460" y="285" width="320" height="65" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+  <text x="620" y="313" text-anchor="middle" font-size="14" font-weight="700" fill="#1b5e20">🐘 PostgreSQL 16</text>
+  <text x="620" y="333" text-anchor="middle" font-size="10" fill="#388e3c">mymane_crm (shared)</text>
 </svg>
 </div>
 
-<!-- ═══════ WHAT CHANGES ═══════ -->
+<!-- ═══════ CURRENT ARCHITECTURE ═══════ -->
 <div class="card">
-  <h2>🎯 What This Means</h2>
+  <h2> Current Architecture (Two Backends — One Database)</h2>
 
   <div class="compare">
+    <div class="compare-col" style="border-top-color:#e65100;">
+      <h4 style="color:#e65100;">CRM (This Repo)</h4>
+      <p><strong>Purpose:</strong> Internal CRM / WMS for agents and operations</p>
+      <ul>
+        <li><strong>API:</strong> Backend/MyMane.API — .NET 10, EF Core, Npgsql</li>
+        <li><strong>Frontend:</strong> Frontend/ — React 18 + TypeScript + Tailwind 4</li>
+        <li><strong>Database:</strong> PostgreSQL 16 (mymane_crm)</li>
+        <li><strong>Auth:</strong> JWT + RBAC (Ops Head, Sales, Documentation, Field)</li>
+        <li><strong>Key features:</strong> Leads, Properties, Payments, Site Visits, WhatsApp, Escalations, Admin stats</li>
+      </ul>
+    </div>
     <div class="compare-col" style="border-top-color:#d93025;">
-      <h4 style="color:#b71c1c;">❌ Before (two backends)</h4>
-      <p>
-        Website Frontend → <strong>Website API</strong> (.NET 8) → DB<br>
-        CRM Frontend → <strong>CRM API</strong> (.NET 10) → DB<br><br>
-        Two separate backends. Two logins. Two user tables.<br>
-        Admin had to switch between two apps.
-      </p>
+      <h4 style="color:#b71c1c;">Public Website (MyMane submodule)</h4>
+      <p><strong>Purpose:</strong> Public-facing real-estate property listings</p>
+      <ul>
+        <li><strong>API:</strong> MyMane/MyMane_Backend/MyMane_API — .NET 8, EF Core, Npgsql</li>
+        <li><strong>Frontend:</strong> MyMane/MyMane_Frontend/MyMane_React — React + Vite (JSX)</li>
+        <li><strong>Database:</strong> PostgreSQL 16 (mymane_crm) — shared with CRM</li>
+        <li><strong>Auth:</strong> Cookie-based JWT + refresh tokens, BCrypt, WhatsApp OTP, Google OAuth</li>
+        <li><strong>Key features:</strong> Property search, property details (House/Shop/PG/Commercial), Projects, Blogs, WhatsApp chat, Reviews, Saved items, Location/Maps</li>
+      </ul>
     </div>
-    <div class="compare-col" style="border-top-color:#1a73e8;">
-      <h4 style="color:#0d47a1;">✅ After (single backend)</h4>
-      <p>
-        Public Website Frontend ─┐<br>
-        Unified Admin Panel ────┤→ <strong>CRM API</strong> (only one) → DB<br><br>
-        One backend. One login. One user table.<br>
-        Staff manage everything from a single admin panel.
-      </p>
-    </div>
+  </div>
+
+  <div class="info info-blue">
+    <strong>Note:</strong> Both backends share the same PostgreSQL database (<code>mymane_crm</code>). The CRM admin panel manages internal operations; the public website has its own admin section for content management.
   </div>
 </div>
 
 <!-- ═══════ COMPONENT BREAKDOWN ═══════ -->
 <div class="card">
-  <h2>🧩 Components</h2>
+  <h2> Components — This Repo</h2>
 
-  <h3>1. 📱 Public Website Frontend <span class="badge badge-green">Still Exists</span></h3>
-  <p>The public-facing website that regular users visit — property listings, blogs, WhatsApp contact. It's a separate React app that calls the CRM API for data. <strong>It's NOT the admin panel.</strong></p>
-
-  <h3>2. 🖥️ Unified Admin Panel <span class="badge badge-blue">NEW</span></h3>
-  <p>A single React dashboard where staff manage everything:</p>
+  <h3>1.  CRM API <span class="badge badge-orange">Backend/MyMane.API</span></h3>
+  <p>.NET 10 ASP.NET Core API — serves both the admin panel and (partially) the public website:</p>
   <ul>
-    <li><strong>Website content</strong> — Manage blogs, approve property listings, view WhatsApp messages, handle requirements, see visit analytics</li>
-    <li><strong>CRM operations</strong> — Manage leads, track payments, schedule site visits, create evaluations, handle escalations</li>
-    <li><strong>Staff &amp; roles</strong> — Create users, assign roles, permissions</li>
+    <li><strong>Auth:</strong> JWT header-based with RBAC (4 roles), BCrypt hashing</li>
+    <li><strong>Database:</strong> Entity Framework Core + Npgsql (PostgreSQL)</li>
+    <li><strong>Real-time:</strong> SignalR hub for WhatsApp messaging</li>
+    <li><strong>Storage:</strong> Google Cloud Storage for media uploads</li>
+    <li><strong>WhatsApp:</strong> Cloud API integration with webhooks, OTP, and bot</li>
+    <li><strong>29 controllers</strong> — CRM ops (Leads, Payments, SiteVisits, Escalations, Evaluations, Documents) + public-facing (PublicProperties, PublicAuth, Blogs, WhatsApp*)</li>
   </ul>
 
-  <h3>3. ⚙️ CRM API <span class="badge badge-red">The Only Backend</span></h3>
-  <p>The single .NET 10 API that serves everything. It already has all the controllers for CRM operations (Leads, Payments, SiteVisits, etc.). We just need to add controllers for website data too:</p>
+  <h3>2.  Admin Panel <span class="badge badge-blue">Frontend/</span></h3>
+  <p>React 18 + TypeScript + Tailwind 4 + TanStack Query 5:</p>
   <ul>
-    <li><code>PublicPropertiesController</code> — serve property listings to the public website</li>
-    <li><code>BlogsController</code> — CRUD for blog posts</li>
-    <li><code>WhatsAppController</code> — handle webhooks + message history</li>
-    <li><code>PublicAuthController</code> — WhatsApp OTP login for public users</li>
-    <li>All other website features</li>
+    <li>Dashboard with KPIs and charts</li>
+    <li>Lead management (CRUD, filters, status tracking)</li>
+    <li>Property inventory management</li>
+    <li>Site visit scheduling</li>
+    <li>Payment tracking</li>
+    <li>Document verification</li>
+    <li>Escalation management</li>
+    <li>User/role admin</li>
   </ul>
 
-  <h3>4. 🗄️ PostgreSQL <span class="badge badge-green">Simplified</span></h3>
-  <p>Since there's only one backend, we don't need separate PascalCase vs snake_case tables anymore. We can have a <strong>single set of clean models</strong>. But for now the existing tables work fine as-is.</p>
+  <h3>3.  Database <span class="badge badge-green">PostgreSQL 16</span></h3>
+  <p>Single database (<code>mymane_crm</code>) with unified schema via EF Core migrations. Tables include Users, Properties, Leads, Payments, SiteVisits, Blogs, WhatsAppMessages, ActivityLogs, etc.</p>
 </div>
 
-<!-- ═══════ TABLE MERGE PLAN ═══════ -->
+<!-- ═══════ MyMane SUBMODULE ═══════ -->
 <div class="card">
-  <h2>📋 Table Merge — What Happens</h2>
-
-  <table class="summary">
-    <tr>
-      <th>Before (two separate tables)</th>
-      <th>After (single table)</th>
-    </tr>
-    <tr>
-      <td><code>users</code> (website) + <code>"Users"</code> (CRM)</td>
-      <td>→ <code>"Users"</code> — one unified user table with a RoleId to distinguish staff vs public</td>
-    </tr>
-    <tr>
-      <td><code>properties</code> (website) + <code>"Properties"</code> (CRM)</td>
-      <td>→ <code>"Properties"</code> — both CRM internal properties AND public listings live here, with a Status field to distinguish</td>
-    </tr>
-    <tr>
-      <td><code>blogs</code>, <code>visits</code>, <code>whatsapp_messages</code> (website only)</td>
-      <td>→ Stay the same, just also managed through the CRM API</td>
-    </tr>
-    <tr>
-      <td><code>"Leads"</code>, <code>"Payments"</code>, <code>"SiteVisits"</code> (CRM only)</td>
-      <td>→ Stay the same, managed through admin panel</td>
-    </tr>
-  </table>
-
-  <div class="info info-purple" style="margin-top:14px;">
-    <strong>Note:</strong> This merge can happen gradually. The admin panel can start managing website content even while the legacy website backend still runs. Once all features are migrated, shut down the legacy backend.
+  <h2>  MyMane Submodule — Public Website</h2>
+  <p>The <code>MyMane/</code> directory is a separate git repository (submodule) containing the public-facing real-estate website. It has its own:</p>
+  <ul>
+    <li><strong>Backend API:</strong> .NET 8 ASP.NET Core with 38 controllers, EF Core + Npgsql, cookie-based JWT auth with refresh tokens</li>
+    <li><strong>Frontend:</strong> React + Vite (JSX) with 20+ pages — property search, listings, blogs, WhatsApp chat</li>
+    <li><strong>Database:</strong> Uses the same PostgreSQL 16 (<code>mymane_crm</code>) as the CRM</li>
+    <li><strong>Docker Compose:</strong> Full stack (PostgreSQL + backend + frontend + nginx)</li>
+    <li><strong>Database scripts:</strong> Migration SQL files for schema updates</li>
+  </ul>
+  <div class="info info-green">
+    <strong>Note:</strong> Changes to the submodule must be committed inside <code>MyMane/</code> first, then the parent repo commits the updated pointer.
   </div>
+</div>
+
+<!-- ═══════ MOBILE ═══════ -->
+<div class="card">
+  <h2>  Mobile App <span class="badge badge-gray">Placeholder</span></h2>
+  <p><code>Mobile/</code> is reserved for a future Flutter field-ops app for field associates to manage site visits, capture GPS, and upload photos on-site.</p>
 </div>
 
 <!-- ═══════ USER FLOWS ═══════ -->
 <div class="card">
-  <h2>🔄 Complete User Flows</h2>
+  <h2> User Flows</h2>
 
-  <h3>Flow A: Public user browses properties</h3>
+  <h3>Flow A: Staff manages a lead in CRM</h3>
   <div class="flow">
-    <span class="step">🌍 User visits mymane.com</span>
+    <span class="step"> Staff logs into <b>Admin Panel</b></span>
     <span class="arrow">→</span>
-    <span class="step">📄 <b>Public Website</b> loads</span>
+    <span class="step"> Creates/edits a <b>Lead</b></span>
     <span class="arrow">→</span>
-    <span class="step">📡 Calls <b>CRM API</b> → GET /api/public/properties</span>
+    <span class="step"> Calls <b>CRM API</b> (JWT auth)</span>
     <span class="arrow">→</span>
-    <span class="step">🗄️ Queries <b>"Properties"</b> table</span>
-    <span class="arrow">→</span>
-    <span class="step">📦 Returns JSON → page renders listings</span>
+    <span class="step"> Saves to <b>PostgreSQL</b></span>
   </div>
 
-  <h3>Flow B: Staff manages blog posts in admin panel</h3>
+  <h3>Flow B: Public user browses properties on website</h3>
   <div class="flow">
-    <span class="step">🔐 Staff logs into <b>Admin Panel</b></span>
+    <span class="step"> User visits mymane.com</span>
     <span class="arrow">→</span>
-    <span class="step">📝 Goes to "Blogs" section</span>
+    <span class="step"> <b>Public Website Frontend</b> loads</span>
     <span class="arrow">→</span>
-    <span class="step">📡 Calls <b>CRM API</b> → POST /api/blogs</span>
+    <span class="step"> Calls <b>Public Website API</b></span>
     <span class="arrow">→</span>
-    <span class="step">🗄️ Saves to <b>"Blogs"</b> table</span>
-    <span class="arrow">→</span>
-    <span class="step">✅ Blog instantly live on public website</span>
+    <span class="step"> Queries <b>PostgreSQL</b> (mymane_crm)</span>
   </div>
 
-  <h3>Flow C: Staff creates a lead + schedules site visit</h3>
+  <h3>Flow C: WhatsApp message from public user</h3>
   <div class="flow">
-    <span class="step">📞 Staff takes a call, creates <b>Lead</b> in admin panel</span>
+    <span class="step"> User sends WhatsApp</span>
     <span class="arrow">→</span>
-    <span class="step">📅 Schedules <b>Site Visit</b> — assigns field associate</span>
+    <span class="step"> Facebook Webhook → <b>CRM API</b></span>
     <span class="arrow">→</span>
-    <span class="step">📡 All via <b>CRM API</b> → same session, same auth</span>
+    <span class="step"> Bot processes, saves to DB</span>
     <span class="arrow">→</span>
-    <span class="step">🗄️ "Leads" + "SiteVisits" tables</span>
+    <span class="step"> Staff views/replies from <b>Admin Panel</b> (SignalR)</span>
   </div>
-
-  <h3>Flow D: Public user sends WhatsApp message</h3>
-  <div class="flow">
-    <span class="step">💬 User sends WhatsApp</span>
-    <span class="arrow">→</span>
-    <span class="step">🔗 Facebook Webhook → <b>CRM API</b></span>
-    <span class="arrow">→</span>
-    <span class="step">🤖 Bot processes &amp; saves to <b>"WhatsAppMessages"</b></span>
-    <span class="arrow">→</span>
-    <span class="step">📤 Staff can view &amp; reply from <b>Admin Panel</b></span>
-  </div>
-</div>
-
-<!-- ═══════ WHAT NEEDS TO BE DONE ═══════ -->
-<div class="card">
-  <h2>📋 What We Need to Build</h2>
-
-  <table class="summary">
-    <tr><th style="width:30px;">#</th><th>Task</th><th>Status</th></tr>
-    <tr>
-      <td>1</td>
-      <td><strong>Add website controllers to CRM API</strong> — PublicProperties, Blogs, WhatsApp, PublicAuth, etc.</td>
-      <td><span class="badge badge-red">Pending</span></td>
-    </tr>
-    <tr>
-      <td>2</td>
-      <td><strong>Build admin panel pages</strong> for managing website content (Blogs, Properties, WhatsApp messages, Requirements)</td>
-      <td><span class="badge badge-red">Pending</span></td>
-    </tr>
-    <tr>
-      <td>3</td>
-      <td><strong>Unify the user table</strong> — merge public users + staff users into one <code>"Users"</code> table with a role column</td>
-      <td><span class="badge badge-orange">Future</span></td>
-    </tr>
-    <tr>
-      <td>4</td>
-      <td><strong>Update public website frontend</strong> to call CRM API instead of legacy website API</td>
-      <td><span class="badge badge-orange">Future</span></td>
-    </tr>
-    <tr>
-      <td>5</td>
-      <td><strong>Decommission legacy backend</strong> — stop the .NET 8 website API</td>
-      <td><span class="badge badge-orange">Future</span></td>
-    </tr>
-  </table>
 </div>
 
 <!-- ═══════ HOW TO RUN ═══════ -->
 <div class="card">
-  <h2>🚀 How to Run (Simpler Now)</h2>
+  <h2> How to Run</h2>
+
+  <h3>CRM (this repo)</h3>
   <div class="cmd">
     <span class="comment"># Terminal 1 — Database</span><br>
     docker compose up -d<br><br>
-    <span class="comment"># Terminal 2 — CRM API (the only backend)</span><br>
+    <span class="comment"># Terminal 2 — CRM API</span><br>
     cd <span class="path">Backend\MyMane.API</span><br>
     dotnet run<br>
     <span class="comment"># http://localhost:5080</span><br><br>
-    <span class="comment"># Terminal 3 — Admin Panel (manages everything)</span><br>
+    <span class="comment"># Terminal 3 — Admin Panel</span><br>
     cd <span class="path">Frontend</span><br>
     npm run dev<br>
-    <span class="comment"># http://localhost:5173</span><br><br>
-    <span class="comment"># Terminal 4 — Public website (for end users, separate)</span><br>
-    cd <span class="path">MyMane\MyMane_Frontend\MyMane_React</span><br>
-    npm run dev<br>
-    <span class="comment"># (separate port, points to same CRM API)</span>
+    <span class="comment"># http://localhost:5173</span>
   </div>
-  <div class="info info-green" style="margin-top:12px;">
-    <strong>No more legacy .NET 8 backend needed.</strong> Once we add the website controllers to the CRM API, you can stop the old Website API entirely.
+
+  <h3>Public Website (MyMane submodule)</h3>
+  <div class="cmd">
+    <span class="comment"># Terminal 1 — Public Website API</span><br>
+    cd <span class="path">MyMane\MyMane_Backend\MyMane_API\MyMane_API</span><br>
+    dotnet run<br>
+    <span class="comment"># http://localhost:5037</span><br><br>
+    <span class="comment"># Terminal 2 — Public Website Frontend (use different port to avoid conflict)</span><br>
+    cd <span class="path">MyMane\MyMane_Frontend\MyMane_React</span><br>
+    npm run dev -- --port 5174<br>
+    <span class="comment"># http://localhost:5174 — proxies /api to CRM API at localhost:5080</span>
   </div>
 </div>
 
-<!-- ═══════ SUMMARY ═══════ -->
+<!-- ═══════ TECH STACK ═══════ -->
 <div class="card">
-  <h2>📊 Summary</h2>
+  <h2> Tech Stack</h2>
 
   <table class="summary">
-    <tr><th>Feature</th><th>Before (Two Backends)</th><th>After (Unified)</th></tr>
-    <tr><td>Backend APIs</td><td>2 (Website .NET 8 + CRM .NET 10)</td><td><strong>1 (CRM .NET 10)</strong></td></tr>
-    <tr><td>Admin panels</td><td>2 separate dashboards</td><td><strong>1 unified admin panel</strong></td></tr>
-    <tr><td>User tables</td><td>users + "Users" (separate)</td><td><strong>Single "Users" table</strong></td></tr>
-    <tr><td>Staff login</td><td>Only for CRM</td><td><strong>Manages everything — website content + CRM ops</strong></td></tr>
-    <tr><td>Public website</td><td>Calls own API</td><td><strong>Calls CRM API</strong></td></tr>
-    <tr><td>Database</td><td>Shared (different names)</td><td><strong>Shared (single set of models)</strong></td></tr>
+    <tr><th>Layer</th><th>CRM (This Repo)</th><th>Public Website (MyMane submodule)</th></tr>
+    <tr><td>Backend</td><td>.NET 10, ASP.NET Core, EF Core, Npgsql</td><td>.NET 8, ASP.NET Core, EF Core, Npgsql</td></tr>
+    <tr><td>Frontend</td><td>React 18, TypeScript 5, Tailwind 4, TanStack Query 5</td><td>React 18, Vite, JavaScript (JSX), plain CSS</td></tr>
+    <tr><td>Database</td><td colspan="2" style="text-align:center; background:#e8f5e9; font-weight:600;">PostgreSQL 16 — shared (<code>mymane_crm</code>)</td></tr>
+    <tr><td>Auth</td><td>JWT (header-based) + RBAC (4 roles), BCrypt</td><td>JWT (cookie-based) + refresh tokens, BCrypt, WhatsApp OTP, Google OAuth</td></tr>
+    <tr><td>Real-time</td><td>SignalR</td><td>SignalR</td></tr>
+    <tr><td>Infra</td><td>Docker Compose (PostgreSQL), GCS</td><td>Docker Compose (full stack)</td></tr>
+    <tr><td>Mobile</td><td>Flutter (planned)</td><td>—</td></tr>
   </table>
 </div>
 
