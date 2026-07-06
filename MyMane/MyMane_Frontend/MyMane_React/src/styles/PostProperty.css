@@ -1,0 +1,339 @@
+/* Container adjustments */
+.post-property-container {
+  width: 100%; 
+  padding: 5px; 
+  background: transparent;
+}
+
+/* GRID SYSTEM FOR RESPONSIVE FORMS 
+   Mobile: Block (stacked)
+   Desktop: Flex Row (side-by-side)
+*/
+.form-row {
+  display: flex;
+  flex-direction: column; /* Default Mobile: Stacked */
+  gap: 0;
+  margin-bottom: 0;
+}
+
+.form-col {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .form-row {
+    flex-direction: row; /* Desktop: Side by Side */
+    gap: 24px; /* Space between columns */
+    align-items: flex-start;
+  }
+  
+  .form-col {
+    flex: 1; /* Equal width columns */
+  }
+}
+
+/* Standardize Label */
+.label {
+  font-size: 14px;
+  margin-top: 15px;
+  margin-bottom: 8px;
+  display: block;
+  color: #333;
+  font-weight: 500;
+}
+
+/* Dropdown */
+.dropdown-wrapper {
+  position: relative;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.dropdown {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 15px;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+}
+
+.dropdown:focus {
+  border-color: #ff6600;
+}
+
+/* Custom arrow for dropdown */
+.dropdown-wrapper::after {
+  content: "▼";
+  font-size: 10px;
+  color: #888;
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* -------------------------------------
+   NEW: Benefits Section (Empty State)
+   ------------------------------------- */
+.benefits-section {
+  margin-top: 40px;
+  animation: fadeIn 0.5s ease;
+}
+
+.benefits-header {
+  text-align: center;
+  font-size: 13px;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+
+.benefits-grid {
+  display: grid;
+  grid-template-columns: 1fr; /* Mobile: 1 Column */
+  gap: 15px;
+}
+
+@media (min-width: 768px) {
+  .benefits-grid {
+    grid-template-columns: repeat(3, 1fr); /* Desktop: 3 Columns */
+  }
+}
+
+.benefit-card {
+  background: #fdfdfd;
+  border: 1px solid #eee;
+  padding: 24px 16px;
+  border-radius: 12px;
+  text-align: center;
+  transition: all 0.2s ease-in-out;
+  cursor: default;
+}
+
+.benefit-card:hover {
+  transform: translateY(-3px);
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+  border-color: #ffe0b2; /* Subtle orange tint */
+}
+
+.benefit-icon {
+  font-size: 28px;
+  display: inline-block;
+  margin-bottom: 12px;
+  background: #fff5eb;
+  width: 50px;
+  height: 50px;
+  line-height: 50px;
+  border-radius: 50%;
+}
+
+.benefit-card h5 {
+  margin: 0 0 8px 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #333;
+}
+
+.benefit-card p {
+  margin: 0;
+  font-size: 13px;
+  color: #666;
+  line-height: 1.5;
+}
+
+/* -------------------------------------
+   Pricing Section (Active State)
+   ------------------------------------- */
+.pricing-section {
+  margin-top: 24px;
+  padding: 24px;
+  border-radius: 12px;
+  background: #f9f9f9;
+  border: 1px solid #eee;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+.pricing-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 20px 0;
+  color: #222;
+  border-left: 3px solid #ff6600;
+  padding-left: 10px;
+}
+
+/* Fixed Input Fields */
+.input-field {
+  width: 100%; 
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fff;
+  outline: none;
+  transition: border 0.3s;
+}
+
+.input-field:focus {
+  border-color: #ff6600;
+}
+
+/* Input with Unit Layout */
+.input-with-unit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.input-with-unit .input-field {
+  flex: 1; 
+}
+
+.unit {
+  font-size: 14px;
+  color: #555;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Checkbox Style */
+.checkbox-field {
+  margin-top: 10px;
+}
+
+.checkbox-field label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+}
+
+.checkbox-field input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  color-scheme: light;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* ... Existing CSS ... */
+
+/* -------------------------------------
+   Validation "Popper" Styling
+   ------------------------------------- */
+
+/* Wrapper to position the popper relative to the input */
+.validation-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* The Popper Bubble */
+.error-popper {
+  position: absolute;
+  bottom: 100%; /* Sit on top of the input */
+  left: 0;
+  margin-bottom: 8px; /* Space between bubble and input */
+  background-color: #ff4d4f; /* Error Red */
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(255, 77, 79, 0.3);
+  z-index: 10;
+  animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* The "Beak" (Arrow pointing down) */
+.error-popper::after {
+  content: "";
+  position: absolute;
+  top: 100%; /* Bottom of the bubble */
+  left: 12px; /* Align with text start */
+  border-width: 6px;
+  border-style: solid;
+  border-color: #ff4d4f transparent transparent transparent;
+}
+
+/* Red border for the input itself */
+.input-field.input-error,
+.dropdown.input-error {
+  border-color: #ff4d4f;
+  background-color: #fff1f0;
+}
+
+.input-field.input-error:focus,
+.dropdown.input-error:focus {
+  box-shadow: 0 0 0 2px rgba(255, 77, 79, 0.2);
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(5px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* .graphic-placeholder {
+  margin-top: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0.5; 
+}
+
+.css-house {
+  position: relative;
+  width: 80px;
+  height: 60px;
+}
+
+.roof {
+  width: 0;
+  height: 0;
+  border-left: 50px solid transparent;
+  border-right: 50px solid transparent;
+  border-bottom: 40px solid #ddd;
+  position: absolute;
+  top: -40px;
+  left: -10px;
+}
+
+.walls {
+  width: 80px;
+  height: 60px;
+  background: #eee;
+}
+
+.door {
+  width: 25px;
+  height: 35px;
+  background: #fff;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 4px 4px 0 0;
+}
+
+.graphic-placeholder p {
+  margin-top: 20px;
+  color: #999;
+  font-size: 14px;
+}
+ */

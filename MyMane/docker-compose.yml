@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: mymane_crm
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgress
+    expose:
+      - "5432"
+    volumes:
+      - mymane_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./MyMane_Backend/MyMane_API/MyMane_API
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Auth__AllowInsecureCookies: "true"
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=mymane_crm;Username=postgres;Password=postgress
+      GoogleCloud__CredentialFilePath: /app/Keys/MyManeGoogleCloudKey.json
+      GoogleCloud__BucketName: ${GCS_BUCKET_NAME}
+      WhatsApp__AccessToken: ${WHATSAPP_ACCESS_TOKEN}
+      WhatsApp__PhoneNumberId: ${WHATSAPP_PHONE_NUMBER_ID}
+      WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./Keys:/app/Keys:ro
+    ports:
+      - "7249:8080"
+
+  frontend:
+    build:
+      context: ./MyMane_Frontend/MyMane_React
+      dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  mymane_db_data:

@@ -1,0 +1,476 @@
+/* =========================
+   1. GLOBAL CONTAINER & RESET
+========================= */
+.wa-container {
+  display: flex;
+  width: 100%;
+  /* Dynamic height to fit admin panel without double scrollbars */
+  height: calc(100vh - 40px); 
+  background: #fff;
+  border: 1px solid #d1d7db;
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); /* Modern shadow */
+}
+
+.wa-container * {
+  box-sizing: border-box;
+}
+
+/* Custom Scrollbar */
+.wa-container ::-webkit-scrollbar {
+  width: 6px !important;
+  height: 6px !important;
+}
+.wa-container ::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+}
+.wa-container ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* =========================
+   2. LEFT SIDEBAR (CHAT LIST)
+========================= */
+.wa-chat-list {
+  width: 360px; /* Standard width */
+  flex-shrink: 0;
+  background: #ffffff;
+  border-right: 1px solid #e9edef;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  z-index: 5;
+}
+
+/* --- LIST HEADER (With Back Button) --- */
+.wa-list-header {
+  display: flex;
+  align-items: center;
+  gap: 12px; /* Space between arrow and title */
+  padding: 16px;
+  background: #f0f2f5;
+  border-bottom: 1px solid #d1d7db;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 64px; /* Consistent height with Chat Window header */
+}
+
+.wa-list-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #41525d;
+}
+
+.wa-nav-back-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #54656f;
+  border-radius: 50%;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.wa-nav-back-btn:hover {
+  background-color: #d1d7db;
+  color: #111b21;
+}
+
+.wa-nav-back-btn svg {
+  display: block;
+}
+
+/* --- CHAT ITEMS --- */
+.wa-chat-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f2f5;
+  transition: background 0.15s ease;
+  position: relative;
+}
+
+.wa-chat-item:hover {
+  background: #f5f6f6;
+}
+
+.wa-chat-item.active {
+  background: #f0f2f5;
+}
+/* Active Indicator Strip */
+.wa-chat-item.active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #25D366;
+}
+
+.wa-chat-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #00a884; /* WhatsApp Green Default */
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  overflow: hidden;
+  font-weight: 500;
+}
+
+.wa-chat-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.wa-chat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+
+.wa-chat-name {
+  font-weight: 500;
+  font-size: 16px;
+  color: #111b21;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wa-chat-time {
+  font-size: 12px;
+  color: #667781;
+  flex-shrink: 0;
+}
+
+.wa-chat-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.wa-chat-preview {
+  font-size: 14px;
+  color: #54656f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 90%;
+}
+
+/* Unread Badge */
+.wa-unread-badge {
+  background: #25D366;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+}
+
+/* =========================
+   3. RIGHT PANEL (CHAT AREA)
+========================= */
+.wa-right-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #efeae2; /* WhatsApp Wallpaper Color */
+  position: relative;
+  min-width: 0;
+  height: 100%;
+}
+
+/* Ensure inner components fill the height */
+.wa-chat-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+}
+
+/* --- HEADER --- */
+.wa-chat-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  background: #f0f2f5;
+  border-bottom: 1px solid #d1d7db;
+  height: 64px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.wa-chat-header .wa-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #00a884;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wa-chat-header-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.wa-chat-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111b21;
+}
+
+/* Role Badge */
+.wa-role {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  text-transform: uppercase;
+  display: inline-block;
+  margin-top: 2px;
+  width: fit-content;
+}
+.wa-role.owner { background: #e7fce3; color: #1e6b36; }
+.wa-role.user { background: #dfe5e7; color: #41525d; }
+
+
+/* --- MESSAGES AREA --- */
+.wa-messages {
+  flex: 1; /* Takes up all available space */
+  padding: 20px 6%; /* 6% padding for better readability on wide screens */
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background-image: url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png");
+  background-repeat: repeat;
+  background-size: 400px;
+  opacity: 1; 
+}
+
+/* --- MESSAGE BUBBLES --- */
+.message {
+  max-width: 65%;
+  padding: 6px 10px 8px;
+  border-radius: 8px;
+  font-size: 14.2px;
+  line-height: 19px;
+  position: relative;
+  box-shadow: 0 1px 0.5px rgba(11,20,26, 0.13);
+  margin-bottom: 10px;
+  word-wrap: break-word;
+}
+
+/* Incoming (White) */
+.message.in {
+  background: #ffffff;
+  align-self: flex-start;
+  border-top-left-radius: 0;
+}
+/* Tiny tail for incoming */
+.message.in::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -8px;
+  width: 8px;
+  height: 13px;
+  background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 13' width='8' height='13'%3E%3Cpath opacity='.13' fill='%230000000' d='M1.533 3.568L8 12.193V1H2.812C1.042 1 .474 2.156 1.533 3.568z'/%3E%3Cpath fill='%23ffffff' d='M1.533 3.568L8 12.193V1H2.812C1.042 1 .474 2.156 1.533 3.568z'/%3E%3C/svg%3E") no-repeat;
+}
+
+/* Outgoing (Green) */
+.message.out {
+  background: #d9fdd3;
+  align-self: flex-end;
+  border-top-right-radius: 0;
+}
+/* Tiny tail for outgoing */
+.message.out::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -8px;
+  width: 8px;
+  height: 13px;
+  background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 13' width='8' height='13'%3E%3Cpath opacity='.13' fill='%230000000' d='M5.188 1H0v11.193l6.467-8.625C7.526 2.156 6.958 1 5.188 1z'/%3E%3Cpath fill='%23d9fdd3' d='M5.188 1H0v11.193l6.467-8.625C7.526 2.156 6.958 1 5.188 1z'/%3E%3C/svg%3E") no-repeat;
+}
+
+
+.message-time {
+  font-size: 11px;
+  color: rgba(0, 0, 0, 0.45);
+  text-align: right;
+  float: right;
+  margin-left: 10px;
+  margin-top: 4px;
+  position: relative;
+  top: 3px;
+}
+
+/* --- INPUT BAR --- */
+.wa-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #f0f2f5;
+  border-top: 1px solid #d1d7db;
+  min-height: 62px;
+  flex-shrink: 0;
+  margin-top: auto; /* Force to bottom */
+}
+
+/* Input text area styling */
+.wa-input input, 
+.wa-input textarea {
+  flex: 1;
+  border-radius: 8px;
+  padding: 9px 12px;
+  border: 1px solid #fff;
+  background: #fff;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  resize: none; /* If textarea */
+}
+
+.wa-input button {
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #54656f;
+  transition: color 0.2s;
+  padding: 5px;
+}
+.wa-input button:hover {
+  color: #00a884;
+}
+
+/* --- EMPTY STATE --- */
+.wa-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background: #f0f2f5;
+  color: #667781;
+  border-bottom: 6px solid #25D366;
+  text-align: center;
+}
+.wa-empty::before {
+  content: "💬";
+  display: block;
+  font-size: 50px;
+  margin-bottom: 15px;
+  opacity: 0.6;
+}
+
+/* =========================
+   4. RESPONSIVE / MOBILE
+========================= */
+.wa-back-btn {
+  display: none; /* Hidden by default */
+}
+
+@media (max-width: 768px) {
+  .wa-container {
+    height: 100vh; /* Full screen */
+    border: none;
+    border-radius: 0;
+    margin-top: 0;
+  }
+
+  .wa-chat-list {
+    width: 100%;
+  }
+
+  /* TOGGLE LOGIC:
+     When chat is open (.chat-open): Hide List, Show Right Panel
+     When chat is closed: Show List, Hide Right Panel
+  */
+  .wa-container.chat-open .wa-chat-list {
+    display: none;
+  }
+  
+  .wa-container:not(.chat-open) .wa-right-panel {
+    display: none;
+  }
+  
+  .wa-container.chat-open .wa-right-panel {
+    display: flex;
+    width: 100%;
+  }
+
+  /* --- MOBILE HEADER FIXES --- */
+  
+  /* 1. Show Mobile "Back to List" Button */
+  .wa-back-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 14px; /* Vertically center in 64px header */
+    left: 8px;
+    z-index: 30; /* Above header */
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    color: #54656f;
+    padding: 8px;
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+  }
+
+  /* 2. Shift Header Content Right */
+  /* This creates a safe zone for the back button so it doesn't overlap the avatar */
+  .wa-chat-header {
+    padding-left: 52px !important; 
+    justify-content: flex-start;
+  }
+  
+  /* 3. Adjust Message Padding for mobile */
+  .wa-messages {
+    padding: 10px 10px;
+  }
+  .message {
+    max-width: 80%; /* Wider bubbles on mobile */
+  }
+}
