@@ -106,7 +106,7 @@ public sealed class DocumentSubmissionsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/verify")]
-    [Authorize(Roles = "DocTeamHead")]
+    [Authorize(Roles = "OpsHead")]
     public async Task<IActionResult> Verify(int id, DocumentVerificationRequest request, CancellationToken ct)
     {
         var submission = await dbContext.DocumentSubmissions
@@ -114,7 +114,12 @@ public sealed class DocumentSubmissionsController : ControllerBase
             .FirstOrDefaultAsync(d => d.Id == id, ct);
 
         if (submission is null) return NotFound();
-
+        if (submission.Status != DocumentStatus.Collected){
+    return BadRequest(new
+    {
+        message = "Documents must be collected before they can be verified."
+    });
+}
         submission.Status = request.Approved ? DocumentStatus.Verified : DocumentStatus.Rejected;
         submission.VerifiedById = GetCurrentUserId();
         submission.VerifiedAt = DateTime.UtcNow;

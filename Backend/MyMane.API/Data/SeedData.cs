@@ -10,7 +10,7 @@ public static class SeedData
     {
         await dbContext.Database.MigrateAsync(cancellationToken);
 
-        var roles = new[] { "OpsHead", "SalesAssociate", "DocumentationTeam", "FieldAssociate", "CRS", "CoreTeam", "DocExecutive", "DocTeamHead", "Founder" };
+        var roles = new[] { "OpsHead", "SalesAssociate", "DocumentationTeam", "FieldAssociate", "CoreTeam", "DocExecutive", "Founder" };
 
         foreach (var roleName in roles)
         {
@@ -30,9 +30,7 @@ public static class SeedData
             new { FullName = "Sales Assoc", Mobile = "9999999902", Password = "Sales@123",   Role = "SalesAssociate",Email = "sales@mymane.local" },
             new { FullName = "Field Assoc", Mobile = "9999999903", Password = "Field@123",   Role = "FieldAssociate", Email = "field@mymane.local" },
             new { FullName = "Doc Exec",    Mobile = "9999999904", Password = "DocExe@123",  Role = "DocExecutive",  Email = "docexe@mymane.local" },
-            new { FullName = "Doc Head",    Mobile = "9999999905", Password = "DocHead@123", Role = "DocTeamHead",   Email = "dochead@mymane.local" },
             new { FullName = "Core Team",   Mobile = "9999999906", Password = "Core@123",    Role = "CoreTeam",      Email = "core@mymane.local" },
-            new { FullName = "CRS User",    Mobile = "9999999907", Password = "CRS@123",     Role = "CRS",           Email = "crs@mymane.local" },
             new { FullName = "Founder",     Mobile = "9999999908", Password = "Founder@123", Role = "Founder",       Email = "founder@mymane.local" },
         };
 
