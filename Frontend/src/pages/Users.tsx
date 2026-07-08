@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
-import { apiService } from '../services/api';
-import { Card } from '../components/ui/Card';
-import { Alert } from '../components/ui/Alert';
-import { Button } from '../components/ui/Button';
-import { RoleLabels } from '../types';
+import { useEffect, useState } from "react";
+import { useAuth } from "../hooks/useAuth";
+import { apiService } from "../services/api";
+import { Card } from "../components/ui/Card";
+import { Alert } from "../components/ui/Alert";
+import { Button } from "../components/ui/Button";
+import { RoleLabels } from "../types";
 
 interface UserRecord {
   id: number;
@@ -21,44 +21,46 @@ export default function UsersPage() {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [roles, setRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [showCreate, setShowCreate] = useState(false);
 
-  const [roleFilter, setRoleFilter] = useState('');
+  const [roleFilter, setRoleFilter] = useState("");
 
-  const [fullName, setFullName] = useState('');
-  const [mobile, setMobile] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [roleName, setRoleName] = useState('SalesAssociate');
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [roleName, setRoleName] = useState("SalesAssociate");
 
-  const filteredUsers = roleFilter ? users.filter(u => u.roleName === roleFilter) : users;
+  const filteredUsers = roleFilter
+    ? users.filter((u) => u.roleName === roleFilter)
+    : users;
 
   useEffect(() => {
     if (!token) return;
-    Promise.all([
-      apiService.getUsers(token),
-      apiService.getRoles(token),
-    ])
-      .then(([u, r]) => { setUsers(u as UserRecord[]); setRoles(r as string[]); })
+    Promise.all([apiService.getUsers(token), apiService.getRoles(token)])
+      .then(([u, r]) => {
+        setUsers(u as UserRecord[]);
+        setRoles(r as string[]);
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [token]);
 
   const handleCreate = async () => {
-    if (!token || !fullName || !mobile || !password) return;
-    setError('');
-    setSuccess('');
+    if (!token || !fullName || !email || !roleName) return;
+    setError("");
+    setSuccess("");
     try {
-      await apiService.createUser(token, { fullName, mobileNumber: mobile, email: email || null, password, roleName });
+      await apiService.createUser(token, {
+        fullName,
+        email,
+        roleName,
+      });
       setSuccess(`User ${fullName} created`);
       setShowCreate(false);
-      setFullName('');
-      setMobile('');
-      setEmail('');
-      setPassword('');
-      setRoleName('SalesAssociate');
+      setFullName("");
+      setEmail("");
+      setRoleName("SalesAssociate");
       const u = await apiService.getUsers(token);
       setUsers(u as UserRecord[]);
     } catch (err: any) {
@@ -67,7 +69,7 @@ export default function UsersPage() {
   };
 
   const [editingRole, setEditingRole] = useState<number | null>(null);
-  const [newRole, setNewRole] = useState('');
+  const [newRole, setNewRole] = useState("");
 
   const handleToggleStatus = async (id: number, name: string) => {
     if (!token) return;
@@ -85,9 +87,11 @@ export default function UsersPage() {
     if (!token || !newRole) return;
     try {
       await apiService.assignUserRole(token, id, newRole);
-      setSuccess(`Role changed to ${RoleLabels[newRole as keyof typeof RoleLabels] || newRole} for ${name}`);
+      setSuccess(
+        `Role changed to ${RoleLabels[newRole as keyof typeof RoleLabels] || newRole} for ${name}`,
+      );
       setEditingRole(null);
-      setNewRole('');
+      setNewRole("");
       const u = await apiService.getUsers(token);
       setUsers(u as UserRecord[]);
     } catch (err: any) {
@@ -104,52 +108,104 @@ export default function UsersPage() {
           <h1 className="text-3xl font-bold text-gray-900">Team Management</h1>
           <p className="text-gray-600 mt-1">Manage users, roles, and access</p>
         </div>
-        <Button variant="primary" size="lg" onClick={() => setShowCreate(!showCreate)}>
-          + Add User
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={() => setShowCreate(!showCreate)}
+        >
+          + Add Employee
         </Button>
       </div>
 
-      {error && <Alert type="error" message={error} onClose={() => setError('')} />}
-      {success && <Alert type="success" message={success} onClose={() => setSuccess('')} />}
+      {error && (
+        <Alert type="error" message={error} onClose={() => setError("")} />
+      )}
+      {success && (
+        <Alert
+          type="success"
+          message={success}
+          onClose={() => setSuccess("")}
+        />
+      )}
 
       {showCreate && (
-        <Card title="Create New User">
+        <Card title="Create Employee">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
-              <input value={fullName} onChange={e => setFullName(e.target.value)} className="border border-gray-300 rounded px-3 py-2 w-full" placeholder="John Doe" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Full Name *
+              </label>
+              <input
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="border border-gray-300 rounded px-3 py-2 w-full"
+                placeholder="John Doe"
+              />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Mobile *</label>
-              <input value={mobile} onChange={e => setMobile(e.target.value)} className="border border-gray-300 rounded px-3 py-2 w-full" placeholder="9876543210" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Company Email *
+              </label>
+              <input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="border border-gray-300 rounded px-3 py-2 w-full"
+                placeholder="employee@mymane.com"
+              />
             </div>
+            {/* <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Password *
+              </label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="border border-gray-300 rounded px-3 py-2 w-full"
+                placeholder="••••••••"
+              />
+            </div> */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input value={email} onChange={e => setEmail(e.target.value)} className="border border-gray-300 rounded px-3 py-2 w-full" placeholder="john@example.com" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Password *</label>
-              <input type="password" value={password} onChange={e => setPassword(e.target.value)} className="border border-gray-300 rounded px-3 py-2 w-full" placeholder="••••••••" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Role *</label>
-              <select value={roleName} onChange={e => setRoleName(e.target.value)} className="border border-gray-300 rounded px-3 py-2 w-full">
-                {roles.map(r => <option key={r} value={r}>{RoleLabels[r as keyof typeof RoleLabels] || r}</option>)}
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Role *
+              </label>
+              <select
+                value={roleName}
+                onChange={(e) => setRoleName(e.target.value)}
+                className="border border-gray-300 rounded px-3 py-2 w-full"
+              >
+                {roles.map((r) => (
+                  <option key={r} value={r}>
+                    {RoleLabels[r as keyof typeof RoleLabels] || r}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
           <div className="mt-4">
-            <Button onClick={handleCreate} isLoading={loading}>Create User</Button>
+            <Button onClick={handleCreate} isLoading={loading}>
+              Create Employee
+            </Button>
           </div>
         </Card>
       )}
 
       <div className="overflow-x-auto">
         <div className="mb-4 flex gap-2 items-center">
-          <label className="text-sm font-medium text-gray-700">Filter by role:</label>
-          <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)} className="border border-gray-300 rounded px-3 py-1.5 text-sm">
+          <label className="text-sm font-medium text-gray-700">
+            Filter by role:
+          </label>
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="border border-gray-300 rounded px-3 py-1.5 text-sm"
+          >
             <option value="">All Roles</option>
-            {roles.map(r => <option key={r} value={r}>{RoleLabels[r as keyof typeof RoleLabels] || r}</option>)}
+            {roles.map((r) => (
+              <option key={r} value={r}>
+                {RoleLabels[r as keyof typeof RoleLabels] || r}
+              </option>
+            ))}
           </select>
         </div>
         <table className="w-full text-sm">
@@ -165,39 +221,81 @@ export default function UsersPage() {
           </thead>
           <tbody>
             {filteredUsers.length === 0 && (
-              <tr><td colSpan={6} className="py-4 text-gray-500">No users found.</td></tr>
+              <tr>
+                <td colSpan={6} className="py-4 text-gray-500">
+                  No users found.
+                </td>
+              </tr>
             )}
-            {filteredUsers.map(u => (
+            {filteredUsers.map((u) => (
               <tr key={u.id} className="border-b hover:bg-gray-50">
-                <td className="py-3 pr-4 font-medium text-gray-900">{u.fullName}</td>
+                <td className="py-3 pr-4 font-medium text-gray-900">
+                  {u.fullName}
+                </td>
                 <td className="py-3 pr-4 text-gray-600">{u.mobileNumber}</td>
                 <td className="py-3 pr-4">
                   <span className="px-2 py-1 text-xs font-medium rounded bg-blue-100 text-blue-700">
-                    {RoleLabels[u.roleName as keyof typeof RoleLabels] || u.roleName}
+                    {RoleLabels[u.roleName as keyof typeof RoleLabels] ||
+                      u.roleName}
                   </span>
                 </td>
                 <td className="py-3 pr-4">
-                  <span className={`px-2 py-1 text-xs font-medium rounded ${u.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {u.isActive ? 'Active' : 'Inactive'}
+                  <span
+                    className={`px-2 py-1 text-xs font-medium rounded ${u.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+                  >
+                    {u.isActive ? "Active" : "Inactive"}
                   </span>
                 </td>
-                <td className="py-3 pr-4 text-gray-500">{new Date(u.createdAt).toLocaleDateString()}</td>
+                <td className="py-3 pr-4 text-gray-500">
+                  {new Date(u.createdAt).toLocaleDateString()}
+                </td>
                 <td className="py-3 flex gap-2 items-center">
                   {editingRole === u.id ? (
                     <div className="flex gap-1 items-center">
-                      <select value={newRole} onChange={e => setNewRole(e.target.value)} className="border border-gray-300 rounded px-2 py-1 text-xs">
-                        {roles.map(r => <option key={r} value={r}>{RoleLabels[r as keyof typeof RoleLabels] || r}</option>)}
+                      <select
+                        value={newRole}
+                        onChange={(e) => setNewRole(e.target.value)}
+                        className="border border-gray-300 rounded px-2 py-1 text-xs"
+                      >
+                        {roles.map((r) => (
+                          <option key={r} value={r}>
+                            {RoleLabels[r as keyof typeof RoleLabels] || r}
+                          </option>
+                        ))}
                       </select>
-                      <button onClick={() => handleRoleChange(u.id, u.fullName)} className="text-xs text-green-600 hover:text-green-800 font-medium">Save</button>
-                      <button onClick={() => { setEditingRole(null); setNewRole(''); }} className="text-xs text-gray-500 hover:text-gray-700">Cancel</button>
+                      <button
+                        onClick={() => handleRoleChange(u.id, u.fullName)}
+                        className="text-xs text-green-600 hover:text-green-800 font-medium"
+                      >
+                        Save
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEditingRole(null);
+                          setNewRole("");
+                        }}
+                        className="text-xs text-gray-500 hover:text-gray-700"
+                      >
+                        Cancel
+                      </button>
                     </div>
                   ) : (
-                    <span className="text-xs text-blue-600 hover:text-blue-800 cursor-pointer font-medium" onClick={() => { setEditingRole(u.id); setNewRole(u.roleName); }}>
+                    <span
+                      className="text-xs text-blue-600 hover:text-blue-800 cursor-pointer font-medium"
+                      onClick={() => {
+                        setEditingRole(u.id);
+                        setNewRole(u.roleName);
+                      }}
+                    >
                       Change Role
                     </span>
                   )}
-                  <Button onClick={() => handleToggleStatus(u.id, u.fullName)} variant="outline" size="sm">
-                    {u.isActive ? 'Deactivate' : 'Activate'}
+                  <Button
+                    onClick={() => handleToggleStatus(u.id, u.fullName)}
+                    variant="outline"
+                    size="sm"
+                  >
+                    {u.isActive ? "Deactivate" : "Activate"}
                   </Button>
                 </td>
               </tr>

@@ -1,9 +1,11 @@
 import React from "react";
+
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { useAuth } from "./hooks/useAuth";
 import { SiteLayout } from "./components/SiteLayout";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 import RoleLogin from "./pages/RoleLogin";
 import Dashboard from "./pages/Dashboard";
 import LeadsPage from "./pages/Leads";
@@ -81,6 +83,14 @@ function AppRoutes() {
         }
       />
       <Route element={<SiteLayout />}>
+        <Route
+          path="/users/activate-employee"
+          element={
+            <GuestRoute>
+              <Register />
+            </GuestRoute>
+          }
+        />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route
           path="/dashboard"

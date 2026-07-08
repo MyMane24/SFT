@@ -16,11 +16,16 @@ import {
   ArrowLeft,
   Lock,
   Smartphone,
+  Mail,
 } from "lucide-react";
 
 const loginSchema = z.object({
-  mobile: z.string().regex(/^\d{10}$/, "Mobile must be 10 digits"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z
+    .string()
+    .email("Enter a valid company email"),
+  password: z
+    .string()
+    .min(6, "Password must be at least 6 characters"),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -40,7 +45,7 @@ interface RoleTheme {
   title: string;
   subtitle: string;
   features: string[];
-  demoCredentials: { mobile: string; password: string };
+  demoCredentials: { email: string; password: string };
 }
 
 const roleThemes: Record<string, RoleTheme> = {
@@ -65,7 +70,7 @@ const roleThemes: Record<string, RoleTheme> = {
       "Revenue Analytics & KPIs",
       "Escalation Management",
     ],
-    demoCredentials: { mobile: "9999999901", password: "Ops@123" },
+    demoCredentials: { email: "ops.head@company.com", password: "Ops@123" },
   },
   "sales-associate": {
     id: "sales-associate",
@@ -88,7 +93,7 @@ const roleThemes: Record<string, RoleTheme> = {
       "Site Visit Scheduling",
       "Payment Link Generation",
     ],
-    demoCredentials: { mobile: "9999999902", password: "Sales@123" },
+    demoCredentials: { email: "sales.associate@company.com", password: "Sales@123" },
   },
   "field-associate": {
     id: "field-associate",
@@ -111,7 +116,7 @@ const roleThemes: Record<string, RoleTheme> = {
       "Client Feedback Collection",
       "Photo & Notes Upload",
     ],
-    demoCredentials: { mobile: "9999999903", password: "Field@123" },
+    demoCredentials: { email: "field.associate@company.com", password: "Field@123" },
   },
   "doc-executive": {
     id: "doc-executive",
@@ -134,7 +139,7 @@ const roleThemes: Record<string, RoleTheme> = {
       "Submission Status Updates",
       "Audit Trail Logging",
     ],
-    demoCredentials: { mobile: "9999999904", password: "DocExe@123" },
+    demoCredentials: { email: "doc.executive@company.com", password: "DocExe@123" },
   },
   // 'doc-team-head': {
   //   id: 'doc-team-head',
@@ -174,7 +179,7 @@ const roleThemes: Record<string, RoleTheme> = {
       "Recommendation Reports",
       "Ops Head Review Queue",
     ],
-    demoCredentials: { mobile: "9999999906", password: "Core@123" },
+    demoCredentials: { email: "core.team@company.com", password: "Core@123" },
   },
   // 'crs': {
   //   id: 'crs',
@@ -214,7 +219,7 @@ const roleThemes: Record<string, RoleTheme> = {
       "Strategic Decision Hub",
       "All Modules Access",
     ],
-    demoCredentials: { mobile: "9999999908", password: "Founder@123" },
+    demoCredentials: { email: "founder@company.com", password: "Founder@123" },
   },
 };
 
@@ -237,7 +242,7 @@ export default function RoleLogin() {
   async function onSubmit(data: LoginFormData) {
     setApiError(null);
     try {
-      await login(data.mobile, data.password);
+      await login(data.email, data.password);
       nav("/dashboard");
     } catch (err: any) {
       const message = String(err?.message ?? err ?? "Login failed");
@@ -250,7 +255,7 @@ export default function RoleLogin() {
           "Backend database is not available. Please start PostgreSQL and try again.",
         );
       } else if (message.includes("401") || message.includes("Invalid")) {
-        setApiError("Invalid mobile number or password.");
+        setApiError("Invalid Company Email or password.");
       } else {
         setApiError("Login failed. Please try again.");
       }
@@ -364,8 +369,8 @@ export default function RoleLogin() {
             </p>
             <div className="space-y-1">
               <p className={isDark ? "text-blue-800" : "text-orange-800"}>
-                <span className="font-medium">Mobile:</span>{" "}
-                {theme.demoCredentials.mobile}
+                <span className="font-medium">Email:</span>{" "}
+                {theme.demoCredentials.email}
               </p>
               <p className={isDark ? "text-blue-800" : "text-orange-800"}>
                 <span className="font-medium">Password:</span>{" "}
@@ -388,16 +393,16 @@ export default function RoleLogin() {
               <label
                 className={`block text-sm font-medium mb-1.5 ${isDark ? "text-gray-700" : "text-gray-700"}`}
               >
-                Mobile Number
+                Company Email
               </label>
               <div className="relative">
-                <Smartphone
+                <Mail
                   size={18}
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
                 />
                 <input
-                  type="tel"
-                  placeholder="9999999999"
+                  type="email"
+                  placeholder="john.doe@company.com"
                   className={`
                     w-full pl-10 pr-4 py-3 rounded-xl border text-gray-900
                     placeholder-gray-400 bg-white
@@ -405,12 +410,12 @@ export default function RoleLogin() {
                     ${theme.accentRing}
                     ${isDark ? "border-gray-300" : "border-gray-300"}
                   `}
-                  {...register("mobile")}
+                  {...register("email")}
                 />
               </div>
-              {errors.mobile && (
+              {errors.email && (
                 <p className="text-red-500 text-sm mt-1">
-                  {errors.mobile.message}
+                  {errors.email.message}
                 </p>
               )}
             </div>

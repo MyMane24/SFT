@@ -22,39 +22,63 @@ public static class SeedData
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        // Bootstrap OpsHead (only for first-time setup)
+var opsHeadRole = await dbContext.Roles
+    .FirstAsync(r => r.Name == "OpsHead", cancellationToken);
 
-        var demoUsers = new[]
-        {
-            new { FullName = "Admin",       Mobile = "9999999999", Password = "Admin@123",   Role = "OpsHead",       Email = "admin@mymane.local" },
-            new { FullName = "Ops Head",    Mobile = "9999999901", Password = "Ops@123",     Role = "OpsHead",       Email = "opshead@mymane.local" },
-            new { FullName = "Sales Assoc", Mobile = "9999999902", Password = "Sales@123",   Role = "SalesAssociate",Email = "sales@mymane.local" },
-            new { FullName = "Field Assoc", Mobile = "9999999903", Password = "Field@123",   Role = "FieldAssociate", Email = "field@mymane.local" },
-            new { FullName = "Doc Exec",    Mobile = "9999999904", Password = "DocExe@123",  Role = "DocExecutive",  Email = "docexe@mymane.local" },
-            new { FullName = "Core Team",   Mobile = "9999999906", Password = "Core@123",    Role = "CoreTeam",      Email = "core@mymane.local" },
-            new { FullName = "Founder",     Mobile = "9999999908", Password = "Founder@123", Role = "Founder",       Email = "founder@mymane.local" },
-        };
+var opsHeadExists = await dbContext.Users.AnyAsync(
+    u => u.Email == "ops.head@mymane.com",
+    cancellationToken);
 
-        var roleEntities = await dbContext.Roles.ToListAsync(cancellationToken);
-        var roleMap = roleEntities.ToDictionary(r => r.Name, r => r.Id);
+if (!opsHeadExists)
+{
+    dbContext.Users.Add(new AppUser
+    {
+        FullName = "Ops Head",
+        Email = "ops.head@mymane.com",
+        MobileNumber = "9876543210",
+        PasswordHash = hasher.HashPassword("Ops@123"),
+        RoleId = opsHeadRole.Id,
+        IsActive = true,
+        IsVerified = true,
+        IsRegistered = true
+    });
 
-        foreach (var demo in demoUsers)
-        {
-            var exists = await dbContext.Users.AnyAsync(u => u.MobileNumber == demo.Mobile, cancellationToken);
-            if (!exists && roleMap.TryGetValue(demo.Role, out var roleId))
-            {
-                dbContext.Users.Add(new AppUser
-                {
-                    FullName = demo.FullName,
-                    MobileNumber = demo.Mobile,
-                    Email = demo.Email,
-                    PasswordHash = hasher.HashPassword(demo.Password),
-                    RoleId = roleId,
-                    IsActive = true
-                });
-            }
-        }
+    await dbContext.SaveChangesAsync(cancellationToken);
+}
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        // var demoUsers = new[]
+        // {
+        //     new { FullName = "Admin",       Mobile = "9999999999", Password = "Admin@123",   Role = "OpsHead",       Email = "admin@mymane.local" },
+        //     new { FullName = "Ops Head",    Mobile = "9999999901", Password = "Ops@123",     Role = "OpsHead",       Email = "opshead@mymane.local" },
+        //     new { FullName = "Sales Assoc", Mobile = "9999999902", Password = "Sales@123",   Role = "SalesAssociate",Email = "sales@mymane.local" },
+        //     new { FullName = "Field Assoc", Mobile = "9999999903", Password = "Field@123",   Role = "FieldAssociate", Email = "field@mymane.local" },
+        //     new { FullName = "Doc Exec",    Mobile = "9999999904", Password = "DocExe@123",  Role = "DocExecutive",  Email = "docexe@mymane.local" },
+        //     new { FullName = "Core Team",   Mobile = "9999999906", Password = "Core@123",    Role = "CoreTeam",      Email = "core@mymane.local" },
+        //     new { FullName = "Founder",     Mobile = "9999999908", Password = "Founder@123", Role = "Founder",       Email = "founder@mymane.local" },
+        // };
+
+        // var roleEntities = await dbContext.Roles.ToListAsync(cancellationToken);
+        // var roleMap = roleEntities.ToDictionary(r => r.Name, r => r.Id);
+
+        // foreach (var demo in demoUsers)
+        // {
+        //     var exists = await dbContext.Users.AnyAsync(u => u.MobileNumber == demo.Mobile, cancellationToken);
+        //     if (!exists && roleMap.TryGetValue(demo.Role, out var roleId))
+        //     {
+        //         dbContext.Users.Add(new AppUser
+        //         {
+        //             FullName = demo.FullName,
+        //             MobileNumber = demo.Mobile,
+        //             Email = demo.Email,
+        //             PasswordHash = hasher.HashPassword(demo.Password),
+        //             RoleId = roleId,
+        //             IsActive = true
+        //         });
+        //     }
+        // }
+
+        // await dbContext.SaveChangesAsync(cancellationToken);
 
         // ─── Seed legacy/public entity reference data ────────────────
         var propertyTypes = new Dictionary<string, PropertyTypeName>
