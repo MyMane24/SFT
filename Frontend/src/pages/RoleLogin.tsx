@@ -75,7 +75,7 @@ const roleThemes: Record<string, RoleTheme> = {
   "sales-associate": {
     id: "sales-associate",
     roleName: "SalesAssociate",
-    label: "Sales Associate",
+    label: "CRS",
     icon: <Users size={48} />,
     bgGradient: "from-orange-50 via-white to-orange-50",
     cardBg: "bg-white shadow-xl",
@@ -356,27 +356,6 @@ export default function RoleLogin() {
             >
               {theme.title}
             </p>
-          </div>
-
-          {/* Demo credentials */}
-          <div
-            className={`rounded-xl p-4 mb-6 text-sm border ${isDark ? "bg-blue-50 border-blue-200" : "bg-orange-50 border-orange-200"}`}
-          >
-            <p
-              className={`font-semibold mb-2 ${isDark ? "text-blue-900" : "text-orange-900"}`}
-            >
-              Demo Account
-            </p>
-            <div className="space-y-1">
-              <p className={isDark ? "text-blue-800" : "text-orange-800"}>
-                <span className="font-medium">Email:</span>{" "}
-                {theme.demoCredentials.email}
-              </p>
-              <p className={isDark ? "text-blue-800" : "text-orange-800"}>
-                <span className="font-medium">Password:</span>{" "}
-                {theme.demoCredentials.password}
-              </p>
-            </div>
           </div>
 
           {/* Form */}

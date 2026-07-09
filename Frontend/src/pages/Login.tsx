@@ -27,7 +27,7 @@ const roles: RoleCard[] = [
   },
   {
     role: 'sales-associate',
-    label: 'Sales Associate',
+    label: 'CRS',
     icon: <Users size={36} />,
     color: 'from-orange-500 to-orange-600',
     gradient: 'hover:shadow-orange-500/25',
@@ -137,7 +137,7 @@ export default function Login() {
 
       {/* Role Grid */}
       <main className="flex-1 max-w-6xl mx-auto w-full px-6 pb-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {roles.map(role => (
             <RoleCard key={role.role} {...role} />
           ))}
