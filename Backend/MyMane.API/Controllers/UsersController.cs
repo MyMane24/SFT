@@ -16,13 +16,11 @@ namespace MyMane.API.Controllers;
 public sealed class UsersController : ControllerBase
 {
     private readonly AppDbContext dbContext;
-    private readonly PasswordHasherService passwordHasher;
     private readonly ActivityLogService activityLog;
 
     public UsersController(AppDbContext dbContext, PasswordHasherService passwordHasher, ActivityLogService activityLog)
     {
         this.dbContext = dbContext;
-        this.passwordHasher = passwordHasher;
         this.activityLog = activityLog;
     }
 
@@ -45,22 +43,24 @@ public sealed class UsersController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<UserResponse>> Create(RegisterRequest request, CancellationToken ct)
+    public async Task<ActionResult<UserResponse>> Create(CreateEmployeeRequest request, CancellationToken ct)
     {
-        if (await dbContext.Users.AnyAsync(u => u.MobileNumber == request.MobileNumber, ct))
-            return Conflict("Mobile number already exists.");
-
+        if (await dbContext.Users.AnyAsync(u => u.Email == request.Email, ct))
+            return Conflict("Company email already exists.");
+    
         var role = await dbContext.Roles.FirstOrDefaultAsync(r => r.Name == request.RoleName, ct);
         if (role is null) return BadRequest($"Role '{request.RoleName}' not found.");
 
         var user = new AppUser
         {
             FullName = request.FullName,
-            MobileNumber = request.MobileNumber,
+            MobileNumber = null,
             Email = request.Email,
-            PasswordHash = passwordHasher.HashPassword(request.Password),
+            PasswordHash = string.Empty,
             RoleId = role.Id,
-            IsActive = true
+            IsActive = true,
+            IsVerified = false,
+            IsRegistered = false
         };
 
         dbContext.Users.Add(user);

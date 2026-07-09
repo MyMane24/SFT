@@ -25,6 +25,8 @@ public sealed class AppUser
 
     public bool IsVerified { get; set; }
 
+    public bool IsRegistered { get; set; } = false;
+
     public string? SocialProvider { get; set; }
 
     public string? SocialProviderId { get; set; }

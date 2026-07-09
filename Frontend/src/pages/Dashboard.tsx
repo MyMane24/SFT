@@ -231,10 +231,8 @@ export default function Dashboard() {
     case 'FieldAssociate':
       return <FieldAssociateDashboard stats={stats} />;
     case 'DocExecutive':
-    case 'DocTeamHead':
       return <DocTeamDashboard stats={stats} />;
     case 'CoreTeam':
-    case 'CRS':
       return <CoreTeamDashboard stats={stats} />;
     case 'OpsHead':
     case 'Founder':

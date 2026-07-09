@@ -26,49 +26,62 @@ public sealed class AuthController : ControllerBase
         this.activityLog = activityLog;
     }
 
-    [HttpPost("register")]
-    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken ct)
+    [HttpPost("activate-employee")]
+public async Task<IActionResult> ActivateEmployee(
+    ActivateEmployeeRequest request,
+    CancellationToken ct)
+{
+    var user = await dbContext.Users
+        .FirstOrDefaultAsync(u => u.Email == request.Email, ct);
+
+    if (user is null)
+        return NotFound("Employee not found.");
+
+    if (user.IsRegistered)
+        return Conflict("Employee account is already activated.");
+
+    if (await dbContext.Users.AnyAsync(
+            u => u.MobileNumber == request.MobileNumber && u.Id != user.Id,
+            ct))
     {
-        if (await dbContext.Users.AnyAsync(u => u.MobileNumber == request.MobileNumber, ct))
-            return Conflict("Mobile number already exists.");
-
-        var role = await dbContext.Roles.FirstOrDefaultAsync(r => r.Name == request.RoleName, ct)
-                   ?? new Role { Name = request.RoleName };
-
-        if (role.Id == 0)
-        {
-            dbContext.Roles.Add(role);
-            await dbContext.SaveChangesAsync(ct);
-        }
-
-        var user = new AppUser
-        {
-            FullName = request.FullName,
-            MobileNumber = request.MobileNumber,
-            Email = request.Email,
-            PasswordHash = passwordHasher.HashPassword(request.Password),
-            RoleId = role.Id,
-            IsActive = true
-        };
-
-        dbContext.Users.Add(user);
-        await dbContext.SaveChangesAsync(ct);
-
-        user.Role = role;
-        var token = tokenService.CreateToken(user);
-
-        return Ok(new AuthResponse(token, user.Id, user.FullName, role.Name));
+        return Conflict("Mobile number already exists.");
     }
+    user.MobileNumber = request.MobileNumber;
+    user.PasswordHash = passwordHasher.HashPassword(request.Password);
 
+    user.IsRegistered = true;
+    user.IsVerified = true;
+    user.IsActive = true;
+    await dbContext.SaveChangesAsync(ct);
+
+    return Ok(new
+{
+    message = "Employee account activated successfully."
+});
+}
     [HttpPost("login")]
-    public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken ct)
+    public async Task<ActionResult<AuthResponse>> Login(
+    MyMane.API.Contracts.LoginRequest request,
+    CancellationToken ct)
     {
         var user = await dbContext.Users
-            .Include(u => u.Role)
-            .FirstOrDefaultAsync(u => u.MobileNumber == request.MobileNumber, ct);
+    .Include(u => u.Role)
+    .FirstOrDefaultAsync(u => u.Email == request.Email, ct);
 
-        if (user is null || !user.IsActive || !passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
-            return Unauthorized("Invalid credentials.");
+        if (user is null)
+    return Unauthorized("Invalid email or password.");
+
+    if (!user.IsActive)
+    return Unauthorized("Your account is inactive. Please contact the administrator.");
+
+    if (!user.IsRegistered)
+    return Unauthorized("Please activate your account before logging in.");
+
+    if (!user.IsVerified)
+    return Unauthorized("Your account is not verified.");
+
+    if (!passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
+    return Unauthorized("Invalid email or password.");
 
         var token = tokenService.CreateToken(user);
         await activityLog.LogAsync(user.Id, "User logged in", "User", user.Id.ToString(), ct);
@@ -79,7 +92,7 @@ public sealed class AuthController : ControllerBase
     [Authorize(Roles = "OpsHead")]
     public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken ct)
     {
-        var user = await dbContext.Users.FirstOrDefaultAsync(u => u.MobileNumber == request.MobileNumber, ct);
+        var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == request.Email, ct);
         if (user is null) return NotFound("User not found.");
 
         user.PasswordHash = passwordHasher.HashPassword(request.NewPassword);

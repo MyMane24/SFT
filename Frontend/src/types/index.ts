@@ -228,113 +228,111 @@ export interface DashboardSummary {
 }
 
 export const LeadStatusLabels: Record<number, string> = {
-  1: 'New Lead',
-  2: 'Contacted',
-  3: 'Interested',
-  4: 'Site Visit Scheduled',
-  5: 'Visit Completed',
-  6: 'Negotiation',
-  7: 'Payment Pending',
-  8: 'Paid',
-  9: 'Closed',
-  10: 'Lost',
+  1: "New Lead",
+  2: "Contacted",
+  3: "Interested",
+  4: "Site Visit Scheduled",
+  5: "Visit Completed",
+  6: "Negotiation",
+  7: "Payment Pending",
+  8: "Paid",
+  9: "Closed",
+  10: "Lost",
 };
 
 export const RequirementTypeLabels: Record<number, string> = {
-  1: 'Rental',
-  2: 'Purchase',
-  3: 'Commercial',
+  1: "Rental",
+  2: "Purchase",
+  3: "Commercial",
 };
 
 export const LeadTypeLabels: Record<number, string> = {
-  1: 'Owner',
-  2: 'Buyer',
-  3: 'Tenant',
+  1: "Owner",
+  2: "Buyer",
+  3: "Tenant",
 };
 
 export const LeadQualityLabels: Record<number, string> = {
-  1: 'Cold',
-  2: 'Warm',
-  3: 'Hot',
+  1: "Cold",
+  2: "Warm",
+  3: "Hot",
 };
 
 export const SourceChannelLabels: Record<string, string> = {
-  website: 'Website Form',
-  whatsapp: 'WhatsApp Chatbot',
-  telephony: 'Telephony Calls',
-  meta: 'Meta Lead Ads',
-  manual: 'Manual Entry',
-  google: 'Google Ads',
+  website: "Website Form",
+  whatsapp: "WhatsApp Chatbot",
+  telephony: "Telephony Calls",
+  meta: "Meta Lead Ads",
+  manual: "Manual Entry",
+  google: "Google Ads",
 };
 
 export const PropertyStatusLabels: Record<number, string> = {
-  1: 'Draft',
-  2: 'Verification Pending',
-  3: 'Verified',
-  4: 'Published',
-  5: 'On Hold',
-  6: 'Sold/Rented',
-  7: 'Archived',
+  1: "Draft",
+  2: "Verification Pending",
+  3: "Verified",
+  4: "Published",
+  5: "On Hold",
+  6: "Sold/Rented",
+  7: "Archived",
 };
 
 export const PropertyTypeLabels: Record<string, string> = {
-  residential: 'Residential',
-  commercial: 'Commercial',
-  rental: 'Rental',
-  plot: 'Plot/Land',
-  villa: 'Villa',
-  apartment: 'Apartment',
+  residential: "Residential",
+  commercial: "Commercial",
+  rental: "Rental",
+  plot: "Plot/Land",
+  villa: "Villa",
+  apartment: "Apartment",
 };
 
 export const SiteVisitStatusLabels: Record<number, string> = {
-  1: 'Scheduled',
-  2: 'Assigned',
-  3: 'In Progress',
-  4: 'Completed',
-  5: 'Cancelled',
+  1: "Scheduled",
+  2: "Assigned",
+  3: "In Progress",
+  4: "Completed",
+  5: "Cancelled",
 };
 
 export const PaymentStatusLabels: Record<number, string> = {
-  1: 'Pending',
-  2: 'Paid',
-  3: 'Failed',
-  4: 'Expired',
+  1: "Pending",
+  2: "Paid",
+  3: "Failed",
+  4: "Expired",
 };
 
 export const RoleLabels: Record<string, string> = {
-  OpsHead: 'Ops Head',
-  SalesAssociate: 'Sales Associate',
-  DocumentationTeam: 'Documentation Team',
-  FieldAssociate: 'Field Associate',
-  CRS: 'CRS / CRP',
-  CoreTeam: 'CORE TEAM',
-  DocExecutive: 'Doc Executive',
-  DocTeamHead: 'Doc Team Head',
-  Founder: 'Founder / CEO',
+  OpsHead: "Ops Head",
+  SalesAssociate: "Sales Associate",
+  DocumentationTeam: "Documentation Team",
+  FieldAssociate: "Field Associate",
+  CoreTeam: "CORE TEAM",
+  DocExecutive: "Doc Executive",
+  Founder: "Founder / CEO",
 };
 
 export const EvaluationRecommendationLabels: Record<number, string> = {
-  1: 'Proceed',
-  2: 'On Hold',
-  3: 'Decline',
+  1: "Proceed",
+  2: "On Hold",
+  3: "Decline",
 };
 
 export const DocumentStatusLabels: Record<number, string> = {
-  1: 'Pending',
-  2: 'Collected',
-  3: 'Verified',
-  4: 'Rejected',
+  1: "Pending",
+  2: "Collected",
+  3: "Verified",
+  4: "Rejected",
 };
 
 export const EscalationPriorityLabels: Record<number, string> = {
-  1: 'Normal',
-  2: 'High',
-  3: 'Critical',
+  1: "Normal",
+  2: "High",
+  3: "Critical",
 };
 
 export const EscalationStatusLabels: Record<number, string> = {
-  1: 'Open',
-  2: 'In Progress',
-  3: 'Resolved',
-  4: 'Closed',
+  1: "Open",
+  2: "In Progress",
+  3: "Resolved",
+  4: "Closed",
 };

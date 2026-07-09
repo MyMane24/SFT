@@ -8,10 +8,8 @@ public enum UserRoleName
     SalesAssociate = 2,
     DocumentationTeam = 3,
     FieldAssociate = 4,
-    CRS = 5,
     CoreTeam = 6,
     DocExecutive = 7,
-    DocTeamHead = 8,
     Founder = 9
 }
 

@@ -93,14 +93,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsRestoring(false);
   }, []);
 
-  const login = useCallback(async (mobile: string, password: string) => {
+  const login = useCallback(async (email: string, password: string) => {
     dispatch({ type: 'LOGIN_START' });
     try {
-      const response: any = await apiService.login(mobile, password);
+      const response: any = await apiService.login(email, password);
       const user: User = {
         id: response.userId,
         fullName: response.fullName,
-        mobileNumber: mobile,
+        mobileNumber: response.mobileNumber ?? "",
         email: response.email || null,
         roleName: response.roleName,
         isActive: true,
