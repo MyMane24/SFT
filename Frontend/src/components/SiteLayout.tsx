@@ -18,6 +18,9 @@ import {
   ChevronRight,
   PhoneCall,
   BarChart3,
+  Clock,
+  CheckCircle,
+  PlusCircle,
 } from "lucide-react";
 
 interface NavItem {
@@ -33,6 +36,24 @@ const allNavItems: NavItem[] = [
     path: "/dashboard",
     icon: <LayoutDashboard size={20} />,
     roles: ["*"],
+  },
+  {
+    label: "Add Lead",
+    path: "/add-lead",
+    icon: <PlusCircle size={20} />,
+    roles: ["CRS"],
+  },
+  {
+    label: "Pending Leads",
+    path: "/pending-leads",
+    icon: <Clock size={20} />,
+    roles: ["CRS"],
+  },
+  {
+    label: "Completed Leads",
+    path: "/completed-leads",
+    icon: <CheckCircle size={20} />,
+    roles: ["CRS"],
   },
   {
     label: "Leads",
