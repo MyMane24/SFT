@@ -197,8 +197,7 @@ public sealed class AppDbContext : DbContext
             .HasConversion<string>();
 
         modelBuilder.Entity<Media>()
-            .Property(m => m.MediaType)
-            .HasConversion<string>();
+            .Property(m => m.MediaType);
 
         modelBuilder.Entity<Notification>()
             .Property(n => n.Type)

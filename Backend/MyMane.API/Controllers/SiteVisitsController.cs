@@ -24,7 +24,7 @@ public sealed class SiteVisitsController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "OpsHead,Founder,CRS,FieldAssociate")]
+    [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate,FieldAssociate")]
     public async Task<ActionResult<IEnumerable<SiteVisit>>> GetAll(
         [FromQuery] int? fieldAssociateId,
         [FromQuery] string? status,
@@ -63,7 +63,7 @@ public sealed class SiteVisitsController : ControllerBase
     }
 
     [HttpPost("assign")]
-    [Authorize(Roles = "OpsHead,Founder,CRS")]
+    [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate")]
     public async Task<ActionResult<SiteVisit>> Assign(SiteVisitAssignRequest request, CancellationToken ct)
     {
         // Validate lead
@@ -188,6 +188,48 @@ public sealed class SiteVisitsController : ControllerBase
 
         await activityLog.LogAsync(uid, $"Completed site visit {id}", "SiteVisit", id.ToString(), ct);
         return NoContent();
+    }
+
+    [HttpGet("{id:int}/outcome")]
+    [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate")]
+    public async Task<ActionResult> GetOutcome(int id, CancellationToken ct)
+    {
+        try
+        {
+            var visit = await dbContext.SiteVisits
+                .Include(v => v.Lead)
+                .Include(v => v.FieldAssociate)
+                .Include(v => v.AssignedBy)
+                .Include(v => v.SiteVisitProperties)
+                    .ThenInclude(svp => svp.Property)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.Id == id, ct);
+
+            if (visit is null) return NotFound();
+
+            var propertyIds = visit.SiteVisitProperties
+                .Select(svp => svp.PropertyId)
+                .Where(pid => pid > 0)
+                .ToList();
+
+            List<Media> media = [];
+            if (propertyIds.Count > 0)
+            {
+                var allMedia = await dbContext.Media
+                    .Where(m => m.PropertyId.HasValue && propertyIds.Contains(m.PropertyId.Value))
+                    .OrderByDescending(m => m.IsPrimary)
+                    .ThenByDescending(m => m.UploadedAt)
+                    .ToListAsync(ct);
+                media = allMedia.Where(m => m.MediaType == MediaType.Image).ToList();
+            }
+
+            var result = new { visit, media };
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message, type = ex.GetType().Name });
+        }
     }
 
     private int GetCurrentUserId() =>

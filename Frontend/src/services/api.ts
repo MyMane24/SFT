@@ -274,4 +274,12 @@ export const apiService = {
     }),
   toggleUserStatus: (token: string, id: number) =>
     request(`/api/Users/${id}/toggle-status`, { method: "PATCH", token }),
+
+  // Site Visit Outcome
+  getVisitOutcome: (token: string, id: number) =>
+    request(`/api/SiteVisits/${id}/outcome`, { token }),
+
+  // Media
+  getPropertyMedia: (token: string, propertyId: number) =>
+    request(`/api/media/property/${propertyId}`, { token }),
 };

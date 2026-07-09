@@ -26,7 +26,7 @@ export default function ScheduleVisitModal({ onClose, onSuccess }: Props) {
   const [scheduledAt, setScheduledAt] = useState('');
   const [remarks, setRemarks] = useState('');
 
-  const isAssigner = user?.roleName === 'OpsHead' || user?.roleName === 'Founder' || user?.roleName === 'CRS';
+  const isAssigner = user?.roleName === 'OpsHead' || user?.roleName === 'Founder' || user?.roleName === 'CRS' || user?.roleName === 'SalesAssociate';
 
   useEffect(() => {
     if (!token) return;

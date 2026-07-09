@@ -11,7 +11,7 @@ using MyMane.API.Services;
 namespace MyMane.API.Controllers;
 
 [ApiController]
-[Authorize(Roles = "OpsHead")]
+[Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate")]
 [Route("api/[controller]")]
 public sealed class UsersController : ControllerBase
 {

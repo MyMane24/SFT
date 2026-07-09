@@ -159,6 +159,18 @@ public class MediaController : ControllerBase
         return Ok(await _repository.GetAllAsync());
     }
 
+    [HttpGet("property/{propertyId}")]
+    public async Task<ActionResult<IEnumerable<Media>>> GetPropertyMedia(int propertyId)
+    {
+        if (propertyId <= 0) return BadRequest("Invalid propertyId.");
+        var media = await _db.Media
+            .Where(m => m.PropertyId == propertyId)
+            .OrderByDescending(m => m.IsPrimary)
+            .ThenByDescending(m => m.UploadedAt)
+            .ToListAsync();
+        return Ok(media);
+    }
+
     [HttpGet("property/{propertyId}/cover")]
     public async Task<IActionResult> GetPropertyCover(int propertyId)
     {
