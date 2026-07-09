@@ -15,7 +15,7 @@ const { width } = Dimensions.get("window");
 const COLORS = { ...color, orangeSoft: "#FFF0E6", background: "#FBFCFF", paleBlue: "#EDF3FC", error: "#C93A3A" };
 
 export default function LoginScreen() {
-  const [mobile, setMobile] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -39,12 +39,12 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     Keyboard.dismiss();
     setError("");
-    if (!mobile.trim()) { setError("Please enter your mobile number"); return; }
-    if (mobile.trim().length !== 10) { setError("Please enter a valid 10-digit mobile number"); return; }
+    if (!email.trim()) { setError("Please enter your company email"); return; }
+    if (!email.trim().includes("@")) { setError("Please enter a valid email address"); return; }
     if (!password.trim()) { setError("Please enter your password"); return; }
     setLoading(true);
     try {
-      const res = await login(mobile.trim(), password);
+      const res = await login(email.trim(), password);
       if (res.roleName !== "FieldAssociate") {
         setError("Access denied. Only Field Associates can use this app.");
         setLoading(false);
@@ -114,11 +114,10 @@ export default function LoginScreen() {
               </View>
             ) : null}
 
-            <Text style={styles.label}>Mobile number</Text>
+            <Text style={styles.label}>Company Email</Text>
             <View style={styles.inputBox}>
-              <Text style={styles.countryCode}>+91</Text>
-              <View style={styles.inputDivider} />
-              <TextInput style={styles.input} placeholder="Enter mobile number" placeholderTextColor="#98A4B7" keyboardType="number-pad" returnKeyType="next" maxLength={10} value={mobile} editable={!loading} onChangeText={(text) => { setMobile(text.replace(/[^0-9]/g, "")); if (error) setError(""); }} onSubmitEditing={() => passwordRef.current?.focus()} blurOnSubmit={false} />
+              <Ionicons name="mail-outline" size={20} color={COLORS.muted} />
+              <TextInput style={[styles.input, { marginLeft: 10 }]} placeholder="Enter company email" placeholderTextColor="#98A4B7" keyboardType="email-address" autoCapitalize="none" returnKeyType="next" value={email} editable={!loading} onChangeText={(text) => { setEmail(text); if (error) setError(""); }} onSubmitEditing={() => passwordRef.current?.focus()} blurOnSubmit={false} />
             </View>
 
             <Text style={[styles.label, styles.passwordLabel]}>Password</Text>

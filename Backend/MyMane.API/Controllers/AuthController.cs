@@ -37,9 +37,6 @@ public async Task<IActionResult> ActivateEmployee(
     if (user is null)
         return NotFound("Employee not found.");
 
-    if (user.IsRegistered)
-        return Conflict("Employee account is already activated.");
-
     if (await dbContext.Users.AnyAsync(
             u => u.MobileNumber == request.MobileNumber && u.Id != user.Id,
             ct))
@@ -49,8 +46,6 @@ public async Task<IActionResult> ActivateEmployee(
     user.MobileNumber = request.MobileNumber;
     user.PasswordHash = passwordHasher.HashPassword(request.Password);
 
-    user.IsRegistered = true;
-    user.IsVerified = true;
     user.IsActive = true;
     await dbContext.SaveChangesAsync(ct);
 
@@ -73,12 +68,6 @@ public async Task<IActionResult> ActivateEmployee(
 
     if (!user.IsActive)
     return Unauthorized("Your account is inactive. Please contact the administrator.");
-
-    if (!user.IsRegistered)
-    return Unauthorized("Please activate your account before logging in.");
-
-    if (!user.IsVerified)
-    return Unauthorized("Your account is not verified.");
 
     if (!passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
     return Unauthorized("Invalid email or password.");

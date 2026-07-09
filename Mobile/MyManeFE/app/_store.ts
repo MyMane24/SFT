@@ -661,7 +661,7 @@ export async function syncOutcomeToBackend(visitId: string): Promise<void> {
     if (ev.visitId === visitId && ev.syncStatus === "pending" && ev.localUri) {
       const propId = ev.propertyId ? _propertyIdByName[ev.propertyId] : undefined;
       if (propId) {
-        await uploadMedia(token, ev.localUri, propId, 0);
+        await uploadMedia(token, ev.localUri, propId);
         ev.syncStatus = "synced";
       }
     }

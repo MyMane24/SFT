@@ -15,11 +15,11 @@ export interface ApiAuthResponse {
   roleName: string;
 }
 
-export async function login(mobileNumber: string, password: string): Promise<ApiAuthResponse> {
+export async function login(email: string, password: string): Promise<ApiAuthResponse> {
   const res = await fetch(`${getApiUrl()}/api/Auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mobileNumber, password }),
+    body: JSON.stringify({ email, password }),
   });
   if (!res.ok) {
     const text = await res.text();
@@ -46,7 +46,7 @@ export async function uploadMedia(
   token: string,
   fileUri: string,
   propertyId: number,
-  mediaType: number = 0,
+  mediaType: number = 1,
 ): Promise<void> {
   const url = `${getApiUrl()}/api/media/upload`;
   const formData = new FormData();
