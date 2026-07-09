@@ -10,7 +10,7 @@ public static class SeedData
     {
         await dbContext.Database.MigrateAsync(cancellationToken);
 
-        var roles = new[] { "OpsHead", "SalesAssociate", "DocumentationTeam", "FieldAssociate", "CoreTeam", "DocExecutive", "Founder" };
+        var roles = new[] { "OpsHead", "SalesAssociate", "DocumentationTeam", "FieldAssociate", "CRS", "CoreTeam", "DocExecutive", "Founder" };
 
         foreach (var roleName in roles)
         {

@@ -28,7 +28,7 @@ const ROLE_ACCESS: Record<string, string[]> = {
     "CoreTeam",
     "DocExecutive",
   ],
-  "/sitevisits": ["SalesAssociate", "FieldAssociate", "OpsHead", "Founder"],
+  "/sitevisits": ["SalesAssociate", "FieldAssociate", "OpsHead", "Founder", "CRS"],
   "/payments": ["SalesAssociate", "OpsHead", "Founder"],
   // '/evaluations': ['CoreTeam', 'CRS', 'OpsHead', 'Founder'],
   "/evaluations": ["CoreTeam", "OpsHead", "Founder"],

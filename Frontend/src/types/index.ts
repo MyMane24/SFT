@@ -162,30 +162,38 @@ export interface Escalation {
   createdAt: string;
 }
 
+export interface SiteVisitProperty {
+  siteVisitId: number;
+  propertyId: number;
+  property: Property;
+}
+
 export interface SiteVisit {
   id: number;
-  propertyId: number | null;
   leadId: number | null;
   fieldAssociateId: number | null;
   scheduledAt: string;
+  meetingPoint: string | null;
+  assignedById: number | null;
+  assignedAt: string | null;
   status: number;
   remarks: string | null;
   latitude: number | null;
   longitude: number | null;
   completedAt: string | null;
-  property?: Property;
+  siteVisitProperties: SiteVisitProperty[];
   lead?: Lead;
   fieldAssociate?: User;
+  assignedBy?: User;
 }
 
-export interface SiteVisitRequest {
-  propertyId?: number;
-  leadId?: number;
-  fieldAssociateId?: number;
+export interface SiteVisitAssignRequest {
+  leadId: number;
+  fieldAssociateId: number;
   scheduledAt: string;
+  meetingPoint: string;
+  propertyIds: number[];
   remarks?: string;
-  latitude?: number;
-  longitude?: number;
 }
 
 export interface Payment {
@@ -306,6 +314,7 @@ export const RoleLabels: Record<string, string> = {
   SalesAssociate: "Sales Associate",
   DocumentationTeam: "Documentation Team",
   FieldAssociate: "Field Associate",
+  CRS: "CRS",
   CoreTeam: "CORE TEAM",
   DocExecutive: "Doc Executive",
   Founder: "Founder / CEO",

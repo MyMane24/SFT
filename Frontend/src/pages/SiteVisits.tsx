@@ -19,7 +19,7 @@ export default function SiteVisitsPage() {
   const role = user?.roleName ?? '';
   const isFA = role === 'FieldAssociate';
   const isSA = role === 'SalesAssociate';
-  const isOpsHead = role === 'OpsHead' || role === 'Founder';
+  const isAssigner = role === 'OpsHead' || role === 'Founder' || role === 'CRS';
 
   const filtered = visits
     ? filter
@@ -87,9 +87,9 @@ export default function SiteVisitsPage() {
             onChange={e => setFilter(e.target.value)}
             className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 w-64"
           />
-          {(isSA || isOpsHead) && (
+          {isAssigner && (
             <Button variant="primary" size="lg" onClick={() => setShowModal(true)}>
-              + Schedule Visit
+              + Assign Visit
             </Button>
           )}
         </div>
@@ -122,9 +122,16 @@ export default function SiteVisitsPage() {
                   </div>
                   <div className="mt-2 text-sm text-gray-600">
                     {visit.lead && <span>Lead: {visit.lead.name} ({visit.lead.mobileNumber})</span>}
-                    {visit.fieldAssociate && <span className="ml-4">Assigned: {visit.fieldAssociate.fullName}</span>}
-                    {visit.property && <span className="ml-4">Property: {visit.property.locality}</span>}
+                    {visit.fieldAssociate && <span className="ml-4">FA: {visit.fieldAssociate.fullName}</span>}
+                    {visit.siteVisitProperties && visit.siteVisitProperties.length > 0 && (
+                      <div className="mt-1">
+                        <span>Properties: {visit.siteVisitProperties.map((svp, i) => (
+                          <span key={svp.propertyId}>{svp.property?.locality || `#${svp.propertyId}`}{i < visit.siteVisitProperties.length - 1 ? ', ' : ''}</span>
+                        ))}</span>
+                      </div>
+                    )}
                   </div>
+                  {visit.meetingPoint && <p className="text-sm text-gray-500 mt-1">Meet: {visit.meetingPoint}</p>}
                   {visit.remarks && <p className="text-sm text-gray-500 mt-1">{visit.remarks}</p>}
                   {visit.latitude && visit.longitude && (
                     <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
@@ -169,9 +176,9 @@ export default function SiteVisitsPage() {
           <p className="text-gray-600">
             {isFA ? 'No visits assigned to you.' : 'No site visits found.'}
           </p>
-          {(isSA || isOpsHead) && (
+          {isAssigner && (
             <Button variant="primary" size="md" className="mt-4" onClick={() => setShowModal(true)}>
-              + Schedule Visit
+              + Assign Visit
             </Button>
           )}
         </div></Card>

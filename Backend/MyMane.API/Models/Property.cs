@@ -60,5 +60,5 @@ public sealed class Property
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-    public ICollection<SiteVisit> SiteVisits { get; set; } = new List<SiteVisit>();
+    public ICollection<SiteVisitProperty> SiteVisitProperties { get; set; } = new List<SiteVisitProperty>();
 }

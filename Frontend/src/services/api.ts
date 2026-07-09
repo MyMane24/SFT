@@ -213,8 +213,8 @@ export const apiService = {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
     return request(`/api/SiteVisits${qs}`, { token });
   },
-  createSiteVisit: (token: string, data: any) =>
-    request("/api/SiteVisits", {
+  assignSiteVisit: (token: string, data: any) =>
+    request("/api/SiteVisits/assign", {
       method: "POST",
       token,
       body: JSON.stringify(data),
