@@ -17,8 +17,21 @@ import OpsHeadApprovals from "./pages/OpsHeadApprovals";
 import DocumentVerification from "./pages/DocumentVerification";
 import Escalations from "./pages/Escalations";
 import UsersPage from "./pages/Users";
+import PendingLeads from "./pages/PendingLeads";
+import CompletedLeads from "./pages/CompletedLeads";
+import LeadSourceView from "./pages/LeadSourceView";
+import LeadDetails from "./pages/LeadDetails";
+import { LeadWizardProvider } from "./contexts/LeadWizardContext";
+import AddLeadHome from "./pages/AddLead/AddLeadHome";
+import AddLeadBuyer from "./pages/AddLead/AddLeadBuyer";
+import AddLeadSeller from "./pages/AddLead/AddLeadSeller";
+import AddLeadRental from "./pages/AddLead/AddLeadRental";
 
 const ROLE_ACCESS: Record<string, string[]> = {
+  "/lead/:leadId": ["CRS"],
+  "/add-lead": ["CRS"],
+  "/pending-leads": ["CRS"],
+  "/completed-leads": ["CRS"],
   "/leads": ["SalesAssociate", "OpsHead", "Founder"],
   // '/properties': ['SalesAssociate', 'OpsHead', 'Founder', 'CoreTeam', 'CRS', 'DocExecutive', 'DocTeamHead'],
   "/properties": [
@@ -97,6 +110,104 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/lead/:leadId"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/lead/:leadId">
+                <LeadDetails />
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/add-lead"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/add-lead">
+                <LeadWizardProvider>
+                  <AddLeadHome />
+                </LeadWizardProvider>
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/add-lead/buyer"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/add-lead">
+                <LeadWizardProvider>
+                  <AddLeadBuyer />
+                </LeadWizardProvider>
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/add-lead/seller"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/add-lead">
+                <LeadWizardProvider>
+                  <AddLeadSeller />
+                </LeadWizardProvider>
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/add-lead/rental"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/add-lead">
+                <LeadWizardProvider>
+                  <AddLeadRental />
+                </LeadWizardProvider>
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/pending-leads/:source"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/pending-leads">
+                <LeadSourceView />
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/pending-leads"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/pending-leads">
+                <PendingLeads />
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/completed-leads/:source"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/completed-leads">
+                <LeadSourceView />
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/completed-leads"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/completed-leads">
+                <CompletedLeads />
+              </RoleGuard>
             </ProtectedRoute>
           }
         />
