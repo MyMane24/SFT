@@ -213,8 +213,8 @@ export const apiService = {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
     return request(`/api/SiteVisits${qs}`, { token });
   },
-  createSiteVisit: (token: string, data: any) =>
-    request("/api/SiteVisits", {
+  assignSiteVisit: (token: string, data: any) =>
+    request("/api/SiteVisits/assign", {
       method: "POST",
       token,
       body: JSON.stringify(data),
@@ -274,4 +274,12 @@ export const apiService = {
     }),
   toggleUserStatus: (token: string, id: number) =>
     request(`/api/Users/${id}/toggle-status`, { method: "PATCH", token }),
+
+  // Site Visit Outcome
+  getVisitOutcome: (token: string, id: number) =>
+    request(`/api/SiteVisits/${id}/outcome`, { token }),
+
+  // Media
+  getPropertyMedia: (token: string, propertyId: number) =>
+    request(`/api/media/property/${propertyId}`, { token }),
 };

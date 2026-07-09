@@ -24,6 +24,7 @@ public sealed class SiteVisitsController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate,FieldAssociate")]
     public async Task<ActionResult<IEnumerable<SiteVisit>>> GetAll(
         [FromQuery] int? fieldAssociateId,
         [FromQuery] string? status,
@@ -32,9 +33,11 @@ public sealed class SiteVisitsController : ControllerBase
         CancellationToken ct)
     {
         var query = dbContext.SiteVisits
-            .Include(v => v.Property)
+            .Include(v => v.SiteVisitProperties)
+                .ThenInclude(svp => svp.Property)
             .Include(v => v.Lead)
             .Include(v => v.FieldAssociate)
+            .Include(v => v.AssignedBy)
             .AsNoTracking();
 
         if (User.IsInRole("FieldAssociate"))
@@ -59,55 +62,110 @@ public sealed class SiteVisitsController : ControllerBase
         return Ok(visits);
     }
 
-    [HttpPost]
-    public async Task<ActionResult<SiteVisit>> Create(SiteVisitRequest request, CancellationToken ct)
+    [HttpPost("assign")]
+    [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate")]
+    public async Task<ActionResult<SiteVisit>> Assign(SiteVisitAssignRequest request, CancellationToken ct)
     {
+        // Validate lead
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == request.LeadId, ct);
+        if (lead is null)
+            return BadRequest("Lead not found.");
+
+        // Validate FieldAssociate exists and has correct role
+        var fieldAssociate = await dbContext.Users
+            .Include(u => u.Role)
+            .FirstOrDefaultAsync(u => u.Id == request.FieldAssociateId, ct);
+        if (fieldAssociate is null || fieldAssociate.Role?.Name != "FieldAssociate")
+            return BadRequest("Assigned user must be a FieldAssociate.");
+
+        // Validate 1-3 unique PropertyIds
+        if (request.PropertyIds is null || request.PropertyIds.Count == 0 || request.PropertyIds.Count > 3)
+            return BadRequest("Must provide between 1 and 3 property IDs.");
+
+        var distinctIds = request.PropertyIds.Distinct().ToList();
+        if (distinctIds.Count != request.PropertyIds.Count)
+            return BadRequest("Duplicate property IDs are not allowed.");
+
+        // Validate all properties exist
+        var existingProperties = await dbContext.Properties
+            .Where(p => distinctIds.Contains(p.Id))
+            .ToListAsync(ct);
+        if (existingProperties.Count != distinctIds.Count)
+        {
+            var missing = distinctIds.Except(existingProperties.Select(p => p.Id)).ToList();
+            return BadRequest($"Properties not found: {string.Join(", ", missing)}");
+        }
+
+        var assignerId = GetCurrentUserId();
+
         var visit = new SiteVisit
         {
-            PropertyId = request.PropertyId,
             LeadId = request.LeadId,
             FieldAssociateId = request.FieldAssociateId,
             ScheduledAt = DateTime.SpecifyKind(request.ScheduledAt, DateTimeKind.Utc),
+            MeetingPoint = request.MeetingPoint,
+            AssignedById = assignerId,
+            AssignedAt = DateTime.UtcNow,
             Remarks = request.Remarks,
-            Latitude = request.Latitude,
-            Longitude = request.Longitude,
-            Status = SiteVisitStatus.Scheduled
+            Status = SiteVisitStatus.Assigned
         };
+
+        foreach (var prop in existingProperties)
+        {
+            visit.SiteVisitProperties.Add(new SiteVisitProperty
+            {
+                PropertyId = prop.Id
+            });
+        }
 
         dbContext.SiteVisits.Add(visit);
 
-        if (request.LeadId.HasValue)
+        if (lead.Status < LeadStatus.SiteVisitScheduled)
         {
-            var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == request.LeadId, ct);
-            if (lead is not null && lead.Status < LeadStatus.SiteVisitScheduled)
-            {
-                lead.Status = LeadStatus.SiteVisitScheduled;
-                lead.UpdatedAt = DateTime.UtcNow;
-            }
+            lead.Status = LeadStatus.SiteVisitScheduled;
+            lead.UpdatedAt = DateTime.UtcNow;
         }
 
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(GetCurrentUserId(), $"Scheduled site visit for lead {request.LeadId}", "SiteVisit", visit.Id.ToString(), ct);
-        return Ok(visit);
+        await activityLog.LogAsync(assignerId, $"Assigned site visit to {fieldAssociate.FullName} for lead {request.LeadId}", "SiteVisit", visit.Id.ToString(), ct);
+
+        // Reload with includes
+        var created = await dbContext.SiteVisits
+            .Include(v => v.SiteVisitProperties)
+                .ThenInclude(svp => svp.Property)
+            .Include(v => v.Lead)
+            .Include(v => v.FieldAssociate)
+            .Include(v => v.AssignedBy)
+            .FirstAsync(v => v.Id == visit.Id, ct);
+
+        return Ok(created);
     }
 
     [HttpPatch("{id:int}/start")]
     public async Task<IActionResult> Start(int id, CancellationToken ct)
     {
+        var uid = GetCurrentUserId();
         var visit = await dbContext.SiteVisits.FirstOrDefaultAsync(v => v.Id == id, ct);
         if (visit is null) return NotFound();
 
+        if (User.IsInRole("FieldAssociate") && visit.FieldAssociateId != uid)
+            return Forbid();
+
         visit.Status = SiteVisitStatus.InProgress;
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(GetCurrentUserId(), $"Started site visit {id}", "SiteVisit", id.ToString(), ct);
+        await activityLog.LogAsync(uid, $"Started site visit {id}", "SiteVisit", id.ToString(), ct);
         return NoContent();
     }
 
     [HttpPatch("{id:int}/complete")]
     public async Task<IActionResult> Complete(int id, SiteVisitCompleteRequest request, CancellationToken ct)
     {
+        var uid = GetCurrentUserId();
         var visit = await dbContext.SiteVisits.FirstOrDefaultAsync(v => v.Id == id, ct);
         if (visit is null) return NotFound();
+
+        if (User.IsInRole("FieldAssociate") && visit.FieldAssociateId != uid)
+            return Forbid();
 
         visit.Status = SiteVisitStatus.Completed;
         visit.Remarks = request.Remarks ?? visit.Remarks;
@@ -128,8 +186,50 @@ public sealed class SiteVisitsController : ControllerBase
             }
         }
 
-        await activityLog.LogAsync(GetCurrentUserId(), $"Completed site visit {id}", "SiteVisit", id.ToString(), ct);
+        await activityLog.LogAsync(uid, $"Completed site visit {id}", "SiteVisit", id.ToString(), ct);
         return NoContent();
+    }
+
+    [HttpGet("{id:int}/outcome")]
+    [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate")]
+    public async Task<ActionResult> GetOutcome(int id, CancellationToken ct)
+    {
+        try
+        {
+            var visit = await dbContext.SiteVisits
+                .Include(v => v.Lead)
+                .Include(v => v.FieldAssociate)
+                .Include(v => v.AssignedBy)
+                .Include(v => v.SiteVisitProperties)
+                    .ThenInclude(svp => svp.Property)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.Id == id, ct);
+
+            if (visit is null) return NotFound();
+
+            var propertyIds = visit.SiteVisitProperties
+                .Select(svp => svp.PropertyId)
+                .Where(pid => pid > 0)
+                .ToList();
+
+            List<Media> media = [];
+            if (propertyIds.Count > 0)
+            {
+                var allMedia = await dbContext.Media
+                    .Where(m => m.PropertyId.HasValue && propertyIds.Contains(m.PropertyId.Value))
+                    .OrderByDescending(m => m.IsPrimary)
+                    .ThenByDescending(m => m.UploadedAt)
+                    .ToListAsync(ct);
+                media = allMedia.Where(m => m.MediaType == MediaType.Image).ToList();
+            }
+
+            var result = new { visit, media };
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message, type = ex.GetType().Name });
+        }
     }
 
     private int GetCurrentUserId() =>

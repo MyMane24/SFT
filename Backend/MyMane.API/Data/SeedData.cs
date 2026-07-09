@@ -8,9 +8,15 @@ public static class SeedData
 {
     public static async Task InitializeAsync(AppDbContext dbContext, PasswordHasherService hasher, CancellationToken cancellationToken = default)
     {
-        await dbContext.Database.MigrateAsync(cancellationToken);
+        // Ensure required columns exist (schema was created before IsRegistered/IsVerified were added)
+        await dbContext.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"IsRegistered\" boolean NOT NULL DEFAULT false;",
+            cancellationToken);
+        await dbContext.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"IsVerified\" boolean NOT NULL DEFAULT false;",
+            cancellationToken);
 
-        var roles = new[] { "OpsHead", "SalesAssociate", "DocumentationTeam", "FieldAssociate", "CoreTeam", "DocExecutive", "Founder" };
+        var roles = new[] { "OpsHead", "SalesAssociate", "DocumentationTeam", "FieldAssociate", "CRS", "CoreTeam", "DocExecutive", "Founder" };
 
         foreach (var roleName in roles)
         {
@@ -22,63 +28,29 @@ public static class SeedData
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        // Bootstrap OpsHead (only for first-time setup)
-var opsHeadRole = await dbContext.Roles
-    .FirstAsync(r => r.Name == "OpsHead", cancellationToken);
 
-var opsHeadExists = await dbContext.Users.AnyAsync(
-    u => u.Email == "ops.head@mymane.com",
-    cancellationToken);
+        // Update existing users' emails to match frontend demo credentials and reset passwords
+        var userUpdates = new[]
+        {
+            new { Id = 2, NewEmail = "ops.head@company.com",   Password = "Ops@123" },
+            new { Id = 1, NewEmail = "admin@mymane.local",     Password = "Admin@123" },
+            new { Id = 3, NewEmail = "sales.associate@company.com", Password = "Sales@123" },
+            new { Id = 4, NewEmail = "field.associate@company.com", Password = "Field@123" },
+            new { Id = 5, NewEmail = "doc.executive@company.com",   Password = "DocExe@123" },
+            new { Id = 7, NewEmail = "core.team@company.com",       Password = "Core@123" },
+            new { Id = 9, NewEmail = "founder@company.com",         Password = "Founder@123" },
+        };
+        foreach (var u in userUpdates)
+        {
+            var user = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == u.Id, cancellationToken);
+            if (user is not null)
+            {
+                user.Email = u.NewEmail;
+                user.PasswordHash = hasher.HashPassword(u.Password);
+            }
+        }
 
-if (!opsHeadExists)
-{
-    dbContext.Users.Add(new AppUser
-    {
-        FullName = "Ops Head",
-        Email = "ops.head@mymane.com",
-        MobileNumber = "9876543210",
-        PasswordHash = hasher.HashPassword("Ops@123"),
-        RoleId = opsHeadRole.Id,
-        IsActive = true,
-        IsVerified = true,
-        IsRegistered = true
-    });
-
-    await dbContext.SaveChangesAsync(cancellationToken);
-}
-
-        // var demoUsers = new[]
-        // {
-        //     new { FullName = "Admin",       Mobile = "9999999999", Password = "Admin@123",   Role = "OpsHead",       Email = "admin@mymane.local" },
-        //     new { FullName = "Ops Head",    Mobile = "9999999901", Password = "Ops@123",     Role = "OpsHead",       Email = "opshead@mymane.local" },
-        //     new { FullName = "Sales Assoc", Mobile = "9999999902", Password = "Sales@123",   Role = "SalesAssociate",Email = "sales@mymane.local" },
-        //     new { FullName = "Field Assoc", Mobile = "9999999903", Password = "Field@123",   Role = "FieldAssociate", Email = "field@mymane.local" },
-        //     new { FullName = "Doc Exec",    Mobile = "9999999904", Password = "DocExe@123",  Role = "DocExecutive",  Email = "docexe@mymane.local" },
-        //     new { FullName = "Core Team",   Mobile = "9999999906", Password = "Core@123",    Role = "CoreTeam",      Email = "core@mymane.local" },
-        //     new { FullName = "Founder",     Mobile = "9999999908", Password = "Founder@123", Role = "Founder",       Email = "founder@mymane.local" },
-        // };
-
-        // var roleEntities = await dbContext.Roles.ToListAsync(cancellationToken);
-        // var roleMap = roleEntities.ToDictionary(r => r.Name, r => r.Id);
-
-        // foreach (var demo in demoUsers)
-        // {
-        //     var exists = await dbContext.Users.AnyAsync(u => u.MobileNumber == demo.Mobile, cancellationToken);
-        //     if (!exists && roleMap.TryGetValue(demo.Role, out var roleId))
-        //     {
-        //         dbContext.Users.Add(new AppUser
-        //         {
-        //             FullName = demo.FullName,
-        //             MobileNumber = demo.Mobile,
-        //             Email = demo.Email,
-        //             PasswordHash = hasher.HashPassword(demo.Password),
-        //             RoleId = roleId,
-        //             IsActive = true
-        //         });
-        //     }
-        // }
-
-        // await dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         // ─── Seed legacy/public entity reference data ────────────────
         var propertyTypes = new Dictionary<string, PropertyTypeName>

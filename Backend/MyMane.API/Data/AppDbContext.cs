@@ -16,6 +16,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<Lead> Leads => Set<Lead>();
     public DbSet<Property> Properties => Set<Property>();
     public DbSet<SiteVisit> SiteVisits => Set<SiteVisit>();
+    public DbSet<SiteVisitProperty> SiteVisitProperties => Set<SiteVisitProperty>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
     public DbSet<PropertyEvaluation> PropertyEvaluations => Set<PropertyEvaluation>();
@@ -81,16 +82,37 @@ public sealed class AppDbContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<SiteVisit>()
-            .HasOne(v => v.Property)
-            .WithMany(p => p.SiteVisits)
-            .HasForeignKey(v => v.PropertyId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<SiteVisit>()
             .HasOne(v => v.Lead)
             .WithMany(l => l.SiteVisits)
             .HasForeignKey(v => v.LeadId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<SiteVisit>()
+            .HasOne(v => v.FieldAssociate)
+            .WithMany()
+            .HasForeignKey(v => v.FieldAssociateId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<SiteVisit>()
+            .HasOne(v => v.AssignedBy)
+            .WithMany()
+            .HasForeignKey(v => v.AssignedById)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<SiteVisitProperty>()
+            .HasKey(svp => new { svp.SiteVisitId, svp.PropertyId });
+
+        modelBuilder.Entity<SiteVisitProperty>()
+            .HasOne(svp => svp.SiteVisit)
+            .WithMany(v => v.SiteVisitProperties)
+            .HasForeignKey(svp => svp.SiteVisitId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<SiteVisitProperty>()
+            .HasOne(svp => svp.Property)
+            .WithMany(p => p.SiteVisitProperties)
+            .HasForeignKey(svp => svp.PropertyId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<Payment>()
             .HasOne(p => p.Lead)
@@ -175,8 +197,7 @@ public sealed class AppDbContext : DbContext
             .HasConversion<string>();
 
         modelBuilder.Entity<Media>()
-            .Property(m => m.MediaType)
-            .HasConversion<string>();
+            .Property(m => m.MediaType);
 
         modelBuilder.Entity<Notification>()
             .Property(n => n.Type)

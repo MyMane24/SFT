@@ -6,9 +6,6 @@ public sealed class SiteVisit
 {
     public int Id { get; set; }
 
-    public int? PropertyId { get; set; }
-    public Property? Property { get; set; }
-
     public int? LeadId { get; set; }
     public Lead? Lead { get; set; }
 
@@ -17,7 +14,15 @@ public sealed class SiteVisit
 
     public DateTime ScheduledAt { get; set; }
 
-    public SiteVisitStatus Status { get; set; } = SiteVisitStatus.Scheduled;
+    [MaxLength(500)]
+    public string? MeetingPoint { get; set; }
+
+    public int? AssignedById { get; set; }
+    public AppUser? AssignedBy { get; set; }
+
+    public DateTime? AssignedAt { get; set; }
+
+    public SiteVisitStatus Status { get; set; } = SiteVisitStatus.Assigned;
 
     [MaxLength(2000)]
     public string? Remarks { get; set; }
@@ -26,4 +31,6 @@ public sealed class SiteVisit
     public decimal? Longitude { get; set; }
 
     public DateTime? CompletedAt { get; set; }
+
+    public ICollection<SiteVisitProperty> SiteVisitProperties { get; set; } = new List<SiteVisitProperty>();
 }

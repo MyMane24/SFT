@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard";
 import LeadsPage from "./pages/Leads";
 import PropertiesPage from "./pages/Properties";
 import SiteVisitsPage from "./pages/SiteVisits";
+import VisitOutcomePage from "./pages/VisitOutcomePage";
 import PaymentsPage from "./pages/Payments";
 import PropertyEvaluations from "./pages/PropertyEvaluations";
 import OpsHeadApprovals from "./pages/OpsHeadApprovals";
@@ -28,7 +29,8 @@ const ROLE_ACCESS: Record<string, string[]> = {
     "CoreTeam",
     "DocExecutive",
   ],
-  "/sitevisits": ["SalesAssociate", "FieldAssociate", "OpsHead", "Founder"],
+  "/sitevisits": ["SalesAssociate", "FieldAssociate", "OpsHead", "Founder", "CRS"],
+  "/sitevisits/:id/outcome": ["SalesAssociate", "OpsHead", "Founder", "CRS"],
   "/payments": ["SalesAssociate", "OpsHead", "Founder"],
   // '/evaluations': ['CoreTeam', 'CRS', 'OpsHead', 'Founder'],
   "/evaluations": ["CoreTeam", "OpsHead", "Founder"],
@@ -126,6 +128,16 @@ function AppRoutes() {
             <ProtectedRoute>
               <RoleGuard path="/sitevisits">
                 <SiteVisitsPage />
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sitevisits/:id/outcome"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/sitevisits/:id/outcome">
+                <VisitOutcomePage />
               </RoleGuard>
             </ProtectedRoute>
           }

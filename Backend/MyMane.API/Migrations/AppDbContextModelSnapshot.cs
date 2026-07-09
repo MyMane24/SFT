@@ -1536,6 +1536,12 @@ namespace MyMane.API.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AssignedById")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1551,8 +1557,9 @@ namespace MyMane.API.Migrations
                     b.Property<decimal?>("Longitude")
                         .HasColumnType("numeric");
 
-                    b.Property<int?>("PropertyId")
-                        .HasColumnType("integer");
+                    b.Property<string>("MeetingPoint")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Remarks")
                         .HasMaxLength(2000)
@@ -1566,13 +1573,28 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssignedById");
+
                     b.HasIndex("FieldAssociateId");
 
                     b.HasIndex("LeadId");
 
+                    b.ToTable("SiteVisits");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.SiteVisitProperty", b =>
+                {
+                    b.Property<int>("SiteVisitId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("SiteVisitId", "PropertyId");
+
                     b.HasIndex("PropertyId");
 
-                    b.ToTable("SiteVisits");
+                    b.ToTable("SiteVisitProperties");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.UserRefreshToken", b =>
@@ -2130,25 +2152,45 @@ namespace MyMane.API.Migrations
 
             modelBuilder.Entity("MyMane.API.Models.SiteVisit", b =>
                 {
+                    b.HasOne("MyMane.API.Models.AppUser", "AssignedBy")
+                        .WithMany()
+                        .HasForeignKey("AssignedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MyMane.API.Models.AppUser", "FieldAssociate")
                         .WithMany()
-                        .HasForeignKey("FieldAssociateId");
+                        .HasForeignKey("FieldAssociateId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MyMane.API.Models.Lead", "Lead")
                         .WithMany("SiteVisits")
                         .HasForeignKey("LeadId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("MyMane.API.Models.Property", "Property")
-                        .WithMany("SiteVisits")
-                        .HasForeignKey("PropertyId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                    b.Navigation("AssignedBy");
 
                     b.Navigation("FieldAssociate");
 
                     b.Navigation("Lead");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.SiteVisitProperty", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Property", "Property")
+                        .WithMany("SiteVisitProperties")
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MyMane.API.Models.SiteVisit", "SiteVisit")
+                        .WithMany("SiteVisitProperties")
+                        .HasForeignKey("SiteVisitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Property");
+
+                    b.Navigation("SiteVisit");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.UserRefreshToken", b =>
@@ -2185,7 +2227,7 @@ namespace MyMane.API.Migrations
 
                     b.Navigation("Evaluations");
 
-                    b.Navigation("SiteVisits");
+                    b.Navigation("SiteVisitProperties");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PublicListingType", b =>
@@ -2208,6 +2250,11 @@ namespace MyMane.API.Migrations
             modelBuilder.Entity("MyMane.API.Models.Role", b =>
                 {
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.SiteVisit", b =>
+                {
+                    b.Navigation("SiteVisitProperties");
                 });
 #pragma warning restore 612, 618
         }
