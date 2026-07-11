@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator, Dimensions, Image, Keyboard, KeyboardAvoidingView,
-  Platform, Pressable, SafeAreaView, StatusBar, StyleSheet, Text,
+  Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text,
   TextInput, TouchableOpacity, View,
 } from "react-native";
 import { color, font, radius, shadow, space, weight } from "./_design";
@@ -167,7 +167,7 @@ export default function LoginScreen() {
           </View>
 
           {/* ═══ CONTENT ═══ */}
-          <Pressable style={styles.content} onPress={Keyboard.dismiss}>
+          <ScrollView style={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {!showActivate ? (
               <>
                 <Text style={styles.heading}>Ready for the field?</Text>
@@ -285,7 +285,8 @@ export default function LoginScreen() {
               <Ionicons name="shield-checkmark-outline" size={17} color={COLORS.orange} />
               <Text style={styles.footerText}>Secure access for authorized field teams</Text>
             </View>
-          </Pressable>
+            <View style={{ height: 40 }} />
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

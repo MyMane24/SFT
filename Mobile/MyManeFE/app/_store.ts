@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getToken, getSiteVisits, completeVisit, uploadMedia, logout as apiLogout } from "./_api";
+import { getToken, getSiteVisits, startVisit as apiStartVisit, completeVisit, uploadMedia, logout as apiLogout } from "./_api";
 
 /* ───────── TYPES ───────── */
 
@@ -898,6 +898,15 @@ export function startVisit(id: string) {
   if (current === "In Progress" || current === "Completed") return;
   setOverrideStatus(id, "In Progress");
   addActivity("visit_started", id, `Visit started at ${CLIENT_DETAILS[id]?.locality || "location"}`);
+
+  getToken().then(token => {
+    if (!token) return;
+    const numericId = parseInt(id.replace("API-", ""), 10);
+    if (isNaN(numericId)) return;
+    apiStartVisit(token, numericId).catch(err => {
+      console.log(`[MyMane] Failed to sync startVisit: ${err.message}`);
+    });
+  });
 }
 
 /* ───────── OUTCOME / COMPLETION (once per visit, idempotent) ───────── */

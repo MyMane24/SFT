@@ -194,6 +194,7 @@ export default function ScheduleVisitModal({ onClose, onSuccess }: Props) {
             type="datetime-local"
             value={scheduledAt}
             onChange={e => setScheduledAt(e.target.value)}
+            min={new Date().toISOString().slice(0, 16)}
           />
 
           {/* Remarks */}

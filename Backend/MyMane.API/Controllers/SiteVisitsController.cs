@@ -25,7 +25,12 @@ public sealed class SiteVisitsController : ControllerBase
 
     [HttpGet]
     [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate,FieldAssociate")]
-    public async Task<ActionResult<IEnumerable<SiteVisit>>> GetAll(
+    public async Task<ActionResult> GetAll(
+        [FromQuery] int? page,
+        [FromQuery] int? pageSize,
+        [FromQuery] string? search,
+        [FromQuery] string? sortBy,
+        [FromQuery] string? sortDir,
         [FromQuery] int? fieldAssociateId,
         [FromQuery] string? status,
         [FromQuery] DateTime? dateFrom,
@@ -49,17 +54,72 @@ public sealed class SiteVisitsController : ControllerBase
         if (fieldAssociateId.HasValue)
             query = query.Where(v => v.FieldAssociateId == fieldAssociateId.Value);
 
+        // Capture the query before the status filter to compute cross-status counts
+        var countsQuery = query;
+
         if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<SiteVisitStatus>(status, true, out var vs))
             query = query.Where(v => v.Status == vs);
 
         if (dateFrom.HasValue)
+        {
             query = query.Where(v => v.ScheduledAt >= dateFrom.Value);
+            countsQuery = countsQuery.Where(v => v.ScheduledAt >= dateFrom.Value);
+        }
 
         if (dateTo.HasValue)
+        {
             query = query.Where(v => v.ScheduledAt <= dateTo.Value);
+            countsQuery = countsQuery.Where(v => v.ScheduledAt <= dateTo.Value);
+        }
 
-        var visits = await query.OrderByDescending(v => v.ScheduledAt).ToListAsync(ct);
-        return Ok(visits);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(v =>
+                (v.Lead != null && v.Lead.Name.ToLower().Contains(term)) ||
+                (v.Lead != null && v.Lead.MobileNumber.Contains(term)) ||
+                (v.FieldAssociate != null && v.FieldAssociate.FullName.ToLower().Contains(term)) ||
+                (v.MeetingPoint != null && v.MeetingPoint.ToLower().Contains(term)) ||
+                (v.Remarks != null && v.Remarks.ToLower().Contains(term)));
+        }
+
+        var ordered = sortBy?.ToLowerInvariant() switch
+        {
+            "scheduledat" => sortDir == "asc" ? query.OrderBy(v => v.ScheduledAt) : query.OrderByDescending(v => v.ScheduledAt),
+            "status" => sortDir == "asc" ? query.OrderBy(v => v.Status) : query.OrderByDescending(v => v.Status),
+            _ => query.OrderByDescending(v => v.ScheduledAt)
+        };
+
+        if (!page.HasValue && !pageSize.HasValue)
+        {
+            var all = await ordered.ToListAsync(ct);
+            return Ok(all);
+        }
+
+        var effectivePage = Math.Max(1, page ?? 1);
+        var effectivePageSize = Math.Clamp(pageSize ?? 20, 1, 100);
+
+        var totalCount = await ordered.CountAsync(ct);
+        var visits = await ordered
+            .Skip((effectivePage - 1) * effectivePageSize)
+            .Take(effectivePageSize)
+            .ToListAsync(ct);
+
+        // Compute counts per status for tab badges (respecting filters except status)
+        var statusCountList = await countsQuery
+            .GroupBy(v => v.Status)
+            .Select(g => new { Status = (int)g.Key, Count = g.Count() })
+            .ToListAsync(ct);
+        var statusCounts = statusCountList.ToDictionary(g => g.Status, g => g.Count);
+
+        return Ok(new
+        {
+            totalCount,
+            page = effectivePage,
+            pageSize = effectivePageSize,
+            statusCounts,
+            visits
+        });
     }
 
     [HttpPost("assign")]

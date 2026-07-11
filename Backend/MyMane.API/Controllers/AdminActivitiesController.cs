@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -23,9 +24,18 @@ public class AdminActivitiesController : ControllerBase
         if (limit < 1) limit = 1;
         if (limit > 50) limit = 50;
 
-        var logs = await _db.LegacyActivityLogs
+        var query = _db.LegacyActivityLogs
             .AsNoTracking()
-            .Where(a => a.Type != "WhatsApp" || !a.IsRead)
+            .Where(a => a.Type != "WhatsApp" || !a.IsRead);
+
+        // Field Associates see only their own activity
+        if (User.IsInRole("FieldAssociate"))
+        {
+            var uid = GetCurrentUserId();
+            query = query.Where(a => a.UserId == uid);
+        }
+
+        var logs = await query
             .OrderByDescending(a => a.CreatedAt)
             .Take(limit)
             .Select(a => new
@@ -43,6 +53,9 @@ public class AdminActivitiesController : ControllerBase
 
         return Ok(logs);
     }
+
+    private int GetCurrentUserId() =>
+        int.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var uid) ? uid : 0;
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteOne(int id)

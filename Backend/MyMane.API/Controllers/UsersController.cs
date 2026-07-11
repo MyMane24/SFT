@@ -25,12 +25,14 @@ public sealed class UsersController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<object>> GetUsers(
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 50,
+    public async Task<ActionResult> GetUsers(
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null,
         [FromQuery] string? search = null,
         [FromQuery] string? role = null,
         [FromQuery] string? status = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null,
         CancellationToken ct = default)
     {
         var query = dbContext.Users
@@ -55,20 +57,45 @@ public sealed class UsersController : ControllerBase
             else if (status == "Inactive") query = query.Where(u => !u.IsActive);
         }
 
-        var totalCount = await query.CountAsync(ct);
-        var users = await query
-            .OrderByDescending(u => u.CreatedAt)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
+        var ordered = (sortBy?.ToLowerInvariant(), sortDir?.ToLowerInvariant()) switch
+        {
+            ("fullname", "asc") => query.OrderBy(u => u.FullName),
+            ("fullname", _) => query.OrderByDescending(u => u.FullName),
+            ("email", "asc") => query.OrderBy(u => u.Email),
+            ("email", _) => query.OrderByDescending(u => u.Email),
+            ("rolename", "asc") => query.OrderBy(u => u.Role!.Name),
+            ("rolename", _) => query.OrderByDescending(u => u.Role!.Name),
+            ("status", "asc") => query.OrderBy(u => u.IsActive).ThenBy(u => u.IsRegistered),
+            ("status", _) => query.OrderByDescending(u => u.IsActive).ThenByDescending(u => u.IsRegistered),
+            ("createdat", "asc") => query.OrderBy(u => u.CreatedAt),
+            _ => query.OrderByDescending(u => u.CreatedAt),
+        };
+
+        // If no pagination params, return all
+        if (!page.HasValue && !pageSize.HasValue)
+        {
+            var allUsers = await ordered
+                .Select(u => new UserResponse(u.Id, u.FullName, u.MobileNumber, u.Email, u.Role!.Name, u.IsActive, u.IsRegistered, u.CreatedAt))
+                .ToListAsync(ct);
+            return Ok(allUsers);
+        }
+
+        var effectivePage = Math.Max(1, page ?? 1);
+        var effectivePageSize = Math.Clamp(pageSize ?? 50, 1, 100);
+
+        var totalCount = await ordered.CountAsync(ct);
+        var users = await ordered
+            .Skip((effectivePage - 1) * effectivePageSize)
+            .Take(effectivePageSize)
             .Select(u => new UserResponse(u.Id, u.FullName, u.MobileNumber, u.Email, u.Role!.Name, u.IsActive, u.IsRegistered, u.CreatedAt))
             .ToListAsync(ct);
 
         return Ok(new
         {
-            TotalCount = totalCount,
-            Page = page,
-            PageSize = pageSize,
-            Users = users
+            totalCount,
+            page = effectivePage,
+            pageSize = effectivePageSize,
+            users
         });
     }
 

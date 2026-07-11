@@ -250,7 +250,7 @@ export const apiService = {
 
   // Users
   getUsers: (token: string) => request("/api/Users", { token }),
-  getUsersPaginated: (token: string, page: number, pageSize: number, search?: string, role?: string, status?: string) => {
+  getUsersPaginated: (token: string, page: number, pageSize: number, search?: string, role?: string, status?: string, sortBy?: string, sortDir?: string) => {
     const params = new URLSearchParams({
       page: page.toString(),
       pageSize: pageSize.toString(),
@@ -258,6 +258,8 @@ export const apiService = {
     if (search) params.append("search", search);
     if (role) params.append("role", role);
     if (status) params.append("status", status);
+    if (sortBy) params.append("sortBy", sortBy);
+    if (sortDir) params.append("sortDir", sortDir);
     return request(`/api/Users?${params.toString()}`, { token });
   },
   getRoles: (token: string) => request("/api/Users/roles", { token }),
