@@ -96,6 +96,12 @@ public sealed class SiteVisitsController : ControllerBase
             return BadRequest($"Properties not found: {string.Join(", ", missing)}");
         }
 
+        // Validate scheduling is not in the past
+        if (request.ScheduledAt < DateTime.UtcNow)
+        {
+            return BadRequest("Cannot assign a visit to a past date.");
+        }
+
         var assignerId = GetCurrentUserId();
 
         var visit = new SiteVisit
@@ -151,6 +157,9 @@ public sealed class SiteVisitsController : ControllerBase
         if (User.IsInRole("FieldAssociate") && visit.FieldAssociateId != uid)
             return Forbid();
 
+        if (visit.Status != SiteVisitStatus.Assigned)
+            return BadRequest("Only assigned visits can be started.");
+
         visit.Status = SiteVisitStatus.InProgress;
         await dbContext.SaveChangesAsync(ct);
         await activityLog.LogAsync(uid, $"Started site visit {id}", "SiteVisit", id.ToString(), ct);
@@ -163,6 +172,9 @@ public sealed class SiteVisitsController : ControllerBase
         var uid = GetCurrentUserId();
         var visit = await dbContext.SiteVisits.FirstOrDefaultAsync(v => v.Id == id, ct);
         if (visit is null) return NotFound();
+
+        if (visit.Status != SiteVisitStatus.InProgress)
+            return BadRequest("Only in-progress visits can be completed.");
 
         if (User.IsInRole("FieldAssociate") && visit.FieldAssociateId != uid)
             return Forbid();

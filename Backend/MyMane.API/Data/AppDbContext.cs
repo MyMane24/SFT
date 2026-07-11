@@ -70,6 +70,11 @@ public sealed class AppDbContext : DbContext
             .HasFilter("\"MobileNumber\" IS NOT NULL");
 
         modelBuilder.Entity<AppUser>()
+            .HasIndex(u => u.Email)
+            .IsUnique()
+            .HasFilter("\"Email\" IS NOT NULL");
+
+        modelBuilder.Entity<AppUser>()
             .HasOne(u => u.Role)
             .WithMany(r => r.Users)
             .HasForeignKey(u => u.RoleId);

@@ -14,6 +14,11 @@ public sealed record ActivateEmployeeRequest(
 );
 public sealed record LoginRequest(string Email, string Password);
 public sealed record AuthResponse(string Token, int UserId, string FullName, string RoleName);
-public sealed record UserResponse(int Id, string FullName, string? MobileNumber, string? Email, string RoleName, bool IsActive, DateTime CreatedAt);
+public sealed record UserResponse(int Id, string FullName, string? MobileNumber, string? Email, string RoleName, bool IsActive, bool IsRegistered, DateTime CreatedAt);
 public sealed record AssignRoleRequest(int UserId, string RoleName);
 public sealed record ResetPasswordRequest(string Email, string NewPassword);
+public sealed record ProvisionFieldAssociateRequest(
+    string FullName,
+    string Email,
+    string? MobileNumber
+);

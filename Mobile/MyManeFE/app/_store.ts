@@ -639,9 +639,18 @@ export async function loadApiVisits(token: string) {
 
 export async function syncOutcomeToBackend(visitId: string): Promise<void> {
   const token = await getToken();
-  if (!token) return;
+  if (!token) {
+    console.log(`[MyMane Mobile Log] syncOutcomeToBackend aborted: No token found.`);
+    return;
+  }
   const numericId = parseInt(visitId.replace("API-", ""), 10);
-  if (isNaN(numericId)) return;
+  if (isNaN(numericId)) {
+    console.log(`[MyMane Mobile Log] syncOutcomeToBackend aborted: Invalid visitId "${visitId}".`);
+    return;
+  }
+
+  console.log(`[MyMane Mobile Log] syncOutcomeToBackend starting for visitId: ${visitId} (numeric: ${numericId})`);
+
   const w = getVisitWorkflow(visitId);
   const outcome = w.outcome;
   const feedbacks = w.propertyFeedbacks;
@@ -656,14 +665,38 @@ export async function syncOutcomeToBackend(visitId: string): Promise<void> {
     parts.push(`${fb.propertyName}: ${fb.reaction || "?"} Likes="${fb.positiveFeedback || "-"}" Concerns="${fb.objections || "-"}" Proceed=${fb.readyToProceed || "?"}`);
   }
   const remarks = parts.join("\n");
+  
+  console.log(`[MyMane Mobile Log] Calling completeVisit with remarks length: ${remarks.length}`);
   await completeVisit(token, numericId, { remarks });
-  for (const ev of Object.values(state.evidence).flat()) {
-    if (ev.visitId === visitId && ev.syncStatus === "pending" && ev.localUri) {
+  console.log(`[MyMane Mobile Log] completeVisit call succeeded.`);
+
+  const allEvidence = Object.values(state.evidence).flat();
+  const visitEvidence = allEvidence.filter(ev => ev.visitId === visitId);
+  console.log(`[MyMane Mobile Log] Evidence items for visit ${visitId}: total = ${visitEvidence.length}`);
+  for (const ev of visitEvidence) {
+    console.log(`[MyMane Mobile Log] -> Evidence item: ID=${ev.id}, PropertyId=${ev.propertyId}, Type=${ev.type}, SyncStatus=${ev.syncStatus}, LocalUri=${ev.localUri}`);
+  }
+
+  console.log(`[MyMane Mobile Log] _propertyIdByName mapping:`, JSON.stringify(_propertyIdByName));
+
+  for (const ev of visitEvidence) {
+    if (ev.syncStatus === "pending" && ev.localUri) {
       const propId = ev.propertyId ? _propertyIdByName[ev.propertyId] : undefined;
+      console.log(`[MyMane Mobile Log] Syncing evidence item ${ev.id}: resolved propId = ${propId} for propertyId name "${ev.propertyId}"`);
       if (propId) {
-        await uploadMedia(token, ev.localUri, propId);
-        ev.syncStatus = "synced";
+        try {
+          await uploadMedia(token, ev.localUri, propId);
+          ev.syncStatus = "synced";
+          console.log(`[MyMane Mobile Log] Evidence item ${ev.id} marked as synced.`);
+        } catch (uploadErr: any) {
+          console.error(`[MyMane Mobile Log] Failed to upload evidence item ${ev.id}:`, uploadErr.message || uploadErr);
+          throw uploadErr; // bubble up to show warning in UI
+        }
+      } else {
+        console.warn(`[MyMane Mobile Log] Skipping upload: no numeric propertyId found for name "${ev.propertyId}"`);
       }
+    } else {
+      console.log(`[MyMane Mobile Log] Skipping evidence item ${ev.id}: syncStatus=${ev.syncStatus}, localUri=${ev.localUri}`);
     }
   }
   persist();
@@ -886,10 +919,6 @@ export function setOutcome(id: string, outcome: OutcomeReport) {
   addActivity("outcome_submitted", id, `Outcome report submitted for ${id}`);
   addActivity("visit_completed", id, `Visit completed — ${outcome.overallInterest || "No"} interest`);
   addActivity("crm_synced", id, "Outcome report synced to CRM");
-
-  for (const ev of state.evidence[id] || []) {
-    ev.syncStatus = "synced";
-  }
 
   persist();
   notify();

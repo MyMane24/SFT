@@ -11,7 +11,7 @@ import {
   subscribe, getNextVisit, setReconfirmed, getPendingReconfirmations, getComputedTab,
   isLoading, getApiError, isInitialized, loadApiVisits,
 } from "./_store";
-import { getToken } from "./_api";
+import { getToken, getUser } from "./_api";
 import type { Visit as SharedVisit } from "./_store";
 
 function getGreeting(): string {
@@ -82,7 +82,15 @@ function VisitCard({ visit, onPress }: { visit: SharedVisit; onPress: () => void
 export default function DashboardScreen() {
   const [, forceUpdate] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [userName, setUserName] = useState("Field Associate");
   useEffect(() => subscribe(() => forceUpdate((n) => n + 1)), []);
+
+  useEffect(() => {
+    (async () => {
+      const user = await getUser();
+      if (user?.fullName) setUserName(user.fullName.split(" ")[0]);
+    })();
+  }, []);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -203,8 +211,8 @@ export default function DashboardScreen() {
             </View>
           </View>
         </View>
-        <Text style={s.greeting}>{getGreeting()}, Arjun</Text>
-        <Text style={s.role}>Field Executive · Belagavi North</Text>
+        <Text style={s.greeting}>{getGreeting()}, {userName}</Text>
+        <Text style={s.role}>Field Associate</Text>
 
         {/* ═══ NEXT VISIT ═══ */}
         {nextVisit ? (

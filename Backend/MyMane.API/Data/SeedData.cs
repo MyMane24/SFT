@@ -42,7 +42,8 @@ public static class SeedData
         };
         foreach (var u in userUpdates)
         {
-            var user = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == u.Id, cancellationToken);
+            var user = await dbContext.Users.FirstOrDefaultAsync(x => x.Email == u.NewEmail, cancellationToken)
+                    ?? await dbContext.Users.FirstOrDefaultAsync(x => x.Id == u.Id, cancellationToken);
             if (user is not null)
             {
                 user.Email = u.NewEmail;

@@ -250,9 +250,25 @@ export const apiService = {
 
   // Users
   getUsers: (token: string) => request("/api/Users", { token }),
+  getUsersPaginated: (token: string, page: number, pageSize: number, search?: string, role?: string, status?: string) => {
+    const params = new URLSearchParams({
+      page: page.toString(),
+      pageSize: pageSize.toString(),
+    });
+    if (search) params.append("search", search);
+    if (role) params.append("role", role);
+    if (status) params.append("status", status);
+    return request(`/api/Users?${params.toString()}`, { token });
+  },
   getRoles: (token: string) => request("/api/Users/roles", { token }),
   createUser: (token: string, data: any) =>
     request("/api/Users", {
+      method: "POST",
+      token,
+      body: JSON.stringify(data),
+    }),
+  provisionFieldAssociate: (token: string, data: { fullName: string; email: string; mobileNumber: string }) =>
+    request("/api/Users/provision-field-associate", {
       method: "POST",
       token,
       body: JSON.stringify(data),

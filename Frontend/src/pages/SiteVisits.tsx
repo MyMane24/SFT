@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useSiteVisits } from '../hooks/useSiteVisits';
 import { SiteVisit, SiteVisitStatusLabels } from '../types';
 import { Card } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
-import ScheduleVisitModal from '../components/ScheduleVisitModal';
 import { apiService } from '../services/api';
 import {
   MapPin, CheckCircle, Play, Clock, FileText, ArrowRight, User,
@@ -27,12 +26,6 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', {
     month: 'short', day: 'numeric', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
-  });
-}
-
-function formatShortDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric',
   });
 }
 
@@ -126,9 +119,9 @@ function VisitCard({
 
 export default function SiteVisitsPage() {
   const { user, token } = useAuth();
+  const navigate = useNavigate();
   const { data: visits, isLoading, error, refetch } = useSiteVisits();
   const [tab, setTab] = useState<Tab>('active');
-  const [showModal, setShowModal] = useState(false);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
 
   const role = user?.roleName ?? '';
@@ -194,7 +187,7 @@ export default function SiteVisitsPage() {
           </p>
         </div>
         {isAssigner && (
-          <Button variant="primary" onClick={() => setShowModal(true)} className="shadow-sm">
+          <Button variant="primary" onClick={() => navigate('/sitevisits/assign')} className="shadow-sm">
             <Plus size={16} /> Assign New Visit
           </Button>
         )}
@@ -316,10 +309,6 @@ export default function SiteVisitsPage() {
             </Card>
           )}
         </>
-      )}
-
-      {showModal && (
-        <ScheduleVisitModal onClose={() => setShowModal(false)} onSuccess={() => { setShowModal(false); refetch(); }} />
       )}
     </div>
   );

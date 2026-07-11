@@ -120,6 +120,10 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
                     b.HasIndex("MobileNumber")
                         .IsUnique()
                         .HasFilter("\"MobileNumber\" IS NOT NULL");
@@ -648,9 +652,8 @@ namespace MyMane.API.Migrations
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("MediaType")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("MediaType")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("ProjectId")
                         .HasColumnType("integer");

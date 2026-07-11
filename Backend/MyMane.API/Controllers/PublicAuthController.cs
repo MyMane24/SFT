@@ -50,7 +50,7 @@ public class PublicAuthController : ControllerBase
         bool isPasswordValid = false;
         bool needsRehashing = false;
 
-        if (user.PasswordHash.StartsWith("$2"))
+        if (user.PasswordHash?.StartsWith("$2") == true)
         {
             try
             {
@@ -92,7 +92,7 @@ public class PublicAuthController : ControllerBase
         bool isPasswordValid = false;
         bool needsRehashing = false;
 
-        if (user.PasswordHash.StartsWith("$2"))
+        if (user.PasswordHash?.StartsWith("$2") == true)
         {
             try
             {

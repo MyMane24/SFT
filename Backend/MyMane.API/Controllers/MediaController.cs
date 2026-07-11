@@ -1,12 +1,16 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
 using MyMane.API.Models;
 using MyMane.API.Services.Public;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace MyMane.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/media")]
 public class MediaController : ControllerBase
 {
@@ -21,12 +25,60 @@ public class MediaController : ControllerBase
         _repository = repository;
     }
 
+    private int GetCurrentUserId() =>
+        int.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var uid) ? uid : 0;
+
+    private bool IsInRole(string role) =>
+        User.Claims.Any(c => c.Type == ClaimTypes.Role && c.Value == role);
+
     [HttpPost("upload")]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadMedia([FromForm] UploadMediaRequest request)
     {
+        Console.WriteLine("[MyMane Backend Log] UploadMedia endpoint reached.");
+        
+        var user = User.Identity?.IsAuthenticated == true ? User.Identity.Name : "Anonymous";
+        var roles = User.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value).ToList();
+        Console.WriteLine($"[MyMane Backend Log] Authenticated User: {user}, Role(s): {string.Join(", ", roles)}");
+        Console.WriteLine($"[MyMane Backend Log] Received PropertyId: {request.PropertyId}");
+        Console.WriteLine($"[MyMane Backend Log] Received MediaType: {request.MediaType}");
+        
+        Console.WriteLine($"[MyMane Backend Log] Is File null: {request.File == null}");
+        if (request.File != null)
+        {
+            Console.WriteLine($"[MyMane Backend Log] Filename: {request.File.FileName}");
+            Console.WriteLine($"[MyMane Backend Log] ContentType: {request.File.ContentType}");
+            Console.WriteLine($"[MyMane Backend Log] File Length: {request.File.Length} bytes");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
+            Console.WriteLine($"[MyMane Backend Log] ModelState is invalid. Errors: {string.Join("; ", errors)}");
+        }
+        else
+        {
+            Console.WriteLine("[MyMane Backend Log] ModelState is valid.");
+        }
+
         if (request.File == null || request.File.Length == 0)
+        {
+            Console.WriteLine("[MyMane Backend Log] Aborting: File is empty.");
             return BadRequest("File is empty");
+        }
+
+        if (IsInRole("FieldAssociate") && request.PropertyId > 0)
+        {
+            var uid = GetCurrentUserId();
+            var propertyBelongsToVisit = await _db.SiteVisitProperties
+                .AnyAsync(svp => svp.PropertyId == request.PropertyId &&
+                                 svp.SiteVisit.FieldAssociateId == uid, CancellationToken.None);
+            if (!propertyBelongsToVisit)
+            {
+                Console.WriteLine($"[MyMane Backend Log] Forbidden: FieldAssociate {uid} cannot upload to property {request.PropertyId}");
+                return Forbid();
+            }
+        }
 
         int linkCount = 0;
         if (request.PropertyId > 0) linkCount++;
@@ -34,18 +86,33 @@ public class MediaController : ControllerBase
         if (request.ProjectId > 0) linkCount++;
 
         if (linkCount != 1)
+        {
+            Console.WriteLine($"[MyMane Backend Log] Aborting: Exactly one link target must be provided. linkCount: {linkCount} (PropertyId: {request.PropertyId}, BlogId: {request.BlogId}, ProjectId: {request.ProjectId})");
             return BadRequest("Exactly one of PropertyId, BlogId, or ProjectId must be provided.");
+        }
 
         var fileName = Guid.NewGuid() + Path.GetExtension(request.File.FileName);
-        var url = await _gcsService.UploadFileAsync(
-            request.File.OpenReadStream(),
-            fileName,
-            request.File.ContentType,
-            request.MediaType,
-            request.BlogId,
-            request.ProjectId,
-            request.PropertyId
-        );
+        
+        Console.WriteLine($"[MyMane Backend Log] Uploading file to cloud storage with name: {fileName}");
+        string url;
+        try
+        {
+            url = await _gcsService.UploadFileAsync(
+                request.File.OpenReadStream(),
+                fileName,
+                request.File.ContentType,
+                request.MediaType,
+                request.BlogId,
+                request.ProjectId,
+                request.PropertyId
+            );
+            Console.WriteLine($"[MyMane Backend Log] Cloud upload successful. Result URL: {url}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[MyMane Backend Log] Cloud upload failed with exception: {ex.Message}");
+            throw;
+        }
 
         var media = new Media
         {
@@ -57,7 +124,17 @@ public class MediaController : ControllerBase
             IsPrimary = false
         };
 
-        await _repository.AddAsync(media);
+        Console.WriteLine("[MyMane Backend Log] Adding Media entity to database...");
+        try
+        {
+            await _repository.AddAsync(media);
+            Console.WriteLine($"[MyMane Backend Log] SaveChangesAsync success. Generated Media ID: {media.Id}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[MyMane Backend Log] Database add failed with exception: {ex.Message}");
+            throw;
+        }
 
         return Ok(media);
     }

@@ -7,7 +7,7 @@ import {
   TextInput, TouchableOpacity, View,
 } from "react-native";
 import { color, font, radius, shadow, space, weight } from "./_design";
-import { login, saveToken, saveUser, getToken, getUser } from "./_api";
+import { login, saveToken, saveUser, getToken, getUser, activateEmployee } from "./_api";
 import { loadApiVisits } from "./_store";
 
 const { width } = Dimensions.get("window");
@@ -22,6 +22,19 @@ export default function LoginScreen() {
   const [error, setError] = useState("");
   const [checkingSession, setCheckingSession] = useState(true);
   const passwordRef = useRef<TextInput>(null);
+
+  const [showActivate, setShowActivate] = useState(false);
+  const [actEmail, setActEmail] = useState("");
+  const [actMobile, setActMobile] = useState("");
+  const [actPassword, setActPassword] = useState("");
+  const [actConfirm, setActConfirm] = useState("");
+  const [actShowPassword, setActShowPassword] = useState(false);
+  const [actLoading, setActLoading] = useState(false);
+  const [actError, setActError] = useState("");
+  const [actSuccess, setActSuccess] = useState("");
+  const actMobileRef = useRef<TextInput>(null);
+  const actPasswordRef = useRef<TextInput>(null);
+  const actConfirmRef = useRef<TextInput>(null);
 
   useEffect(() => {
     (async () => {
@@ -55,8 +68,59 @@ export default function LoginScreen() {
       setLoading(false);
       router.replace("/dashboard");
     } catch (e: any) {
-      setError(e.message || "Login failed. Please try again.");
+      const status = e.status;
+      if (status === 401) {
+        setError(e.message || "Invalid email or password. Please try again.");
+      } else if (status === 403) {
+        setError("Access denied. Your account does not have permission to use this app.");
+      } else if (status) {
+        setError("Login failed. Please try again.");
+      } else {
+        setError("Cannot reach server. Please check your connection.");
+      }
       setLoading(false);
+    }
+  };
+
+  const handleActivate = async () => {
+    Keyboard.dismiss();
+    setActError("");
+    setActSuccess("");
+    if (!actEmail.trim()) { setActError("Please enter your company email"); return; }
+    if (!actEmail.trim().includes("@")) { setActError("Please enter a valid email address"); return; }
+    if (!actMobile.trim()) { setActError("Please enter your registered mobile number"); return; }
+    if (!actPassword.trim()) { setActError("Please enter a new password"); return; }
+    if (actPassword.trim().length < 6) { setActError("Password must be at least 6 characters"); return; }
+    if (actPassword.trim() !== actConfirm.trim()) { setActError("Passwords do not match"); return; }
+    setActLoading(true);
+    try {
+      await activateEmployee(actEmail.trim(), actMobile.trim(), actPassword.trim());
+      setActSuccess("Account activated successfully! You can now sign in.");
+      setActEmail("");
+      setActMobile("");
+      setActPassword("");
+      setActConfirm("");
+      setTimeout(() => {
+        setShowActivate(false);
+        setActSuccess("");
+      }, 2000);
+    } catch (e: any) {
+      const status = e.status;
+      if (status === 404) {
+        setActError("No account found with this email. Please contact your Ops Head.");
+      } else if (status === 409) {
+        setActError("This account is already activated. Please sign in.");
+      } else if (status === 400) {
+        setActError(e.message || "Invalid input. Please check your details.");
+      } else if (status === 401) {
+        setActError("This account is inactive. Please contact your administrator.");
+      } else if (status) {
+        setActError("Activation failed. Please try again.");
+      } else {
+        setActError("Cannot reach server. Please check your connection.");
+      }
+    } finally {
+      setActLoading(false);
     }
   };
 
@@ -104,43 +168,110 @@ export default function LoginScreen() {
 
           {/* ═══ CONTENT ═══ */}
           <Pressable style={styles.content} onPress={Keyboard.dismiss}>
-            <Text style={styles.heading}>Ready for the field?</Text>
-            <Text style={styles.subtitle}>Sign in to manage your visits, clients{"\n"}and on-site tasks.</Text>
+            {!showActivate ? (
+              <>
+                <Text style={styles.heading}>Ready for the field?</Text>
+                <Text style={styles.subtitle}>Sign in to manage your visits, clients{"\n"}and on-site tasks.</Text>
 
-            {error ? (
-              <View style={styles.errorBox}>
-                <Ionicons name="alert-circle-outline" size={15} color={COLORS.error} />
-                <Text style={styles.errorText}>{error}</Text>
-              </View>
-            ) : null}
+                {error ? (
+                  <View style={styles.errorBox}>
+                    <Ionicons name="alert-circle-outline" size={15} color={COLORS.error} />
+                    <Text style={styles.errorText}>{error}</Text>
+                  </View>
+                ) : null}
 
-            <Text style={styles.label}>Company Email</Text>
-            <View style={styles.inputBox}>
-              <Ionicons name="mail-outline" size={20} color={COLORS.muted} />
-              <TextInput style={[styles.input, { marginLeft: 10 }]} placeholder="Enter company email" placeholderTextColor="#98A4B7" keyboardType="email-address" autoCapitalize="none" returnKeyType="next" value={email} editable={!loading} onChangeText={(text) => { setEmail(text); if (error) setError(""); }} onSubmitEditing={() => passwordRef.current?.focus()} blurOnSubmit={false} />
-            </View>
-
-            <Text style={[styles.label, styles.passwordLabel]}>Password</Text>
-            <View style={styles.inputBox}>
-              <Ionicons name="lock-closed-outline" size={20} color={COLORS.muted} />
-              <TextInput ref={passwordRef} style={[styles.input, styles.passwordInput]} placeholder="Enter your password" placeholderTextColor="#98A4B7" secureTextEntry={!showPassword} returnKeyType="done" value={password} editable={!loading} onChangeText={(text) => { setPassword(text); if (error) setError(""); }} onSubmitEditing={handleLogin} />
-              <TouchableOpacity onPress={() => setShowPassword((prev) => !prev)} style={styles.eyeButton} disabled={loading}>
-                <Ionicons name={showPassword ? "eye-outline" : "eye-off-outline"} size={22} color={COLORS.muted} />
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity style={styles.forgotButton} disabled={loading}>
-              <Text style={styles.forgotText}>Forgot password?</Text>
-            </TouchableOpacity>
-
-            <Pressable style={({ pressed }) => [styles.signInButton, loading && styles.signInButtonDisabled, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]} onPress={handleLogin} disabled={loading}>
-              {loading ? <ActivityIndicator color={COLORS.white} size="small" /> : (
-                <View style={styles.signInInner}>
-                  <Text style={styles.signInText}>Sign in securely</Text>
-                  <Ionicons name="arrow-forward" size={22} color={COLORS.white} />
+                <Text style={styles.label}>Company Email</Text>
+                <View style={styles.inputBox}>
+                  <Ionicons name="mail-outline" size={20} color={COLORS.muted} />
+                  <TextInput style={[styles.input, { marginLeft: 10 }]} placeholder="Enter company email" placeholderTextColor="#98A4B7" keyboardType="email-address" autoCapitalize="none" returnKeyType="next" value={email} editable={!loading} onChangeText={(text) => { setEmail(text); if (error) setError(""); }} onSubmitEditing={() => passwordRef.current?.focus()} blurOnSubmit={false} />
                 </View>
-              )}
-            </Pressable>
+
+                <Text style={[styles.label, styles.passwordLabel]}>Password</Text>
+                <View style={styles.inputBox}>
+                  <Ionicons name="lock-closed-outline" size={20} color={COLORS.muted} />
+                  <TextInput ref={passwordRef} style={[styles.input, styles.passwordInput]} placeholder="Enter your password" placeholderTextColor="#98A4B7" secureTextEntry={!showPassword} returnKeyType="done" value={password} editable={!loading} onChangeText={(text) => { setPassword(text); if (error) setError(""); }} onSubmitEditing={handleLogin} />
+                  <TouchableOpacity onPress={() => setShowPassword((prev) => !prev)} style={styles.eyeButton} disabled={loading}>
+                    <Ionicons name={showPassword ? "eye-outline" : "eye-off-outline"} size={22} color={COLORS.muted} />
+                  </TouchableOpacity>
+                </View>
+
+                <TouchableOpacity style={styles.forgotButton} disabled={loading}>
+                  <Text style={styles.forgotText}>Forgot password?</Text>
+                </TouchableOpacity>
+
+                <Pressable style={({ pressed }) => [styles.signInButton, loading && styles.signInButtonDisabled, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]} onPress={handleLogin} disabled={loading}>
+                  {loading ? <ActivityIndicator color={COLORS.white} size="small" /> : (
+                    <View style={styles.signInInner}>
+                      <Text style={styles.signInText}>Sign in securely</Text>
+                      <Ionicons name="arrow-forward" size={22} color={COLORS.white} />
+                    </View>
+                  )}
+                </Pressable>
+
+                <TouchableOpacity style={styles.activateLink} onPress={() => { setShowActivate(true); setError(""); }} disabled={loading}>
+                  <Text style={styles.activateLinkText}>First time here? <Text style={styles.activateLinkBold}>Activate account</Text></Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <Text style={styles.heading}>Activate Account</Text>
+                <Text style={styles.subtitle}>Set up your password to start using the app.</Text>
+
+                {actError ? (
+                  <View style={styles.errorBox}>
+                    <Ionicons name="alert-circle-outline" size={15} color={COLORS.error} />
+                    <Text style={styles.errorText}>{actError}</Text>
+                  </View>
+                ) : null}
+
+                {actSuccess ? (
+                  <View style={styles.successBox}>
+                    <Ionicons name="checkmark-circle-outline" size={15} color="#059669" />
+                    <Text style={styles.successText}>{actSuccess}</Text>
+                  </View>
+                ) : null}
+
+                <Text style={styles.label}>Official MyMane Email</Text>
+                <View style={styles.inputBox}>
+                  <Ionicons name="mail-outline" size={20} color={COLORS.muted} />
+                  <TextInput style={[styles.input, { marginLeft: 10 }]} placeholder="you@mymane.com" placeholderTextColor="#98A4B7" keyboardType="email-address" autoCapitalize="none" returnKeyType="next" value={actEmail} editable={!actLoading} onChangeText={(text) => { setActEmail(text); if (actError) setActError(""); }} onSubmitEditing={() => actMobileRef.current?.focus()} blurOnSubmit={false} />
+                </View>
+
+                <Text style={[styles.label, styles.passwordLabel]}>Mobile Number</Text>
+                <View style={styles.inputBox}>
+                  <Ionicons name="call-outline" size={20} color={COLORS.muted} />
+                  <TextInput ref={actMobileRef} style={[styles.input, { marginLeft: 10 }]} placeholder="Enter your mobile number" placeholderTextColor="#98A4B7" keyboardType="phone-pad" returnKeyType="next" value={actMobile} editable={!actLoading} onChangeText={(text) => { setActMobile(text); if (actError) setActError(""); }} onSubmitEditing={() => actPasswordRef.current?.focus()} blurOnSubmit={false} />
+                </View>
+
+                <Text style={[styles.label, styles.passwordLabel]}>New Password</Text>
+                <View style={styles.inputBox}>
+                  <Ionicons name="lock-closed-outline" size={20} color={COLORS.muted} />
+                  <TextInput ref={actPasswordRef} style={[styles.input, styles.passwordInput]} placeholder="Create a password" placeholderTextColor="#98A4B7" secureTextEntry={!actShowPassword} returnKeyType="next" value={actPassword} editable={!actLoading} onChangeText={(text) => { setActPassword(text); if (actError) setActError(""); }} onSubmitEditing={() => actConfirmRef.current?.focus()} blurOnSubmit={false} />
+                  <TouchableOpacity onPress={() => setActShowPassword((prev) => !prev)} style={styles.eyeButton} disabled={actLoading}>
+                    <Ionicons name={actShowPassword ? "eye-outline" : "eye-off-outline"} size={22} color={COLORS.muted} />
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={[styles.label, styles.passwordLabel]}>Confirm Password</Text>
+                <View style={styles.inputBox}>
+                  <Ionicons name="lock-closed-outline" size={20} color={COLORS.muted} />
+                  <TextInput ref={actConfirmRef} style={[styles.input, styles.passwordInput]} placeholder="Re-enter password" placeholderTextColor="#98A4B7" secureTextEntry={!actShowPassword} returnKeyType="done" value={actConfirm} editable={!actLoading} onChangeText={(text) => { setActConfirm(text); if (actError) setActError(""); }} onSubmitEditing={handleActivate} />
+                </View>
+
+                <Pressable style={({ pressed }) => [styles.signInButton, actLoading && styles.signInButtonDisabled, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]} onPress={handleActivate} disabled={actLoading}>
+                  {actLoading ? <ActivityIndicator color={COLORS.white} size="small" /> : (
+                    <View style={styles.signInInner}>
+                      <Text style={styles.signInText}>Activate account</Text>
+                      <Ionicons name="checkmark-circle-outline" size={22} color={COLORS.white} />
+                    </View>
+                  )}
+                </Pressable>
+
+                <TouchableOpacity style={styles.activateLink} onPress={() => { setShowActivate(false); setActError(""); setActSuccess(""); }} disabled={actLoading}>
+                  <Text style={styles.activateLinkText}>Already activated? <Text style={styles.activateLinkBold}>Sign in</Text></Text>
+                </TouchableOpacity>
+              </>
+            )}
 
             <View style={styles.featuresRow}>
               <FeatureItem icon="briefcase-outline" title="Assigned Visits" subtitle={"View and plan\nyour visits"} />
@@ -236,6 +367,12 @@ const styles = StyleSheet.create({
   featureDivider: { width: 1, height: 36, backgroundColor: "#E8ECF3" },
   featureTitle: { marginTop: 6, fontSize: 11, fontWeight: weight.bold, color: COLORS.text, textAlign: "center", letterSpacing: 0.2 },
   featureSubtitle: { marginTop: 2, fontSize: 9.5, lineHeight: 12, color: COLORS.muted, textAlign: "center" },
+
+  activateLink: { alignSelf: "center", marginTop: 14, paddingVertical: 6 },
+  activateLinkText: { fontSize: 13, color: COLORS.muted },
+  activateLinkBold: { color: COLORS.orange, fontWeight: weight.semibold },
+  successBox: { marginTop: 10, minHeight: 32, borderRadius: 10, backgroundColor: "#ECFDF5", flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 7, borderWidth: 1, borderColor: "#A7F3D0" },
+  successText: { flex: 1, fontSize: font.md, color: "#059669", fontWeight: weight.normal },
 
   footer: { marginTop: 16, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, paddingBottom: 8 },
   footerText: { fontSize: 10.5, color: "#91A0B5", letterSpacing: 0.2 },

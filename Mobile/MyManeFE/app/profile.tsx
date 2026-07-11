@@ -11,16 +11,6 @@ import {
 } from "./_store";
 import { logout as apiLogout, getUser } from "./_api";
 
-const EXECUTIVE = {
-  name: "Arjun Kumar",
-  employeeId: "EMP-MF-0421",
-  phone: "+91 98765 43210",
-  email: "arjun.kumar@mymane.com",
-  territory: "Belagavi North",
-  manager: "Suresh Rao",
-  managerPhone: "+91 98765 43000",
-};
-
 const MENU_ITEMS: { icon: keyof typeof Ionicons.glyphMap; label: string; action: () => void }[] = [
   { icon: "settings-outline", label: "Settings", action: () => router.push("/settings") },
   { icon: "help-circle-outline", label: "Help & Support", action: () => router.push("/help") },
@@ -41,7 +31,21 @@ function CompactRow({ icon, label, value, iconColor }: { icon: keyof typeof Ioni
 
 export default function ProfileScreen() {
   const [, forceUpdate] = useState(0);
+  const [profile, setProfile] = useState({ name: "Field Associate", employeeId: "—", email: "—" });
   useEffect(() => subscribe(() => forceUpdate((n) => n + 1)), []);
+
+  useEffect(() => {
+    (async () => {
+      const user = await getUser();
+      if (user) {
+        setProfile({
+          name: user.fullName,
+          employeeId: `USR-${user.userId}`,
+          email: "—",
+        });
+      }
+    })();
+  }, []);
 
   const stats = getProfileStats();
   const pendingReconfs = getPendingReconfirmations();
@@ -78,9 +82,9 @@ export default function ProfileScreen() {
               <Text style={ss.avatarText}>AK</Text>
             </View>
             <View style={ss.identityInfo}>
-              <Text style={ss.identityName}>{EXECUTIVE.name}</Text>
-              <Text style={ss.identityId}>{EXECUTIVE.employeeId}</Text>
-              <Text style={ss.identityTerritory}>{EXECUTIVE.territory}</Text>
+              <Text style={ss.identityName}>{profile.name}</Text>
+              <Text style={ss.identityId}>{profile.employeeId}</Text>
+              <Text style={ss.identityTerritory}>Field Associate</Text>
             </View>
           </View>
         </View>
@@ -163,9 +167,9 @@ export default function ProfileScreen() {
           <Text style={ss.sectionTitle}>Manager</Text>
         </View>
         <Card style={ss.sectionCard}>
-          <CompactRow icon="person-outline" label="Name" value={EXECUTIVE.manager} />
+          <CompactRow icon="person-outline" label="Name" value="Ops Head" />
           <View style={ss.divider} />
-          <CompactRow icon="call-outline" label="Contact" value={EXECUTIVE.managerPhone} />
+          <CompactRow icon="call-outline" label="Contact" value="Contact admin" />
         </Card>
 
         {/* ═══ MENU ═══ */}

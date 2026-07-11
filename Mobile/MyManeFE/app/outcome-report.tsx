@@ -32,12 +32,15 @@ export default function OutcomeReportScreen() {
   const topChoices = (VISIT_BRIEF_PROPERTIES[visitId] || []).map((p) => p.name);
 
   React.useEffect(() => {
-    if (visitId && (isReportSubmitted(visitId) || getEffectiveStatus(visitId) === "Completed")) {
+    console.log(`[MyMane Mobile Log] OutcomeReportScreen mount: visitId=${visitId}, reportSubmitted=${isReportSubmitted(visitId)}, effectiveStatus=${getEffectiveStatus(visitId)}, submitting=${submitting}`);
+    if (visitId && !submitting && isReportSubmitted(visitId)) {
+      console.log(`[MyMane Mobile Log] OutcomeReportScreen redirecting to submitted-report for visitId=${visitId}`);
       router.replace(`/submitted-report/${visitId}`);
     }
-  }, [visitId]);
+  }, [visitId, submitting]);
 
   const handleSubmit = async () => {
+    console.log(`[MyMane Mobile Log] handleSubmit start: visitId=${visitId}, reportSubmitted=${isReportSubmitted(visitId)}, effectiveStatus=${getEffectiveStatus(visitId)}`);
     if (submitting) return;
     if (isReportSubmitted(visitId)) {
       router.replace(`/submitted-report/${visitId}`);
@@ -50,9 +53,7 @@ export default function OutcomeReportScreen() {
     setOutcome(visitId, { overallInterest, topChoice, specificRequirements, summary: summary.trim() });
     try {
       await syncOutcomeToBackend(visitId);
-      Alert.alert("Report Submitted", `Visit ${visitId} has been completed and sent to CRM.`, [
-        { text: "View Report", onPress: () => router.replace(`/submitted-report/${visitId}`) },
-      ]);
+      router.replace(`/submitted-report/${visitId}`);
     } catch (e: any) {
       Alert.alert("Sync Warning", `Report saved locally but could not reach CRM: ${e.message || "network error"}. Data will sync when connection restores.`);
       router.replace(`/submitted-report/${visitId}`);
