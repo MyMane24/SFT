@@ -1,0 +1,185 @@
+C:\Users\Namrata\OneDrive\Desktop\MyMane_CRM\MyMane_CRM\Backend\MyMane.API\MyMane.API.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+C:\Users\Namrata\OneDrive\Desktop\MyMane_CRM\MyMane_CRM\Backend\MyMane.API\MyMane.API.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (24ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (7ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "IsRegistered" boolean NOT NULL DEFAULT false;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "IsVerified" boolean NOT NULL DEFAULT false;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (35ms) [Parameters=[@roleName='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Roles" AS r
+          WHERE r."Name" = @roleName)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@roleName='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Roles" AS r
+          WHERE r."Name" = @roleName)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleName='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Roles" AS r
+          WHERE r."Name" = @roleName)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleName='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Roles" AS r
+          WHERE r."Name" = @roleName)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleName='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Roles" AS r
+          WHERE r."Name" = @roleName)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleName='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Roles" AS r
+          WHERE r."Name" = @roleName)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleName='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Roles" AS r
+          WHERE r."Name" = @roleName)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleName='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Roles" AS r
+          WHERE r."Name" = @roleName)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (5ms) [Parameters=[@u_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT u."Id", u."CreatedAt", u."Email", u."FullName", u."IsActive", u."IsRegistered", u."IsVerified", u."MobileNumber", u."PasswordHash", u."RoleId", u."SocialProvider", u."SocialProviderId"
+      FROM "Users" AS u
+      WHERE u."Id" = @u_Id
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@u_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT u."Id", u."CreatedAt", u."Email", u."FullName", u."IsActive", u."IsRegistered", u."IsVerified", u."MobileNumber", u."PasswordHash", u."RoleId", u."SocialProvider", u."SocialProviderId"
+      FROM "Users" AS u
+      WHERE u."Id" = @u_Id
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@u_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT u."Id", u."CreatedAt", u."Email", u."FullName", u."IsActive", u."IsRegistered", u."IsVerified", u."MobileNumber", u."PasswordHash", u."RoleId", u."SocialProvider", u."SocialProviderId"
+      FROM "Users" AS u
+      WHERE u."Id" = @u_Id
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@u_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT u."Id", u."CreatedAt", u."Email", u."FullName", u."IsActive", u."IsRegistered", u."IsVerified", u."MobileNumber", u."PasswordHash", u."RoleId", u."SocialProvider", u."SocialProviderId"
+      FROM "Users" AS u
+      WHERE u."Id" = @u_Id
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@u_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT u."Id", u."CreatedAt", u."Email", u."FullName", u."IsActive", u."IsRegistered", u."IsVerified", u."MobileNumber", u."PasswordHash", u."RoleId", u."SocialProvider", u."SocialProviderId"
+      FROM "Users" AS u
+      WHERE u."Id" = @u_Id
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@u_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT u."Id", u."CreatedAt", u."Email", u."FullName", u."IsActive", u."IsRegistered", u."IsVerified", u."MobileNumber", u."PasswordHash", u."RoleId", u."SocialProvider", u."SocialProviderId"
+      FROM "Users" AS u
+      WHERE u."Id" = @u_Id
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@u_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT u."Id", u."CreatedAt", u."Email", u."FullName", u."IsActive", u."IsRegistered", u."IsVerified", u."MobileNumber", u."PasswordHash", u."RoleId", u."SocialProvider", u."SocialProviderId"
+      FROM "Users" AS u
+      WHERE u."Id" = @u_Id
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@p1='?' (DbType = Int32), @p0='?', @p3='?' (DbType = Int32), @p2='?', @p5='?' (DbType = Int32), @p4='?', @p7='?' (DbType = Int32), @p6='?', @p9='?' (DbType = Int32), @p8='?', @p11='?' (DbType = Int32), @p10='?', @p13='?' (DbType = Int32), @p12='?'], CommandType='Text', CommandTimeout='30']
+      UPDATE "Users" SET "PasswordHash" = @p0
+      WHERE "Id" = @p1;
+      UPDATE "Users" SET "PasswordHash" = @p2
+      WHERE "Id" = @p3;
+      UPDATE "Users" SET "PasswordHash" = @p4
+      WHERE "Id" = @p5;
+      UPDATE "Users" SET "PasswordHash" = @p6
+      WHERE "Id" = @p7;
+      UPDATE "Users" SET "PasswordHash" = @p8
+      WHERE "Id" = @p9;
+      UPDATE "Users" SET "PasswordHash" = @p10
+      WHERE "Id" = @p11;
+      UPDATE "Users" SET "PasswordHash" = @p12
+      WHERE "Id" = @p13;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@enumVal='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM property_types AS p
+          WHERE p."Name" = @enumVal)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@enumVal='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM property_types AS p
+          WHERE p."Name" = @enumVal)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@enumVal='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM property_types AS p
+          WHERE p."Name" = @enumVal)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@enumVal='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM property_types AS p
+          WHERE p."Name" = @enumVal)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@enumVal='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM property_types AS p
+          WHERE p."Name" = @enumVal)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@enumVal='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM property_types AS p
+          WHERE p."Name" = @enumVal)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@enumVal='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM property_types AS p
+          WHERE p."Name" = @enumVal)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@enumVal='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM listing_types AS l
+          WHERE l."Name" = @enumVal)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@enumVal='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM listing_types AS l
+          WHERE l."Name" = @enumVal)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@enumVal='?'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM listing_types AS l
+          WHERE l."Name" = @enumVal)
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://localhost:5000
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\Namrata\OneDrive\Desktop\MyMane_CRM\MyMane_CRM\Backend\MyMane.API
