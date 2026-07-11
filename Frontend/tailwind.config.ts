@@ -8,14 +8,16 @@ export default {
     extend: {
       colors: {
         blue: {
-          600: '#437ac0',
           50: '#eff6ff',
+          100: '#dbeafe',
+          500: '#367EC1',
+          600: '#2a65a0',
         },
         orange: {
           50: '#fff7f3',
-          100: '#ffe0cc',
-          500: '#ff7f50',
-          600: '#ff6817',
+          100: '#ffedd5',
+          500: '#F76A25',
+          600: '#d95a1e',
         },
       },
       animation: {

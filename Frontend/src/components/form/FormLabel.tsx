@@ -8,8 +8,8 @@ interface FormLabelProps {
 
 export function FormLabel({ label, required = false, hint }: FormLabelProps) {
   return (
-    <div className="flex items-baseline gap-1.5">
-      <span className="text-sm font-medium text-gray-900">
+    <div className="flex items-baseline gap-2">
+      <span className="text-[15px] font-medium text-gray-900">
         {label}
         {required && <span className="text-red-500 ml-0.5">*</span>}
       </span>
