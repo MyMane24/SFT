@@ -23,6 +23,7 @@ export interface Visit {
   tab: VisitTab;
   date: string;
   time: string;
+  scheduledAt?: string;
   clientId: string;
   client: string;
   locality: string;
@@ -405,6 +406,7 @@ function mapApiVisitToVisit(apiVisit: any): Visit | null {
   return {
     id,
     tab,
+    scheduledAt: apiVisit.scheduledAt,
     date: formatVisitDate(apiVisit.scheduledAt),
     time: formatVisitTime(apiVisit.scheduledAt),
     clientId: makeApiClientId(lead.id),
@@ -802,7 +804,20 @@ export function isReportSubmitted(id: string): boolean {
 /* ───────── DAY CYCLE / COMPUTED TAB ───────── */
 
 export function getComputedTab(visit: Visit): VisitTab {
-  return visit.tab;
+  const status = getEffectiveStatus(visit.id);
+  if (status === "Completed" || status === "Cancelled") return "completed";
+
+  if (!visit.scheduledAt) return visit.tab;
+
+  const sched = parseScheduledAt(visit.scheduledAt);
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const tomorrowStart = new Date(todayStart.getTime() + 86_400_000);
+
+  if (sched >= todayStart && sched < tomorrowStart) return "today";
+  if (sched >= tomorrowStart) return "upcoming";
+
+  return "today";
 }
 
 /* ───────── GETTERS ───────── */

@@ -160,7 +160,11 @@ public sealed class SiteVisitsController : ControllerBase
         }
 
         // Validate scheduling is not in the past
-        if (request.ScheduledAt < DateTime.UtcNow)
+        // Normalise: if Kind is Unspecified, treat as local (India) time and convert to UTC
+        var scheduledUtc = request.ScheduledAt.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(request.ScheduledAt, DateTimeKind.Local).ToUniversalTime()
+            : request.ScheduledAt.ToUniversalTime();
+        if (scheduledUtc < DateTime.UtcNow)
         {
             return BadRequest("Cannot assign a visit to a past date.");
         }
@@ -171,7 +175,7 @@ public sealed class SiteVisitsController : ControllerBase
         {
             LeadId = request.LeadId,
             FieldAssociateId = request.FieldAssociateId,
-            ScheduledAt = DateTime.SpecifyKind(request.ScheduledAt, DateTimeKind.Utc),
+            ScheduledAt = scheduledUtc,
             MeetingPoint = request.MeetingPoint,
             AssignedById = assignerId,
             AssignedAt = DateTime.UtcNow,

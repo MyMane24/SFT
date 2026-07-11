@@ -7,7 +7,7 @@ import { BottomNav, Card, PressableScale, ScreenShell } from "./_components";
 import {
   getProfileStats, subscribe, getPendingReconfirmations,
   getPendingReports, getUnsynchronizedEvidenceCount,
-  isArrived, ALL_VISITS, getEffectiveStatus,
+  isArrived, ALL_VISITS, getEffectiveStatus, getComputedTab,
   clearUserActivities,
 } from "./_store";
 import { logout as apiLogout, getUser } from "./_api";
@@ -53,7 +53,7 @@ export default function ProfileScreen() {
   const pendingReports = getPendingReports();
   const unsyncedCount = getUnsynchronizedEvidenceCount();
 
-  const todayVisits = ALL_VISITS.filter((v) => v.tab === "today");
+  const todayVisits = ALL_VISITS.filter((v) => getComputedTab(v) === "today");
   const arrivedToday = todayVisits.filter((v) => isArrived(v.id)).length;
 
   const handleLogout = () => {
