@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { color, font, radius, shadow, space, weight } from "./_design";
 import { login, saveToken, saveUser, getToken, getUser, activateEmployee } from "./_api";
-import { loadApiVisits } from "./_store";
+import { loadApiVisits, clearUserActivities } from "./_store";
 
 const { width } = Dimensions.get("window");
 
@@ -64,6 +64,7 @@ export default function LoginScreen() {
         return;
       }
       await Promise.all([saveToken(res.token), saveUser(res)]);
+      await clearUserActivities();
       await loadApiVisits(res.token);
       setLoading(false);
       router.replace("/dashboard");

@@ -145,7 +145,8 @@ export default function VisitDetailScreen() {
             <Ionicons name="clipboard-outline" size={16} color={color.navy} />
             <Text style={ss.reqTitle}>Client Requirements</Text>
           </View>
-          <Text style={ss.reqText}>{clientInfo.requirements}</Text>
+          <Text style={ss.reqLabel}>Remark:</Text>
+          <Text style={ss.reqText}>{clientInfo.requirements || "No remarks provided."}</Text>
         </Card>
 
         {/* ═══ QUICK ACTIONS ═══ */}
@@ -238,6 +239,7 @@ const ss = StyleSheet.create({
   reqCard: { padding: space.lg, marginTop: 8 },
   reqHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
   reqTitle: { fontSize: font.lg, fontWeight: weight.bold, color: color.navy },
+  reqLabel: { fontSize: font.md, fontWeight: weight.semibold, color: color.muted, marginBottom: 4 },
   reqText: { fontSize: font.lg, color: color.text, lineHeight: 19 },
 
   actionRow: { flexDirection: "row", gap: 10, marginBottom: 4 },

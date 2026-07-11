@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getToken, getSiteVisits, startVisit as apiStartVisit, completeVisit, uploadMedia, logout as apiLogout } from "./_api";
+import { getToken, getSiteVisits, startVisit as apiStartVisit, completeVisit, logout as apiLogout } from "./_api";
 
 /* ───────── TYPES ───────── */
 
@@ -124,143 +124,13 @@ export interface Activity {
 
 /* ───────── MASTER DATA ───────── */
 
-export const ALL_VISITS: Visit[] = [
-  { id: "VIS-2026-1042", tab: "today", date: "Today", time: "2:30 PM", client: "Rahul Desai", clientId: "CLI-2048", locality: "Tilakwadi, Belagavi", leadPriority: "HOT", properties: 3, status: "Confirmed", reconfirmation: "Done", assignedBy: "Ops Head" },
-  { id: "VIS-2026-1043", tab: "today", date: "Today", time: "4:15 PM", client: "Neha Kulkarni", clientId: "CLI-2049", locality: "Sadashiv Nagar, Belagavi", leadPriority: "WARM", properties: 2, status: "Pending Confirmation", reconfirmation: "Due", assignedBy: "Ops Head" },
-  { id: "VIS-2026-1044", tab: "today", date: "Today", time: "6:00 PM", client: "Amit Patil", clientId: "CLI-2050", locality: "Shahapur, Belagavi", leadPriority: "HOT", properties: 1, status: "Confirmed", reconfirmation: "Done", assignedBy: "Ops Head" },
-  { id: "VIS-2026-1048", tab: "today", date: "Today", time: "7:30 PM", client: "Pooja Malhotra", clientId: "CLI-2054", locality: "Shivaji Nagar, Belagavi", leadPriority: "HOT", properties: 2, status: "Pending Confirmation", reconfirmation: "Due", assignedBy: "Ops Head" },
-  { id: "VIS-2026-1045", tab: "upcoming", date: "Tomorrow", time: "10:00 AM", client: "Priya Shah", clientId: "CLI-2051", locality: "Vadgaon, Belagavi", leadPriority: "WARM", properties: 2, status: "Pending Confirmation", reconfirmation: "Due", assignedBy: "Ops Head" },
-  { id: "VIS-2026-1046", tab: "upcoming", date: "Tomorrow", time: "3:00 PM", client: "Kiran Joshi", clientId: "CLI-2052", locality: "Khanapur Road, Belagavi", leadPriority: "HOT", properties: 4, status: "Confirmed", reconfirmation: "Done", assignedBy: "Ops Head" },
-  { id: "VIS-2026-1047", tab: "upcoming", date: "Thu, 9 Jul", time: "11:30 AM", client: "Sneha Rao", clientId: "CLI-2053", locality: "Angol, Belagavi", leadPriority: "WARM", properties: 2, status: "Pending Confirmation", reconfirmation: "Due", assignedBy: "Ops Head" },
-  { id: "VIS-2026-1049", tab: "upcoming", date: "Fri, 10 Jul", time: "9:00 AM", client: "Rohan Mehta", clientId: "CLI-2055", locality: "Hindwadi, Belagavi", leadPriority: "HOT", properties: 3, status: "Confirmed", reconfirmation: "Done", assignedBy: "Ops Head" },
-  { id: "VIS-2026-1050", tab: "upcoming", date: "Fri, 10 Jul", time: "2:00 PM", client: "Divya Iyer", clientId: "CLI-2056", locality: "Camp, Belagavi", leadPriority: "WARM", properties: 2, status: "Pending Confirmation", reconfirmation: "Due", assignedBy: "Ops Head" },
-  { id: "VIS-2026-1038", tab: "completed", date: "Today", time: "9:00 AM", client: "Suresh Patil", clientId: "CLI-2045", locality: "Marihal, Belagavi", leadPriority: "HOT", properties: 3, status: "Completed", reconfirmation: "Done", assignedBy: "Ops Head", outcome: "1 Interested", reportStatus: "Report submitted", completedAt: "9:45 AM" },
-  { id: "VIS-2026-1039", tab: "completed", date: "Yesterday", time: "5:00 PM", client: "Anita Bhave", clientId: "CLI-2046", locality: "Camp, Belagavi", leadPriority: "WARM", properties: 2, status: "Completed", reconfirmation: "Done", assignedBy: "Ops Head", outcome: "Follow-up required", reportStatus: "Report submitted", completedAt: "5:50 PM" },
-  { id: "VIS-2026-1040", tab: "completed", date: "Yesterday", time: "2:00 PM", client: "Vikram Shetty", clientId: "CLI-2047", locality: "Shivaji Nagar, Belagavi", leadPriority: "HOT", properties: 1, status: "Completed", reconfirmation: "Done", assignedBy: "Ops Head", outcome: "No interest", reportStatus: "Report submitted", completedAt: "2:35 PM" },
-];
+export const ALL_VISITS: Visit[] = [];
 
-export const CLIENT_DETAILS: Record<string, ClientDetail> = {
-  "VIS-2026-1042": { name: "Rahul Desai", phone: "+91 98765 43210", locality: "Tilakwadi, Belagavi", meetingPoint: "Main gate, Tilakwadi Garden", requirements: "3 BHK, ground floor, ready-to-move, budget ≤₹80L" },
-  "VIS-2026-1043": { name: "Neha Kulkarni", phone: "+91 98765 43211", locality: "Sadashiv Nagar, Belagavi", meetingPoint: "Sadashiv Nagar Circle", requirements: "2 BHK, near school, Vastu-compliant, budget ≤₹65L" },
-  "VIS-2026-1044": { name: "Amit Patil", phone: "+91 98765 43212", locality: "Shahapur, Belagavi", meetingPoint: "Shahapur Bus Stop", requirements: "1 BHK, low maintenance, budget ≤₹45L" },
-  "VIS-2026-1048": { name: "Pooja Malhotra", phone: "+91 98765 43230", locality: "Shivaji Nagar, Belagavi", meetingPoint: "Shivaji Nagar Circle", requirements: "2 BHK, near office, Vastu-compliant, budget ≤₹75L" },
-  "VIS-2026-1045": { name: "Priya Shah", phone: "+91 98765 43213", locality: "Vadgaon, Belagavi", meetingPoint: "Vadgaon Chouk", requirements: "2 BHK, corner plot, Vastu-compliant, budget ≤₹70L" },
-  "VIS-2026-1046": { name: "Kiran Joshi", phone: "+91 98765 43214", locality: "Khanapur Road, Belagavi", meetingPoint: "Khanapur Toll Plaza", requirements: "3 BHK, gated community, parking, budget ≤₹1.2Cr" },
-  "VIS-2026-1047": { name: "Sneha Rao", phone: "+91 98765 43215", locality: "Angol, Belagavi", meetingPoint: "Angol Church", requirements: "2 BHK, near market, ready-to-move, budget ≤₹55L" },
-  "VIS-2026-1049": { name: "Rohan Mehta", phone: "+91 98765 43240", locality: "Hindwadi, Belagavi", meetingPoint: "Hindwadi Circle", requirements: "3 BHK, gated society, parking, budget ≤₹1Cr" },
-  "VIS-2026-1050": { name: "Divya Iyer", phone: "+91 98765 43241", locality: "Camp, Belagavi", meetingPoint: "Camp Area Junction", requirements: "2 BHK, near metro, ready-to-move, budget ≤₹65L" },
-  "VIS-2026-1038": { name: "Suresh Patil", phone: "+91 98765 43220", locality: "Marihal, Belagavi", meetingPoint: "Marihal Bus Stand", requirements: "3 BHK, spacious layout, parking, budget ≤₹90L" },
-  "VIS-2026-1039": { name: "Anita Bhave", phone: "+91 98765 43221", locality: "Camp, Belagavi", meetingPoint: "Camp Area, Near Water Tank", requirements: "2 BHK, ground floor, low maintenance, budget ≤₹60L" },
-  "VIS-2026-1040": { name: "Vikram Shetty", phone: "+91 98765 43222", locality: "Shivaji Nagar, Belagavi", meetingPoint: "Shivaji Nagar Circle", requirements: "1 BHK, studio type, near office, budget ≤₹40L" },
-};
+export const CLIENT_DETAILS: Record<string, ClientDetail> = {};
 
-export const VISIT_PROPERTIES: Record<string, PropertyInfo[]> = {
-  "VIS-2026-1042": [
-    { name: "Skyline Heights", type: "2 BHK Apartment", price: "₹68 Lakh", location: "Tilakwadi, Belagavi", priority: "Recommended", size: "1,050 sqft", bedrooms: 2, floor: "3rd" },
-    { name: "Orchid Residency", type: "3 BHK Apartment", price: "₹92 Lakh", location: "Hindwadi, Belagavi", size: "1,350 sqft", bedrooms: 3, floor: "5th" },
-    { name: "Greenview Homes", type: "2 BHK Apartment", price: "₹74 Lakh", location: "Shahapur, Belagavi", size: "1,100 sqft", bedrooms: 2, floor: "2nd" },
-  ],
-  "VIS-2026-1043": [
-    { name: "Lakeview Apartments", type: "2 BHK Apartment", price: "₹59 Lakh", location: "Sadashiv Nagar, Belagavi", priority: "Recommended", size: "980 sqft", bedrooms: 2, floor: "1st" },
-    { name: "Palm Grove Residency", type: "2 BHK Apartment", price: "₹63 Lakh", location: "Hindwadi, Belagavi", size: "1,020 sqft", bedrooms: 2, floor: "4th" },
-  ],
-  "VIS-2026-1044": [
-    { name: "Greenview Homes", type: "1 BHK Apartment", price: "₹42 Lakh", location: "Shahapur, Belagavi", priority: "Recommended", size: "680 sqft", bedrooms: 1, floor: "1st" },
-  ],
-  "VIS-2026-1048": [
-    { name: "Cedar Woods", type: "2 BHK Apartment", price: "₹78 Lakh", location: "Hindwadi, Belagavi", priority: "Recommended", size: "1,200 sqft", bedrooms: 2, floor: "1st" },
-    { name: "Sapphire Towers", type: "2 BHK Apartment", price: "₹85 Lakh", location: "Khanapur Road, Belagavi", size: "1,100 sqft", bedrooms: 2, floor: "3rd" },
-  ],
-  "VIS-2026-1045": [
-    { name: "Maple Residency", type: "2 BHK Apartment", price: "₹58 Lakh", location: "Vadgaon, Belagavi", priority: "Recommended", size: "960 sqft", bedrooms: 2, floor: "2nd" },
-    { name: "Golden Nest", type: "2 BHK Apartment", price: "₹65 Lakh", location: "Shahapur, Belagavi", size: "1,010 sqft", bedrooms: 2, floor: "3rd" },
-  ],
-  "VIS-2026-1046": [
-    { name: "Royal Palm", type: "3 BHK Apartment", price: "₹85 Lakh", location: "Khanapur Road, Belagavi", priority: "Recommended", size: "1,280 sqft", bedrooms: 3, floor: "4th" },
-    { name: "Cedar Woods", type: "3 BHK Apartment", price: "₹78 Lakh", location: "Hindwadi, Belagavi", size: "1,200 sqft", bedrooms: 3, floor: "1st" },
-    { name: "Sapphire Towers", type: "3 BHK Apartment", price: "₹1.1 Cr", location: "Khanapur Road, Belagavi", size: "1,500 sqft", bedrooms: 3, floor: "8th" },
-    { name: "Emerald Enclave", type: "3 BHK Apartment", price: "₹95 Lakh", location: "Tilakwadi, Belagavi", size: "1,320 sqft", bedrooms: 3, floor: "2nd" },
-  ],
-  "VIS-2026-1047": [
-    { name: "Nestled Homes", type: "2 BHK Apartment", price: "₹49 Lakh", location: "Angol, Belagavi", priority: "Recommended", size: "920 sqft", bedrooms: 2, floor: "1st" },
-    { name: "Sunrise Apartments", type: "2 BHK Apartment", price: "₹53 Lakh", location: "Camp, Belagavi", size: "950 sqft", bedrooms: 2, floor: "3rd" },
-  ],
-  "VIS-2026-1049": [
-    { name: "Royal Palm", type: "3 BHK Apartment", price: "₹85 Lakh", location: "Khanapur Road, Belagavi", priority: "Recommended", size: "1,280 sqft", bedrooms: 3, floor: "4th" },
-    { name: "Sapphire Towers", type: "3 BHK Apartment", price: "₹1.1 Cr", location: "Khanapur Road, Belagavi", size: "1,500 sqft", bedrooms: 3, floor: "8th" },
-    { name: "Emerald Enclave", type: "3 BHK Apartment", price: "₹95 Lakh", location: "Tilakwadi, Belagavi", size: "1,320 sqft", bedrooms: 3, floor: "2nd" },
-  ],
-  "VIS-2026-1050": [
-    { name: "Lakeview Apartments", type: "2 BHK Apartment", price: "₹59 Lakh", location: "Sadashiv Nagar, Belagavi", priority: "Recommended", size: "980 sqft", bedrooms: 2, floor: "1st" },
-    { name: "Palm Grove Residency", type: "2 BHK Apartment", price: "₹63 Lakh", location: "Hindwadi, Belagavi", size: "1,020 sqft", bedrooms: 2, floor: "4th" },
-  ],
-  "VIS-2026-1038": [
-    { name: "Royal Palm", type: "3 BHK Apartment", price: "₹85 Lakh", location: "Khanapur Road, Belagavi", priority: "Recommended", size: "1,280 sqft", bedrooms: 3, floor: "4th" },
-    { name: "Cedar Woods", type: "3 BHK Apartment", price: "₹78 Lakh", location: "Hindwadi, Belagavi", size: "1,200 sqft", bedrooms: 3, floor: "1st" },
-    { name: "Sapphire Towers", type: "3 BHK Apartment", price: "₹1.1 Cr", location: "Khanapur Road, Belagavi", size: "1,500 sqft", bedrooms: 3, floor: "8th" },
-  ],
-  "VIS-2026-1039": [
-    { name: "Nestled Homes", type: "2 BHK Apartment", price: "₹49 Lakh", location: "Angol, Belagavi", priority: "Recommended", size: "920 sqft", bedrooms: 2, floor: "1st" },
-    { name: "Sunrise Apartments", type: "2 BHK Apartment", price: "₹53 Lakh", location: "Camp, Belagavi", size: "950 sqft", bedrooms: 2, floor: "3rd" },
-  ],
-  "VIS-2026-1040": [
-    { name: "Greenview Homes", type: "1 BHK Apartment", price: "₹42 Lakh", location: "Shahapur, Belagavi", priority: "Recommended", size: "680 sqft", bedrooms: 1, floor: "1st" },
-  ],
-};
+export const VISIT_PROPERTIES: Record<string, PropertyInfo[]> = {};
 
-export const VISIT_BRIEF_PROPERTIES: Record<string, PropertyBrief[]> = {
-  "VIS-2026-1042": [
-    { name: "Skyline Heights", type: "2 BHK Apartment", price: "₹68 Lakh", location: "Tilakwadi, Belagavi", priority: "Recommended" },
-    { name: "Orchid Residency", type: "3 BHK Apartment", price: "₹92 Lakh", location: "Hindwadi, Belagavi" },
-    { name: "Greenview Homes", type: "2 BHK Apartment", price: "₹74 Lakh", location: "Shahapur, Belagavi" },
-  ],
-  "VIS-2026-1043": [
-    { name: "Lakeview Apartments", type: "2 BHK Apartment", price: "₹59 Lakh", location: "Sadashiv Nagar, Belagavi", priority: "Recommended" },
-    { name: "Palm Grove Residency", type: "2 BHK Apartment", price: "₹63 Lakh", location: "Hindwadi, Belagavi" },
-  ],
-  "VIS-2026-1044": [
-    { name: "Greenview Homes", type: "1 BHK Apartment", price: "₹42 Lakh", location: "Shahapur, Belagavi", priority: "Recommended" },
-  ],
-  "VIS-2026-1048": [
-    { name: "Cedar Woods", type: "2 BHK Apartment", price: "₹78 Lakh", location: "Hindwadi, Belagavi", priority: "Recommended" },
-    { name: "Sapphire Towers", type: "2 BHK Apartment", price: "₹85 Lakh", location: "Khanapur Road, Belagavi" },
-  ],
-  "VIS-2026-1045": [
-    { name: "Maple Residency", type: "2 BHK Apartment", price: "₹58 Lakh", location: "Vadgaon, Belagavi", priority: "Recommended" },
-    { name: "Golden Nest", type: "2 BHK Apartment", price: "₹65 Lakh", location: "Shahapur, Belagavi" },
-  ],
-  "VIS-2026-1046": [
-    { name: "Royal Palm", type: "3 BHK Apartment", price: "₹85 Lakh", location: "Khanapur Road, Belagavi", priority: "Recommended" },
-    { name: "Cedar Woods", type: "3 BHK Apartment", price: "₹78 Lakh", location: "Hindwadi, Belagavi" },
-    { name: "Sapphire Towers", type: "3 BHK Apartment", price: "₹1.1 Cr", location: "Khanapur Road, Belagavi" },
-    { name: "Emerald Enclave", type: "3 BHK Apartment", price: "₹95 Lakh", location: "Tilakwadi, Belagavi" },
-  ],
-  "VIS-2026-1047": [
-    { name: "Nestled Homes", type: "2 BHK Apartment", price: "₹49 Lakh", location: "Angol, Belagavi", priority: "Recommended" },
-    { name: "Sunrise Apartments", type: "2 BHK Apartment", price: "₹53 Lakh", location: "Camp, Belagavi" },
-  ],
-  "VIS-2026-1049": [
-    { name: "Royal Palm", type: "3 BHK Apartment", price: "₹85 Lakh", location: "Khanapur Road, Belagavi", priority: "Recommended" },
-    { name: "Sapphire Towers", type: "3 BHK Apartment", price: "₹1.1 Cr", location: "Khanapur Road, Belagavi" },
-    { name: "Emerald Enclave", type: "3 BHK Apartment", price: "₹95 Lakh", location: "Tilakwadi, Belagavi" },
-  ],
-  "VIS-2026-1050": [
-    { name: "Lakeview Apartments", type: "2 BHK Apartment", price: "₹59 Lakh", location: "Sadashiv Nagar, Belagavi", priority: "Recommended" },
-    { name: "Palm Grove Residency", type: "2 BHK Apartment", price: "₹63 Lakh", location: "Hindwadi, Belagavi" },
-  ],
-  "VIS-2026-1038": [
-    { name: "Royal Palm", type: "3 BHK Apartment", price: "₹85 Lakh", location: "Khanapur Road, Belagavi", priority: "Recommended" },
-    { name: "Cedar Woods", type: "3 BHK Apartment", price: "₹78 Lakh", location: "Hindwadi, Belagavi" },
-    { name: "Sapphire Towers", type: "3 BHK Apartment", price: "₹1.1 Cr", location: "Khanapur Road, Belagavi" },
-  ],
-  "VIS-2026-1039": [
-    { name: "Nestled Homes", type: "2 BHK Apartment", price: "₹49 Lakh", location: "Angol, Belagavi", priority: "Recommended" },
-    { name: "Sunrise Apartments", type: "2 BHK Apartment", price: "₹53 Lakh", location: "Camp, Belagavi" },
-  ],
-  "VIS-2026-1040": [
-    { name: "Greenview Homes", type: "1 BHK Apartment", price: "₹42 Lakh", location: "Shahapur, Belagavi", priority: "Recommended" },
-  ],
-};
+export const VISIT_BRIEF_PROPERTIES: Record<string, PropertyBrief[]> = {};
 
 /* ───────── SCHEMA / STORE STATE ───────── */
 
@@ -340,11 +210,9 @@ async function load() {
         state.schemaVersion = CURRENT_SCHEMA;
         await persist();
       }
-    } else {
-      seedInitialData();
     }
   } catch {
-    if (state.activities.length === 0) seedInitialData();
+    // ignore
   }
   loaded = true;
   notify();
@@ -403,29 +271,22 @@ function runMigration() {
   }
 }
 
-function seedInitialData() {
-  const completedVisits = ALL_VISITS.filter((v) => v.tab === "completed");
-  for (const v of completedVisits) {
-    const dk = dedupKeyFor("visit_completed", v.id);
-    state.activities.push({
-      id: generateId(),
-      type: "visit_completed",
-      visitId: v.id,
-      client: v.client,
-      timestamp: v.completedAt || "—",
-      description: `Visit completed — ${v.outcome || ""}`,
-      date: "today",
-      sortKey: Date.now() - completedVisits.indexOf(v),
-      dedupKey: dk,
-    });
-  }
-  sanitizeActivityIds();
-}
-
 async function persist() {
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch { /* ignore */ }
+}
+
+export async function clearUserActivities() {
+  state.activities = [];
+  state.visitStatuses = {};
+  state.visitWorkflows = {};
+  state.reconfirmationOverrides = {};
+  state.evidence = {};
+  try {
+    await AsyncStorage.removeItem(STORAGE_KEY);
+  } catch { /* ignore */ }
+  notify();
 }
 
 const initPromise = (async () => {
@@ -452,7 +313,6 @@ let _realVisits: Visit[] = [];
 let _realClientDetails: Record<string, ClientDetail> = {};
 let _realProperties: Record<string, PropertyInfo[]> = {};
 let _realBriefProperties: Record<string, PropertyBrief[]> = {};
-let _propertyIdByName: Record<string, number> = {};
 
 function formatVisitTime(iso: string): string {
   const d = new Date(iso);
@@ -530,19 +390,12 @@ function mapApiVisitToClientDetail(apiVisit: any): ClientDetail | null {
   if (!lead) return null;
   const props = apiVisit.siteVisitProperties || [];
   const firstProp = props[0]?.property;
-  const parts: string[] = [];
-  if (apiVisit.remarks) parts.push(`Remark: ${apiVisit.remarks}`);
-  if (lead.notes) parts.push(lead.notes);
-  if (lead.budget) {
-    const inLakhs = lead.budget / 100000;
-    parts.push(`Budget: ≤₹${inLakhs >= 100 ? `${(inLakhs / 100).toFixed(1)}Cr` : `${inLakhs.toFixed(0)}L`}`);
-  }
   return {
     name: lead.name || "Unknown",
     phone: lead.mobileNumber ? `+91 ${lead.mobileNumber}` : "",
     locality: firstProp?.locality || lead.city || "",
     meetingPoint: apiVisit.meetingPoint || "",
-    requirements: parts.join("\n") || "",
+    requirements: apiVisit.remarks || "",
   };
 }
 
@@ -587,7 +440,6 @@ export async function loadApiVisits(token: string) {
     const details: Record<string, ClientDetail> = {};
     const props: Record<string, PropertyInfo[]> = {};
     const briefProps: Record<string, PropertyBrief[]> = {};
-    _propertyIdByName = {};
     for (const apiVisit of data) {
       const visit = mapApiVisitToVisit(apiVisit);
       if (!visit) continue;
@@ -598,13 +450,6 @@ export async function loadApiVisits(token: string) {
       if (propInfo.length > 0) props[visit.id] = propInfo;
       const brief = mapApiVisitToBriefProperties(apiVisit);
       if (brief.length > 0) briefProps[visit.id] = brief;
-      for (const svp of apiVisit.siteVisitProperties || []) {
-        const p = svp.property;
-        if (p) {
-          const name = p.propertyCode || `Property #${p.id}`;
-          _propertyIdByName[name] = p.id;
-        }
-      }
     }
     _realVisits = visits;
     _realClientDetails = details;
@@ -670,35 +515,8 @@ export async function syncOutcomeToBackend(visitId: string): Promise<void> {
   await completeVisit(token, numericId, { remarks });
   console.log(`[MyMane Mobile Log] completeVisit call succeeded.`);
 
-  const allEvidence = Object.values(state.evidence).flat();
-  const visitEvidence = allEvidence.filter(ev => ev.visitId === visitId);
-  console.log(`[MyMane Mobile Log] Evidence items for visit ${visitId}: total = ${visitEvidence.length}`);
-  for (const ev of visitEvidence) {
-    console.log(`[MyMane Mobile Log] -> Evidence item: ID=${ev.id}, PropertyId=${ev.propertyId}, Type=${ev.type}, SyncStatus=${ev.syncStatus}, LocalUri=${ev.localUri}`);
-  }
-
-  console.log(`[MyMane Mobile Log] _propertyIdByName mapping:`, JSON.stringify(_propertyIdByName));
-
-  for (const ev of visitEvidence) {
-    if (ev.syncStatus === "pending" && ev.localUri) {
-      const propId = ev.propertyId ? _propertyIdByName[ev.propertyId] : undefined;
-      console.log(`[MyMane Mobile Log] Syncing evidence item ${ev.id}: resolved propId = ${propId} for propertyId name "${ev.propertyId}"`);
-      if (propId) {
-        try {
-          await uploadMedia(token, ev.localUri, propId);
-          ev.syncStatus = "synced";
-          console.log(`[MyMane Mobile Log] Evidence item ${ev.id} marked as synced.`);
-        } catch (uploadErr: any) {
-          console.error(`[MyMane Mobile Log] Failed to upload evidence item ${ev.id}:`, uploadErr.message || uploadErr);
-          throw uploadErr; // bubble up to show warning in UI
-        }
-      } else {
-        console.warn(`[MyMane Mobile Log] Skipping upload: no numeric propertyId found for name "${ev.propertyId}"`);
-      }
-    } else {
-      console.log(`[MyMane Mobile Log] Skipping evidence item ${ev.id}: syncStatus=${ev.syncStatus}, localUri=${ev.localUri}`);
-    }
-  }
+  // Image upload to backend is disabled until website image support is connected.
+  // Evidence is stored locally and can be uploaded in a future update.
   persist();
   notify();
 }

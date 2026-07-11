@@ -10,20 +10,19 @@ namespace MyMane.API.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateIndex(
-                name: "IX_Users_Email",
-                table: "Users",
-                column: "Email",
-                unique: true,
-                filter: "\"Email\" IS NOT NULL");
+            // Index may already exist from earlier EnsureCreated or manual setup.
+            // IF NOT EXISTS makes this idempotent across fresh and existing databases.
+            migrationBuilder.Sql(@"
+                CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Users_Email""
+                    ON ""Users"" (""Email"")
+                    WHERE ""Email"" IS NOT NULL;
+            ");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_Users_Email",
-                table: "Users");
+            migrationBuilder.Sql(@"DROP INDEX IF EXISTS ""IX_Users_Email"";");
         }
     }
 }

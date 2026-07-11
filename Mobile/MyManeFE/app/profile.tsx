@@ -8,6 +8,7 @@ import {
   getProfileStats, subscribe, getPendingReconfirmations,
   getPendingReports, getUnsynchronizedEvidenceCount,
   isArrived, ALL_VISITS, getEffectiveStatus,
+  clearUserActivities,
 } from "./_store";
 import { logout as apiLogout, getUser } from "./_api";
 
@@ -60,6 +61,7 @@ export default function ProfileScreen() {
       { text: "Cancel", style: "cancel" },
       {
         text: "Logout", style: "destructive", onPress: async () => {
+          await clearUserActivities();
           await apiLogout();
           router.replace("/");
         },
@@ -79,7 +81,7 @@ export default function ProfileScreen() {
         <View style={ss.identityCard}>
           <View style={ss.identityTop}>
             <View style={ss.avatar}>
-              <Text style={ss.avatarText}>AK</Text>
+              <Text style={ss.avatarText}>{profile.name.split(" ").length > 1 ? (profile.name.split(" ")[0][0] + profile.name.split(" ").slice(-1)[0][0]).toUpperCase() : profile.name.slice(0, 2).toUpperCase()}</Text>
             </View>
             <View style={ss.identityInfo}>
               <Text style={ss.identityName}>{profile.name}</Text>

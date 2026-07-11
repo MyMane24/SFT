@@ -218,9 +218,7 @@ export default function ArrivalVerificationScreen() {
           </View>
           {gpsStatus === "available" ? (
             <View style={ss.gpsMeta}>
-              <Text style={ss.gpsMetaText}>Accuracy: ~{Math.round(8 + Math.random() * 15)}m</Text>
-              <Text style={ss.gpsMetaText}>Lat: {String(15.85 + Math.random() * 0.05).slice(0, 7)}</Text>
-              <Text style={ss.gpsMetaText}>Lng: {String(74.50 + Math.random() * 0.05).slice(0, 7)}</Text>
+              <Text style={ss.gpsMetaText}>Location services active</Text>
             </View>
           ) : null}
         </View>

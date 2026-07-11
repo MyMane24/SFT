@@ -1,43 +1,20 @@
 import { useParams, useLocation, useNavigate, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
 import {
-  ArrowLeft,
-  BookOpen,
-  Flag,
-  CheckCircle,
-  PhoneCall,
-  MessageCircle,
-  PlusCircle,
-  AlertTriangle,
-  Activity,
-  Clock,
-  CalendarCheck,
-  MapPin,
-  Users,
-  X,
+  ArrowLeft, BookOpen, Flag, CheckCircle, PhoneCall, MessageCircle,
+  PlusCircle, AlertTriangle, Activity, Clock, CalendarCheck, MapPin, Users, X,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { StatusBadge } from "../components/leads/StatusBadge";
 import { CompleteLeadModal } from "../components/leads/CompleteLeadModal";
-import { useLeadById, useCompleteLead } from "../hooks/useMockLeads";
-import { useState } from "react";
+import { useAuth } from "../hooks/useAuth";
+import { apiService } from "../services/api";
 
-function TimelineItem({
-  icon,
-  title,
-  time,
-  isLast,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  time: string;
-  isLast?: boolean;
-}) {
+function TimelineItem({ icon, title, time, isLast }: { icon: React.ReactNode; title: string; time: string; isLast?: boolean }) {
   return (
     <div className="flex gap-4">
       <div className="flex flex-col items-center">
-        <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">
-          {icon}
-        </div>
+        <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">{icon}</div>
         {!isLast && <div className="w-0.5 flex-1 bg-gray-200 mt-1" />}
       </div>
       <div className="pb-6">
@@ -57,65 +34,78 @@ function FieldRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ActionButton({
-  icon,
-  label,
-}: {
-  icon: React.ReactNode;
-  label: string;
-}) {
+function ActionButton({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
     <div className="relative group">
-      <button
-        disabled
-        className="w-full p-4 border-2 border-gray-200 rounded-lg text-left cursor-not-allowed opacity-60 hover:border-gray-300 transition-colors"
-      >
+      <button disabled
+        className="w-full p-4 border-2 border-gray-200 rounded-lg text-left cursor-not-allowed opacity-60 hover:border-gray-300 transition-colors">
         <p className="font-semibold text-gray-900 flex items-center gap-2">
-          <span className="text-gray-500">{icon}</span>
-          {label}
+          <span className="text-gray-500">{icon}</span>{label}
         </p>
       </button>
-      <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-        Coming Soon
-      </div>
+      <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">Coming Soon</div>
     </div>
   );
 }
 
+const STAGE_LABELS: Record<number, string> = {
+  1: "New Lead", 2: "Contacted", 3: "Interested", 4: "Site Visit Scheduled",
+  5: "Visit Completed", 6: "Negotiation", 7: "Payment Pending",
+  8: "Paid", 9: "Closed", 10: "Lost",
+};
+
+const statusMap: Record<string, number> = { Paid: 8, Closed: 9, Lost: 10 };
+
 export default function LeadDetails() {
+  const { token } = useAuth();
   const { leadId } = useParams<{ leadId: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const lead = useLeadById(leadId || "");
-  const completeLead = useCompleteLead();
+  const [lead, setLead] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const state = location.state as { status?: string; source?: string } | undefined;
   const status = state?.status || "pending";
   const source = state?.source || "website";
-
-  const sourceLabels: Record<string, string> = {
-    website: "Website",
-    whatsapp: "WhatsApp",
-    telephony: "Phone Calls",
-    social: "Social Media",
-  };
+  const sourceLabels: Record<string, string> = { website: "Website", whatsapp: "WhatsApp", telephony: "Phone Calls", social: "Social Media" };
   const sourceLabel = sourceLabels[source] || "Website";
   const statusLabel = status === "pending" ? "Pending Leads" : "Completed Leads";
   const basePath = status === "pending" ? "/pending-leads" : "/completed-leads";
-  const sourcePath = `${basePath}/${source}`;
 
-  const handleComplete = (completionStage: string) => {
-    if (!lead) return;
-    completeLead(lead.id, completionStage);
-    setModalOpen(false);
-    setToast("Lead moved to Completed Leads");
-    setTimeout(() => {
-      setToast(null);
-      navigate(`/completed-leads/${lead.touchpoint}`, { replace: true });
-    }, 1500);
+  useEffect(() => {
+    if (!token || !leadId) return;
+    setLoading(true);
+    apiService.getLead(token, parseInt(leadId))
+      .then(l => setLead(l))
+      .catch(() => setLead(null))
+      .finally(() => setLoading(false));
+  }, [token, leadId]);
+
+  const handleComplete = async (completionStage: string, notes: string) => {
+    if (!token || !lead) return;
+    const stageVal = statusMap[completionStage];
+    if (stageVal) {
+      try {
+        await apiService.updateLeadStatus(token, lead.id, stageVal);
+        setModalOpen(false);
+        setToast("Lead moved to Completed Leads");
+        setTimeout(() => {
+          setToast(null);
+          navigate(`/completed-leads/${source}`, { replace: true });
+        }, 1500);
+      } catch { /* ignore */ }
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-orange-500 rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   if (!lead) {
     return (
@@ -130,24 +120,9 @@ export default function LeadDetails() {
     );
   }
 
-  const isCompleted = lead.status === "completed";
-
-  const timeline = [
-    { icon: <CheckCircle size={16} />, title: "Lead Created", time: `Created on ${lead.createdOn}` },
-    { icon: <PhoneCall size={16} />, title: "First Contact", time: `${lead.createdOn} — Initial call made` },
-    { icon: <Flag size={16} />, title: "Marked as Interested", time: `${lead.createdOn} — Customer showed interest` },
-    { icon: <CalendarCheck size={16} />, title: "Site Visit Scheduled", time: `${lead.createdOn} — Visit confirmed` },
-    { icon: <MapPin size={16} />, title: "Visit Completed", time: `${lead.createdOn} — Site visit done` },
-  ];
-
-  const QUICK_ACTIONS = [
-    { icon: <Users size={20} />, label: "Assign Field Executive" },
-    { icon: <CalendarCheck size={20} />, label: "Schedule Site Visit" },
-    { icon: <PhoneCall size={20} />, label: "Call Customer" },
-    { icon: <MessageCircle size={20} />, label: "WhatsApp Customer" },
-    { icon: <PlusCircle size={20} />, label: "Add Note" },
-    { icon: <AlertTriangle size={20} />, label: "Escalate" },
-  ];
+  const stageStr = STAGE_LABELS[lead.status] || `Status ${lead.status}`;
+  const isCompleted = lead.status >= 8;
+  const createdDate = lead.createdAt ? new Date(lead.createdAt).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }) : "—";
 
   return (
     <div className="space-y-6">
@@ -155,129 +130,90 @@ export default function LeadDetails() {
         <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-green-600 text-white px-4 py-3 rounded-lg shadow-lg animate-in slide-in-from-right">
           <CheckCircle size={18} />
           <span className="text-sm font-medium">{toast}</span>
-          <button onClick={() => setToast(null)} className="ml-2 hover:text-green-200">
-            <X size={16} />
-          </button>
+          <button onClick={() => setToast(null)} className="ml-2 hover:text-green-200"><X size={16} /></button>
         </div>
       )}
-
-      <CompleteLeadModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onConfirm={handleComplete}
-      />
-
+      <CompleteLeadModal open={modalOpen} onClose={() => setModalOpen(false)} onConfirm={handleComplete} />
       <nav className="flex items-center gap-2 text-sm text-gray-500">
         <Link to="/dashboard" className="hover:text-orange-600 transition-colors">Dashboard</Link>
         <span>&gt;</span>
         <Link to={basePath} className="hover:text-orange-600 transition-colors">{statusLabel}</Link>
         <span>&gt;</span>
-        <Link to={sourcePath} className="hover:text-orange-600 transition-colors">{sourceLabel}</Link>
-        <span>&gt;</span>
         <span className="text-gray-900 font-medium">Lead Details</span>
       </nav>
-
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-orange-600 hover:-translate-x-0.5 transition-all duration-200"
-          >
-            <ArrowLeft size={16} />
-            Back
-          </button>
-        </div>
+        <button onClick={() => navigate(-1)}
+          className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-orange-600 hover:-translate-x-0.5 transition-all duration-200">
+          <ArrowLeft size={16} /> Back
+        </button>
       </div>
-
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{lead.leadName}</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{lead.name}</h1>
           <div className="flex flex-wrap items-center gap-2 mt-2">
-            <StatusBadge stage={lead.stage} />
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-              {sourceLabel} Lead
-            </span>
+            <StatusBadge stage={stageStr} />
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">{sourceLabel} Lead</span>
             <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
-              <Clock size={12} />
-              Created {lead.createdOn}
+              <Clock size={12} /> Created {createdDate}
             </span>
           </div>
         </div>
         {isCompleted ? (
           <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-100 text-green-700 text-sm font-medium">
-            <CheckCircle size={16} />
-            Lead Completed
+            <CheckCircle size={16} /> Lead Completed
           </span>
         ) : (
-          <button
-            onClick={() => setModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg shadow-sm hover:shadow-md transition-all duration-200"
-          >
-            <CheckCircle size={18} />
-            Complete Lead
+          <button onClick={() => setModalOpen(true)}
+            className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
+            <CheckCircle size={18} /> Complete Lead
           </button>
         )}
       </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card title="Customer Information">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FieldRow label="Customer Name" value={lead.leadName} />
-            <FieldRow label="Phone Number" value={lead.phone} />
-            <FieldRow label="Email Address" value={lead.email} />
-            <FieldRow label="Preferred Contact" value={lead.preferredContact} />
-            <FieldRow label="Budget" value={lead.budget} />
-            <FieldRow label="Location" value={lead.location} />
+            <FieldRow label="Customer Name" value={lead.name} />
+            <FieldRow label="Phone Number" value={lead.mobileNumber || "—"} />
+            <FieldRow label="Email Address" value={lead.email || "—"} />
             <FieldRow label="Lead Source" value={sourceLabel} />
-            <FieldRow label="Assigned CRS" value={lead.assignedFE} />
+            <FieldRow label="Budget" value={lead.budget ? `₹${Number(lead.budget).toLocaleString("en-IN")}` : "—"} />
+            <FieldRow label="Location" value={lead.city || "—"} />
+            <FieldRow label="Assigned To" value={lead.assignedToUser?.fullName || "—"} />
           </div>
         </Card>
-
-        <Card title="Property Requirements">
+        <Card title="Lead Information">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FieldRow label="Property Type" value={lead.propertyType} />
-            <FieldRow label="Configuration" value={lead.configuration} />
-            <FieldRow label="Budget" value={lead.budget} />
-            <FieldRow label="Preferred Area" value={lead.preferredArea} />
-            <FieldRow label="Purpose" value={lead.purpose} />
-            <FieldRow label="Additional Requirements" value={lead.additionalRequirements} />
+            <FieldRow label="Lead Number" value={lead.leadNumber || "—"} />
+            <FieldRow label="Status" value={stageStr} />
+            <FieldRow label="Lead Type" value={lead.leadType === 1 ? "Owner" : lead.leadType === 2 ? "Buyer" : lead.leadType === 3 ? "Tenant" : "—"} />
+            <FieldRow label="Source Channel" value={sourceLabel} />
           </div>
         </Card>
       </div>
-
       <Card title="Lead Timeline">
         <div className="pt-2">
-          {timeline.map((event, i) => (
-            <TimelineItem
-              key={i}
-              icon={event.icon}
-              title={event.title}
-              time={event.time}
-              isLast={i === timeline.length - 1}
-            />
-          ))}
+          <TimelineItem icon={<CheckCircle size={16} />} title="Lead Created" time={`Created on ${createdDate}`} />
+          <TimelineItem icon={<Flag size={16} />} title="Current Status" time={stageStr} isLast />
         </div>
       </Card>
-
       <Card title="Notes">
         <div className="flex flex-col items-center justify-center py-10">
           <BookOpen size={36} className="text-gray-300 mb-3" />
-          <p className="text-gray-400 text-sm">No notes have been added for this lead yet.</p>
+          <p className="text-gray-400 text-sm">{lead.notes || "No notes have been added for this lead yet."}</p>
         </div>
       </Card>
-
       <div>
         <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Quick Actions</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {QUICK_ACTIONS.map((action, i) => (
-            <ActionButton key={i} icon={action.icon} label={action.label} />
-          ))}
+          <ActionButton icon={<Users size={20} />} label="Assign Field Executive" />
+          <ActionButton icon={<CalendarCheck size={20} />} label="Schedule Site Visit" />
+          <ActionButton icon={<PhoneCall size={20} />} label="Call Customer" />
+          <ActionButton icon={<MessageCircle size={20} />} label="WhatsApp Customer" />
+          <ActionButton icon={<PlusCircle size={20} />} label="Add Note" />
+          <ActionButton icon={<AlertTriangle size={20} />} label="Escalate" />
         </div>
-        <p className="text-xs text-gray-400 text-center mt-3">
-          Feature coming soon — actions are currently disabled.
-        </p>
+        <p className="text-xs text-gray-400 text-center mt-3">Feature coming soon — actions are currently disabled.</p>
       </div>
-
       <Card title="Activity">
         <div className="flex items-center justify-center py-10">
           <div className="flex flex-col items-center">

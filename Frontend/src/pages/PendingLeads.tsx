@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Globe, MessageCircle, Phone, Share2, Eye, CheckCircle, X } from "lucide-react";
 import { Card } from "../components/ui/Card";
@@ -6,13 +6,16 @@ import { LeadSourceCard } from "../components/leads/LeadSourceCard";
 import { LeadFilterBar } from "../components/leads/LeadFilterBar";
 import { LeadDataGrid } from "../components/leads/LeadDataGrid";
 import { StatusDropdown } from "../components/leads/StatusDropdown";
-import { usePendingLeads } from "../hooks/useMockLeads";
+import { useAuth } from "../hooks/useAuth";
+import { apiService } from "../services/api";
+import { LeadStatusLabels } from "../types";
 
-const PENDING_STAGES = [
-  "New Lead", "Contacted", "Interested",
-  "Site Visit Scheduled", "Visit Completed",
-  "Negotiation", "Payment Pending",
-];
+const PENDING_STAGES = [1, 2, 3, 4, 5, 6, 7];
+const STAGE_LABELS: Record<number, string> = {
+  1: "New Lead", 2: "Contacted", 3: "Interested",
+  4: "Site Visit Scheduled", 5: "Visit Completed",
+  6: "Negotiation", 7: "Payment Pending",
+};
 
 const TOUCHPOINT_MAP: Record<string, { icon: React.ReactNode; label: string }> = {
   website: { icon: <Globe size={14} className="text-blue-600" />, label: "Website" },
@@ -21,61 +24,76 @@ const TOUCHPOINT_MAP: Record<string, { icon: React.ReactNode; label: string }> =
   social: { icon: <Share2 size={14} className="text-purple-600" />, label: "Social Media" },
 };
 
-function getSourceCount(leads: any[], source: string) {
-  return leads.filter((l: any) => l.touchpoint === source).length;
-}
-
 export default function PendingLeads() {
+  const { token } = useAuth();
   const navigate = useNavigate();
-  const leads = usePendingLeads();
+  const [leads, setLeads] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+
+  const loadLeads = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const data = await apiService.getLeads(token);
+      const mapped = (Array.isArray(data) ? data : []).filter(l => l.status < 8).map(l => ({
+        id: l.id,
+        leadNumber: l.leadNumber,
+        leadName: l.name,
+        phone: l.mobileNumber,
+        email: l.email || "",
+        stage: STAGE_LABELS[l.status] || LeadStatusLabels[l.status] || `Status ${l.status}`,
+        stageValue: l.status,
+        touchpoint: (l.sourceChannel || "").toLowerCase(),
+        assignedFE: l.assignedToUser?.fullName || "—",
+        createdOn: l.createdAt ? new Date(l.createdAt).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }) : "—",
+        budget: l.budget ? `₹${Number(l.budget).toLocaleString("en-IN")}` : "—",
+        location: l.city || "—",
+      }));
+      setLeads(mapped);
+    } catch { setLeads([]); }
+    finally { setLoading(false); }
+  }, [token]);
+
+  useEffect(() => { loadLeads(); }, [loadLeads]);
 
   const showToast = useCallback(() => {
     setToast("Lead stage updated.");
     setTimeout(() => setToast(null), 2000);
   }, []);
+  const handleStageChange = () => { showToast(); loadLeads(); };
 
   const COLUMNS = [
-    { key: "id", label: "Lead ID", width: "100px" },
+    { key: "leadNumber", label: "Lead ID", width: "100px" },
     { key: "leadName", label: "Lead Name" },
     { key: "phone", label: "Phone Number" },
     {
-      key: "stage",
-      label: "Lead Stage",
+      key: "stage", label: "Lead Stage",
       render: (_val: any, row: any) => (
-        <StatusDropdown stage={row.stage} leadId={row.id} allowedStages={PENDING_STAGES} onStageChange={showToast} />
+        <StatusDropdown stage={row.stage} stageValue={row.stageValue} leadId={row.id} allowedStages={PENDING_STAGES} onStageChange={handleStageChange} />
       ),
     },
     {
-      key: "touchpoint",
-      label: "Touchpoint",
+      key: "touchpoint", label: "Touchpoint",
       render: (_val: any, row: any) => {
         const tp = TOUCHPOINT_MAP[row.touchpoint] || { icon: null, label: row.touchpoint };
-        return (
-          <span className="inline-flex items-center gap-1.5 text-sm">
-            {tp.icon}
-            {tp.label}
-          </span>
-        );
+        return <span className="inline-flex items-center gap-1.5 text-sm">{tp.icon}{tp.label}</span>;
       },
     },
     { key: "assignedFE", label: "Assigned FE" },
     { key: "createdOn", label: "Created On" },
     {
-      key: "actions",
-      label: "Actions",
-      width: "100px",
+      key: "actions", label: "Actions", width: "100px",
       render: (_val: any, row: any) => (
-        <button
-          onClick={() => navigate(`/lead/${row.id}`, { state: { status: "pending", source: row.touchpoint } })}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 transition-all"
-        >
-          <Eye size={14} />
-          View
+        <button onClick={() => navigate(`/lead/${row.id}`, { state: { status: "pending", source: row.touchpoint } })}
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 transition-all">
+          <Eye size={14} /> View
         </button>
       ),
     },
   ];
+
+  function getSourceCount(source: string) { return leads.filter(l => l.touchpoint === source).length; }
 
   return (
     <div className="space-y-6">
@@ -86,28 +104,21 @@ export default function PendingLeads() {
           <button onClick={() => setToast(null)} className="ml-2 hover:text-green-200"><X size={16} /></button>
         </div>
       )}
-
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Pending Leads</h1>
         <p className="text-gray-500">Manage all pending customer enquiries.</p>
       </div>
-
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <LeadSourceCard title="Website" icon={<Globe size={22} className="text-blue-600" />} count={getSourceCount(leads, "website")} color="bg-blue-50" subtitle="Pending Leads" onClick={() => navigate("/pending-leads/website")} />
-        <LeadSourceCard title="WhatsApp" icon={<MessageCircle size={22} className="text-green-600" />} count={getSourceCount(leads, "whatsapp")} color="bg-green-50" subtitle="Pending Leads" onClick={() => navigate("/pending-leads/whatsapp")} />
-        <LeadSourceCard title="Phone Calls" icon={<Phone size={22} className="text-orange-600" />} count={getSourceCount(leads, "telephony")} color="bg-orange-50" subtitle="Pending Leads" onClick={() => navigate("/pending-leads/telephony")} />
-        <LeadSourceCard title="Social Media" icon={<Share2 size={22} className="text-purple-600" />} count={getSourceCount(leads, "social")} color="bg-purple-50" subtitle="Pending Leads" onClick={() => navigate("/pending-leads/social")} />
+        <LeadSourceCard title="Website" icon={<Globe size={22} className="text-blue-600" />} count={getSourceCount("website")} color="bg-blue-50" subtitle="Pending Leads" onClick={() => navigate("/pending-leads/website")} />
+        <LeadSourceCard title="WhatsApp" icon={<MessageCircle size={22} className="text-green-600" />} count={getSourceCount("whatsapp")} color="bg-green-50" subtitle="Pending Leads" onClick={() => navigate("/pending-leads/whatsapp")} />
+        <LeadSourceCard title="Phone Calls" icon={<Phone size={22} className="text-orange-600" />} count={getSourceCount("telephony")} color="bg-orange-50" subtitle="Pending Leads" onClick={() => navigate("/pending-leads/telephony")} />
+        <LeadSourceCard title="Social Media" icon={<Share2 size={22} className="text-purple-600" />} count={getSourceCount("social")} color="bg-purple-50" subtitle="Pending Leads" onClick={() => navigate("/pending-leads/social")} />
       </div>
-
       <LeadFilterBar />
-
       <Card title="Pending Leads List">
-        <LeadDataGrid
-          columns={COLUMNS}
-          rows={leads}
+        <LeadDataGrid columns={COLUMNS} rows={leads} loading={loading}
           emptyTitle="No pending leads available"
-          emptyDescription="All pending leads will appear here once they are assigned to you."
-        />
+          emptyDescription="All pending leads will appear here once they are assigned to you." />
       </Card>
     </div>
   );

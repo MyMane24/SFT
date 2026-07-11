@@ -18,6 +18,7 @@ import {
   getVisitWorkflow,
   savePropertyFeedback,
   setPropertyIndex,
+  VISIT_PROPERTIES,
 } from "./_store";
 
 const COLORS = {
@@ -30,31 +31,6 @@ const COLORS = {
   border: "#E4E9F1",
   success: "#16A34A",
   text: "#1A1A2E",
-};
-
-/* ───────── DUMMY PROPERTIES DATA ───────── */
-
-interface PropertyInfo {
-  name: string;
-  type: string;
-  price: string;
-  location: string;
-  priority?: string;
-}
-
-const VISIT_PROPERTIES: Record<string, PropertyInfo[]> = {
-  "VIS-2026-1042": [
-    { name: "Skyline Heights", type: "2 BHK Apartment", price: "₹68 Lakh", location: "Tilakwadi, Belagavi", priority: "Recommended" },
-    { name: "Orchid Residency", type: "3 BHK Apartment", price: "₹92 Lakh", location: "Hindwadi, Belagavi" },
-    { name: "Greenview Homes", type: "2 BHK Apartment", price: "₹74 Lakh", location: "Shahapur, Belagavi" },
-  ],
-  "VIS-2026-1043": [
-    { name: "Lakeview Apartments", type: "2 BHK Apartment", price: "₹59 Lakh", location: "Sadashiv Nagar, Belagavi", priority: "Recommended" },
-    { name: "Palm Grove Residency", type: "2 BHK Apartment", price: "₹63 Lakh", location: "Hindwadi, Belagavi" },
-  ],
-  "VIS-2026-1044": [
-    { name: "Greenview Homes", type: "1 BHK Apartment", price: "₹42 Lakh", location: "Shahapur, Belagavi", priority: "Recommended" },
-  ],
 };
 
 const REACTION_OPTIONS: { label: ClientReaction; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [

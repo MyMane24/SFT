@@ -83,12 +83,17 @@ export default function DashboardScreen() {
   const [, forceUpdate] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [userName, setUserName] = useState("Field Associate");
+  const [userInitials, setUserInitials] = useState("FA");
   useEffect(() => subscribe(() => forceUpdate((n) => n + 1)), []);
 
   useEffect(() => {
     (async () => {
       const user = await getUser();
-      if (user?.fullName) setUserName(user.fullName.split(" ")[0]);
+      if (user?.fullName) {
+        setUserName(user.fullName.split(" ")[0]);
+        const parts = user.fullName.split(" ");
+        setUserInitials(parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase());
+      }
     })();
   }, []);
 
@@ -206,7 +211,7 @@ export default function DashboardScreen() {
                 ) : null}
               </PressableScale>
               <View style={s.avatar}>
-                <Text style={s.avatarText}>AK</Text>
+                <Text style={s.avatarText}>{userInitials}</Text>
               </View>
             </View>
           </View>
