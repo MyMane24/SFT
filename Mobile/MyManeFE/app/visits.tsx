@@ -1,13 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { color, font, radius, shadow, space, weight } from "./_design";
 import { BottomNav, EmptyState, PressableScale, ScreenShell } from "./_components";
 import {
   type VisitStatus, type LeadPriority, type VisitTab, type Visit,
   getAllVisits, getEffectiveStatus, getComputedTab, subscribe,
-  isLoading, getApiError, loadApiVisits,
+  isLoading, getApiError, loadApiVisits, getUniqueFieldAssociates,
 } from "./_store";
 import { getToken } from "./_api";
 import { Skeleton } from "./_components";
@@ -77,11 +77,22 @@ function VisitCard({ visit, onPress }: { visit: Visit; onPress: () => void }) {
   );
 }
 
+function FASectionHeader({ name }: { name: string }) {
+  return (
+    <View style={s.faSectionHeader}>
+      <Ionicons name="person-outline" size={14} color={color.navy} />
+      <Text style={s.faSectionText}>{name}</Text>
+    </View>
+  );
+}
+
 export default function VisitsScreen() {
   const [tab, setTab] = useState<VisitTab>("today");
   const [query, setQuery] = useState("");
   const [filterPriority, setFilterPriority] = useState<LeadPriority | "">("");
   const [filterStatus, setFilterStatus] = useState<VisitStatus | "">("");
+  const [filterFA, setFilterFA] = useState<string>("");
+  const [faSearch, setFaSearch] = useState("");
   const [, forceUpdate] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => subscribe(() => forceUpdate((n) => n + 1)), []);
@@ -104,31 +115,58 @@ export default function VisitsScreen() {
   }, []);
 
   const all = getAllVisits();
-  let filtered = tab === "completed"
-    ? all.filter((v) => getEffectiveStatus(v.id) === "Completed")
-    : all.filter((v) => getComputedTab(v) === tab && getEffectiveStatus(v.id) !== "Completed");
 
-  const q = query.trim().toLowerCase();
-  if (q) {
-    filtered = filtered.filter((v) =>
-      v.client.toLowerCase().includes(q) ||
-      v.locality.toLowerCase().includes(q) ||
-      v.id.toLowerCase().includes(q) ||
-      (v.clientId || "").toLowerCase().includes(q)
-    );
-  }
-  if (filterPriority) {
-    filtered = filtered.filter((v) => v.leadPriority === filterPriority);
-  }
-  if (filterStatus) {
-    filtered = filtered.filter((v) => getEffectiveStatus(v.id) === filterStatus);
-  }
+  const filtered = useMemo(() => {
+    let result = tab === "completed"
+      ? all.filter((v) => getEffectiveStatus(v.id) === "Completed")
+      : all.filter((v) => getComputedTab(v) === tab && getEffectiveStatus(v.id) !== "Completed");
+
+    const q = query.trim().toLowerCase();
+    if (q) {
+      result = result.filter((v) =>
+        v.client.toLowerCase().includes(q) ||
+        v.locality.toLowerCase().includes(q) ||
+        v.id.toLowerCase().includes(q) ||
+        (v.clientId || "").toLowerCase().includes(q)
+      );
+    }
+    if (filterPriority) {
+      result = result.filter((v) => v.leadPriority === filterPriority);
+    }
+    if (filterStatus) {
+      result = result.filter((v) => getEffectiveStatus(v.id) === filterStatus);
+    }
+    if (filterFA) {
+      result = result.filter((v) => v.fieldAssociateName === filterFA);
+    }
+    return result;
+  }, [all, tab, query, filterPriority, filterStatus, filterFA]);
+
+  const groupedByFA = useMemo(() => {
+    if (tab !== "upcoming") return null;
+    const groups = new Map<string, Visit[]>();
+    for (const v of filtered) {
+      const key = v.fieldAssociateName || "Unassigned";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(v);
+    }
+    return Array.from(groups.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]));
+  }, [filtered, tab]);
+
+  const fas = useMemo(() => getUniqueFieldAssociates(), [all]);
+
+  const filteredFAs = useMemo(() => {
+    const q = faSearch.trim().toLowerCase();
+    if (!q) return fas;
+    return fas.filter((fa) => fa.name.toLowerCase().includes(q));
+  }, [fas, faSearch]);
 
   const completedToday = all.filter((v) => getComputedTab(v) === "today" && getEffectiveStatus(v.id) === "Completed").length;
   const totalToday = all.filter((v) => getComputedTab(v) === "today").length;
 
   const [showFilters, setShowFilters] = useState(false);
-  const hasActiveFilter = filterPriority !== "" || filterStatus !== "";
+  const hasActiveFilter = filterPriority !== "" || filterStatus !== "" || filterFA !== "";
 
   if (isLoading()) {
     return (
@@ -234,6 +272,7 @@ export default function VisitsScreen() {
         {/* ═══ FILTERS ═══ */}
         {showFilters ? (
           <View style={s.filterPanel}>
+            {/* ═══ PRIORITY ═══ */}
             <View style={s.filterChipRow}>
               {(["HOT", "WARM"] as LeadPriority[]).map((p) => (
                 <Pressable key={p} style={[s.filterChip, filterPriority === p && s.filterChipActive]} onPress={() => setFilterPriority(filterPriority === p ? "" : p)}>
@@ -241,6 +280,7 @@ export default function VisitsScreen() {
                 </Pressable>
               ))}
             </View>
+            {/* ═══ STATUS ═══ */}
             <View style={s.filterChipRow}>
               {(["Confirmed", "Pending Confirmation", "In Progress", "Completed"] as VisitStatus[]).map((statusVal) => (
                 <Pressable key={statusVal} style={[s.filterChip, filterStatus === statusVal && s.filterChipActive]} onPress={() => setFilterStatus(filterStatus === statusVal ? "" : statusVal)}>
@@ -248,16 +288,70 @@ export default function VisitsScreen() {
                 </Pressable>
               ))}
             </View>
+            {/* ═══ FA FILTER ═══ */}
+            <View style={s.faFilterSection}>
+              <View style={s.faFilterHeader}>
+                <Ionicons name="people-outline" size={14} color={color.navy} />
+                <Text style={s.faFilterLabel}>Field Associate</Text>
+                {filterFA ? (
+                  <Pressable onPress={() => { setFilterFA(""); setFaSearch(""); }}>
+                    <Text style={s.faFilterClear}>Clear</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <TextInput
+                style={s.faSearchInput}
+                placeholder="Search field associates..."
+                placeholderTextColor={color.slate}
+                value={faSearch}
+                onChangeText={setFaSearch}
+              />
+              <ScrollView style={s.faList} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+                {filteredFAs.length > 0 ? (
+                  filteredFAs.map((fa) => {
+                    const selected = filterFA === fa.name;
+                    return (
+                      <Pressable
+                        key={fa.name}
+                        style={[s.faItem, selected && s.faItemActive]}
+                        onPress={() => setFilterFA(selected ? "" : fa.name)}
+                      >
+                        <Ionicons name="person-outline" size={14} color={selected ? color.white : color.slate} />
+                        <Text style={[s.faItemText, selected && s.faItemTextActive]}>{fa.name}</Text>
+                        <Text style={[s.faItemCount, selected && s.faItemCountActive]}>({fa.count})</Text>
+                      </Pressable>
+                    );
+                  })
+                ) : (
+                  <Text style={s.faEmpty}>No FAs match your search</Text>
+                )}
+              </ScrollView>
+            </View>
           </View>
         ) : null}
 
         {/* ═══ LIST ═══ */}
-        {filtered.length > 0 ? (
-          filtered.map((v) => (
-            <VisitCard key={v.id} visit={v} onPress={() => router.push(`/visit-detail/${v.id}`)} />
-          ))
+        {tab === "upcoming" && groupedByFA ? (
+          groupedByFA.length > 0 ? (
+            groupedByFA.map(([faName, visits]) => (
+              <View key={faName}>
+                <FASectionHeader name={faName} />
+                {visits.map((v) => (
+                  <VisitCard key={v.id} visit={v} onPress={() => router.push(`/visit-detail/${v.id}`)} />
+                ))}
+              </View>
+            ))
+          ) : (
+            <EmptyState icon="calendar-outline" title="No visits found" subtitle="Try adjusting your search or filters" />
+          )
         ) : (
-          <EmptyState icon="calendar-outline" title="No visits found" subtitle="Try adjusting your search or filters" />
+          filtered.length > 0 ? (
+            filtered.map((v) => (
+              <VisitCard key={v.id} visit={v} onPress={() => router.push(`/visit-detail/${v.id}`)} />
+            ))
+          ) : (
+            <EmptyState icon="calendar-outline" title="No visits found" subtitle="Try adjusting your search or filters" />
+          )
         )}
 
         <View style={{ height: 24 }} />
@@ -305,6 +399,23 @@ const s = StyleSheet.create({
   filterChipText: { fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
   filterChipTextActive: { color: color.white },
 
+  faFilterSection: { marginTop: 4, gap: 6 },
+  faFilterHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
+  faFilterLabel: { fontSize: font.sm, fontWeight: weight.bold, color: color.navy, flex: 1 },
+  faFilterClear: { fontSize: font.sm, fontWeight: weight.semibold, color: color.orange },
+  faSearchInput: {
+    backgroundColor: "#F3F4F6", borderRadius: radius.sm, paddingHorizontal: 10, height: 34,
+    fontSize: font.md, color: color.text,
+  },
+  faList: { maxHeight: 160, gap: 2 },
+  faItem: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 8, borderRadius: radius.sm },
+  faItemActive: { backgroundColor: color.navy },
+  faItemText: { fontSize: font.md, color: color.text, flex: 1 },
+  faItemTextActive: { color: color.white },
+  faItemCount: { fontSize: font.sm, color: color.muted },
+  faItemCountActive: { color: color.white, opacity: 0.8 },
+  faEmpty: { fontSize: font.sm, color: color.muted, textAlign: "center", paddingVertical: 8 },
+
   visitCard: {
     flexDirection: "row", alignItems: "center", backgroundColor: color.white,
     borderRadius: radius.xl, borderWidth: 1, borderColor: color.border,
@@ -328,5 +439,9 @@ const s = StyleSheet.create({
   hotPill: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: color.orange + "12", paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6 },
   hotPillText: { fontSize: 8, fontWeight: weight.bold, color: color.orange },
 
-  visitCardV2: {},
+  faSectionHeader: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingVertical: 8, paddingHorizontal: 4, marginTop: 4, marginBottom: 2,
+  },
+  faSectionText: { fontSize: font.md, fontWeight: weight.bold, color: color.navy },
 });

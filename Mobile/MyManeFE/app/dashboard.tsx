@@ -108,7 +108,7 @@ export default function DashboardScreen() {
   }, []);
 
   const stats = getTodayStats();
-  const todayVisits = getAllVisits().filter((v) => getComputedTab(v) === "today" && getEffectiveStatus(v.id) !== "Completed");
+  const todayVisits = getAllVisits().filter((v) => getComputedTab(v) === "today");
   const nextVisit = getNextVisit();
   const [pendingIds, setPendingIds] = useState<string[]>(() => getPendingReconfirmations());
   const [confirmedSet, setConfirmedSet] = useState<Set<string>>(new Set());

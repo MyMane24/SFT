@@ -129,6 +129,32 @@ export async function completeVisit(
   }
 }
 
+export interface ApiActivityLog {
+  id: number;
+  type: string;
+  message: string;
+  createdAt: string;
+  userId: number;
+  siteVisitId: number | null;
+  leadId: number | null;
+  leadName: string | null;
+  visitStatus: string | null;
+  eventType: string;
+}
+
+export async function getActivityLogs(token: string, limit: number = 50): Promise<ApiActivityLog[]> {
+  const url = `${getApiUrl()}/api/admin/activities?limit=${limit}`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const error: any = new Error(`Failed to fetch activities (${res.status})`);
+    error.status = res.status;
+    throw error;
+  }
+  return res.json();
+}
+
 export async function activateEmployee(
   email: string,
   mobileNumber: string,

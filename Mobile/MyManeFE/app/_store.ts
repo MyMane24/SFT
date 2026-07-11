@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getToken, getSiteVisits, startVisit as apiStartVisit, completeVisit, logout as apiLogout } from "./_api";
+import { getToken, getSiteVisits, startVisit as apiStartVisit, completeVisit, logout as apiLogout, getActivityLogs } from "./_api";
+import type { ApiActivityLog } from "./_api";
 
 /* ───────── TYPES ───────── */
 
@@ -30,6 +31,7 @@ export interface Visit {
   status: VisitStatus;
   reconfirmation: ReconfStatus;
   assignedBy: string;
+  fieldAssociateName?: string;
   outcome?: string;
   reportStatus?: string;
   completedAt?: string;
@@ -283,6 +285,7 @@ export async function clearUserActivities() {
   state.visitWorkflows = {};
   state.reconfirmationOverrides = {};
   state.evidence = {};
+  _apiActivities = [];
   try {
     await AsyncStorage.removeItem(STORAGE_KEY);
   } catch { /* ignore */ }
@@ -314,13 +317,43 @@ let _realClientDetails: Record<string, ClientDetail> = {};
 let _realProperties: Record<string, PropertyInfo[]> = {};
 let _realBriefProperties: Record<string, PropertyBrief[]> = {};
 
+let _apiActivities: ApiActivityLog[] = [];
+let _apiActivitiesLoading = false;
+
+export async function fetchActivities(token: string) {
+  _apiActivitiesLoading = true;
+  notify();
+  try {
+    _apiActivities = await getActivityLogs(token);
+  } catch {
+    _apiActivities = [];
+  }
+  _apiActivitiesLoading = false;
+  notify();
+}
+
+export async function refreshActivities() {
+  const token = await getToken();
+  if (token) {
+    await fetchActivities(token);
+  }
+}
+
+export function formatTimeHHmm(d: Date): string {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function parseScheduledAt(iso: string): Date {
+  if (/[Z+-]/.test(iso)) return new Date(iso);
+  return new Date(iso + "+05:30");
+}
+
 function formatVisitTime(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  return formatTimeHHmm(parseScheduledAt(iso));
 }
 
 function formatVisitDate(iso: string): string {
-  const d = new Date(iso);
+  const d = parseScheduledAt(iso);
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const tomorrowStart = new Date(todayStart.getTime() + 86_400_000);
@@ -332,7 +365,7 @@ function formatVisitDate(iso: string): string {
 function computeTabForApiVisit(apiVisit: any): VisitTab {
   const status = apiVisit.status;
   if (status === 4 || status === 5) return "completed";
-  const sched = new Date(apiVisit.scheduledAt);
+  const sched = parseScheduledAt(apiVisit.scheduledAt);
   const now = new Date();
   const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
   if (sched <= todayEnd) return "today";
@@ -382,6 +415,8 @@ function mapApiVisitToVisit(apiVisit: any): Visit | null {
     status,
     reconfirmation: "Done" as ReconfStatus,
     assignedBy: apiVisit.assignedBy?.fullName || "Field Ops",
+    fieldAssociateName: apiVisit.fieldAssociate?.fullName || undefined,
+    completedAt: apiVisit.completedAt || undefined,
   };
 }
 
@@ -517,6 +552,7 @@ export async function syncOutcomeToBackend(visitId: string): Promise<void> {
 
   // Image upload to backend is disabled until website image support is connected.
   // Evidence is stored locally and can be uploaded in a future update.
+  refreshActivities();
   persist();
   notify();
 }
@@ -715,15 +751,16 @@ export function startVisit(id: string) {
   const current = getEffectiveStatus(id);
   if (current === "In Progress" || current === "Completed") return;
   setOverrideStatus(id, "In Progress");
-  addActivity("visit_started", id, `Visit started at ${CLIENT_DETAILS[id]?.locality || "location"}`);
 
   getToken().then(token => {
     if (!token) return;
     const numericId = parseInt(id.replace("API-", ""), 10);
     if (isNaN(numericId)) return;
-    apiStartVisit(token, numericId).catch(err => {
-      console.log(`[MyMane] Failed to sync startVisit: ${err.message}`);
-    });
+    apiStartVisit(token, numericId)
+      .then(() => refreshActivities())
+      .catch(err => {
+        console.log(`[MyMane] Failed to sync startVisit: ${err.message}`);
+      });
   });
 }
 
@@ -735,7 +772,7 @@ export function setOutcome(id: string, outcome: OutcomeReport) {
 
   w.outcome = outcome;
   const now = new Date();
-  const time = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  const time = formatTimeHHmm(now);
   const dateStr = now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   w.completedAt = time;
   w.submittedAt = `${dateStr}, ${time}`;
@@ -772,6 +809,17 @@ export function getComputedTab(visit: Visit): VisitTab {
 
 export function getAllVisits(): Visit[] {
   return ALL_VISITS;
+}
+
+export function getUniqueFieldAssociates(): { name: string; count: number }[] {
+  const map = new Map<string, number>();
+  for (const v of ALL_VISITS) {
+    const name = v.fieldAssociateName;
+    if (name) map.set(name, (map.get(name) || 0) + 1);
+  }
+  return Array.from(map.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function getTodayVisits(): Visit[] {
@@ -862,18 +910,95 @@ function deduplicateActivities() {
   }
 }
 
+function mapApiLogToActivity(log: ApiActivityLog): Activity | null {
+  if (!log.siteVisitId || !log.leadId) return null;
+  const visitId = makeApiVisitId(log.siteVisitId);
+  let type: ActivityType;
+  switch (log.eventType) {
+    case "visit_started": type = "visit_started"; break;
+    case "visit_completed": type = "visit_completed"; break;
+    default: type = "outcome_submitted";
+  }
+  const ts = new Date(log.createdAt);
+  const now = new Date();
+  const isToday = ts.toDateString() === now.toDateString();
+  const weekAgo = new Date(now.getTime() - 7 * 86400000);
+  const date = isToday ? "today" : (ts >= weekAgo ? "week" : "today");
+  return {
+    id: `API-ACT-${log.id}`,
+    type,
+    visitId,
+    client: log.leadName || "",
+    timestamp: formatTimeHHmm(ts),
+    description: log.message,
+    date,
+    sortKey: ts.getTime(),
+    dedupKey: `${visitId}|${type}`,
+  };
+}
+
+function mergeActivities(primary: Activity[], secondary: Activity[]): Activity[] {
+  const seen = new Set<string>();
+  for (const a of primary) {
+    if (a.dedupKey) seen.add(a.dedupKey);
+  }
+  return [...primary, ...secondary.filter((a) => a.dedupKey && !seen.has(a.dedupKey))];
+}
+
+function completedVisitActivities(): Activity[] {
+  const now = new Date();
+  return ALL_VISITS
+    .filter((v) => getEffectiveStatus(v.id) === "Completed")
+    .map((v) => {
+      const completedAt = v.completedAt ? new Date(v.completedAt) : now;
+      const isToday = completedAt.toDateString() === now.toDateString();
+      const weekAgo = new Date(now.getTime() - 7 * 86400000);
+      const timeStr = formatTimeHHmm(completedAt);
+      return {
+        id: `COMPLETED-${v.id}`,
+        type: "visit_completed" as ActivityType,
+        visitId: v.id,
+        client: v.client,
+        timestamp: timeStr,
+        description: `Completed site visit — ${v.client}`,
+        date: isToday ? "today" : (completedAt >= weekAgo ? "week" : "today"),
+        sortKey: completedAt.getTime(),
+        dedupKey: `${v.id}|visit_completed`,
+      };
+    });
+}
+
 export function getActivities(filter: "today" | "week"): Activity[] {
+  const completed = completedVisitActivities();
+  if (_apiActivities.length > 0) {
+    const apiActivities = _apiActivities
+      .map(mapApiLogToActivity)
+      .filter((a): a is Activity => a !== null);
+    const merged = mergeActivities(apiActivities, completed);
+    return merged
+      .filter((a) => filter === "week" ? true : a.date === filter)
+      .sort((a, b) => b.sortKey - a.sortKey);
+  }
   sanitizeActivityIds();
   deduplicateActivities();
-  return state.activities
+  const merged = mergeActivities(state.activities, completed);
+  return merged
     .filter((a) => filter === "week" ? (a.date === "today" || a.date === "week") : a.date === filter)
     .sort((a, b) => b.sortKey - a.sortKey);
 }
 
 export function getAllActivities(): Activity[] {
+  const completed = completedVisitActivities();
+  if (_apiActivities.length > 0) {
+    const apiActivities = _apiActivities
+      .map(mapApiLogToActivity)
+      .filter((a): a is Activity => a !== null);
+    return mergeActivities(apiActivities, completed)
+      .sort((a, b) => b.sortKey - a.sortKey);
+  }
   sanitizeActivityIds();
   deduplicateActivities();
-  return state.activities;
+  return mergeActivities(state.activities, completed);
 }
 
 export function getPendingReconfirmations(): string[] {

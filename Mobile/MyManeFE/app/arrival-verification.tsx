@@ -10,7 +10,7 @@ import { color, font, radius, shadow, space, weight } from "./_design";
 import { PressableScale } from "./_components";
 import {
   CLIENT_DETAILS, ALL_VISITS, addVisitEvidence, setArrivalStatus,
-  addArrivalActivity, startVisit, isArrived, getVisitEvidence,
+  addArrivalActivity, startVisit, isArrived, getVisitEvidence, formatTimeHHmm,
 } from "./_store";
 
 const COLORS = color;
@@ -18,7 +18,7 @@ const COLORS = color;
 function formatTimestamp(): string {
   const now = new Date();
   const dateStr = now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-  const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  const timeStr = formatTimeHHmm(now);
   return `${dateStr}, ${timeStr}`;
 }
 

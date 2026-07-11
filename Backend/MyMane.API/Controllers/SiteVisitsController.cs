@@ -6,6 +6,7 @@ using MyMane.API.Data;
 using MyMane.API.Models;
 using System.IdentityModel.Tokens.Jwt;
 using MyMane.API.Services;
+using MyMane.API.Services.Public;
 
 namespace MyMane.API.Controllers;
 
@@ -16,11 +17,13 @@ public sealed class SiteVisitsController : ControllerBase
 {
     private readonly AppDbContext dbContext;
     private readonly ActivityLogService activityLog;
+    private readonly IActivityLogger legacyLogger;
 
-    public SiteVisitsController(AppDbContext dbContext, ActivityLogService activityLog)
+    public SiteVisitsController(AppDbContext dbContext, ActivityLogService activityLog, IActivityLogger legacyLogger)
     {
         this.dbContext = dbContext;
         this.activityLog = activityLog;
+        this.legacyLogger = legacyLogger;
     }
 
     [HttpGet]
@@ -193,7 +196,8 @@ public sealed class SiteVisitsController : ControllerBase
         }
 
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(assignerId, $"Assigned site visit to {fieldAssociate.FullName} for lead {request.LeadId}", "SiteVisit", visit.Id.ToString(), ct);
+        await activityLog.LogAsync(assignerId, $"Assigned site visit #{visit.Id} to {fieldAssociate.FullName} for lead {request.LeadId}", "SiteVisit", visit.Id.ToString(), ct);
+        await legacyLogger.LogAsync("SiteVisit", $"Assigned site visit #{visit.Id} to {fieldAssociate.FullName} for lead {request.LeadId}", assignerId, null);
 
         // Reload with includes
         var created = await dbContext.SiteVisits
@@ -222,7 +226,8 @@ public sealed class SiteVisitsController : ControllerBase
 
         visit.Status = SiteVisitStatus.InProgress;
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(uid, $"Started site visit {id}", "SiteVisit", id.ToString(), ct);
+        await activityLog.LogAsync(uid, $"Started site visit #{id}", "SiteVisit", id.ToString(), ct);
+        await legacyLogger.LogAsync("SiteVisit", $"Started site visit #{id}", uid, null);
         return NoContent();
     }
 
@@ -258,7 +263,8 @@ public sealed class SiteVisitsController : ControllerBase
             }
         }
 
-        await activityLog.LogAsync(uid, $"Completed site visit {id}", "SiteVisit", id.ToString(), ct);
+        await activityLog.LogAsync(uid, $"Completed site visit #{id}", "SiteVisit", id.ToString(), ct);
+        await legacyLogger.LogAsync("SiteVisit", $"Completed site visit #{id}", uid, null);
         return NoContent();
     }
 

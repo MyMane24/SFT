@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { color, font, radius, shadow, space, weight } from "./_design";
 import { BottomNav, Card, EmptyState, PressableScale, ScreenShell } from "./_components";
-import { type Activity, getActivities, subscribe, getEffectiveStatus } from "./_store";
+import { type Activity, getActivities, subscribe, getEffectiveStatus, refreshActivities } from "./_store";
 
 type ActivityFilter = "today" | "week";
 
@@ -58,7 +58,10 @@ function ActivityTimeline({ items }: { items: Activity[] }) {
 export default function ActivityScreen() {
   const [activeFilter, setActiveFilter] = useState<ActivityFilter>("today");
   const [, forceUpdate] = useState(0);
-  useEffect(() => subscribe(() => forceUpdate((n) => n + 1)), []);
+  useEffect(() => {
+    refreshActivities();
+    return subscribe(() => forceUpdate((n) => n + 1));
+  }, []);
 
   const filtered = getActivities(activeFilter);
 
