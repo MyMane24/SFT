@@ -1,10 +1,56 @@
-# docker-compose.yml
 services:
   db:
     image: postgres:16
+    restart: always
     environment:
       POSTGRES_DB: mymane_crm
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgress
+      POSTGRES_PASSWORD: crmpassword123
     ports:
-      - "5432:5432"
+      - "5433:5432"
+    volumes:
+      - mymane_crm_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mymane_crm"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  backend:
+    build:
+      context: ./Backend/MyMane.API
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=mymane_crm;Username=postgres;Password=crmpassword123
+      Jwt__Key: "REPLACE_WITH_A_LONG_RANDOM_SECRET_KEY_FOR_MVP"
+      InternalApi__ApiKey: "_c1i05ShMdg13Fqye7JQsXbjvfmtkA28NT1w-IsIi0o"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "7250:8080"
+    networks:
+      - default
+      - mymane-shared
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "5174:80"
+
+volumes:
+  mymane_crm_db_data:
+
+networks:
+  default:
+  mymane-shared:
+    external: true
