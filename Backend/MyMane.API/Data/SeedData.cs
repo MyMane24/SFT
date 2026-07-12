@@ -29,30 +29,28 @@ public static class SeedData
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // Update existing users' emails to match frontend demo credentials and reset passwords
-        var userUpdates = new[]
+        // Single OpsHead safeguard account - only created if Users table is completely empty
+        if (!await dbContext.Users.AnyAsync(cancellationToken))
         {
-            new { Id = 2, NewEmail = "ops.head@company.com",   Password = "Ops@123" },
-            new { Id = 1, NewEmail = "admin@mymane.local",     Password = "Admin@123" },
-            new { Id = 3, NewEmail = "sales.associate@company.com", Password = "Sales@123" },
-            new { Id = 4, NewEmail = "field.associate@company.com", Password = "Field@123" },
-            new { Id = 5, NewEmail = "doc.executive@company.com",   Password = "DocExe@123" },
-            new { Id = 7, NewEmail = "core.team@company.com",       Password = "Core@123" },
-            new { Id = 9, NewEmail = "founder@company.com",         Password = "Founder@123" },
-        };
-        foreach (var u in userUpdates)
-        {
-            var user = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == u.Id, cancellationToken);
-            if (user is not null)
+            var opsHeadRole = await dbContext.Roles
+                .FirstAsync(r => r.Name == "OpsHead", cancellationToken);
+
+            dbContext.Users.Add(new AppUser
             {
-                user.Email = u.NewEmail;
-                user.PasswordHash = hasher.HashPassword(u.Password);
-            }
+                FullName = "Ops Head",
+                Email = "opshead@mymane.com",
+                MobileNumber = "9876543210",
+                PasswordHash = hasher.HashPassword("Opshead@123"),
+                RoleId = opsHeadRole.Id,
+                IsActive = true,
+                IsVerified = true,
+                IsRegistered = true
+            });
+
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        // ─── Seed legacy/public entity reference data ────────────────
+        // Seed legacy/public entity reference data
         var propertyTypes = new Dictionary<string, PropertyTypeName>
         {
             ["House"] = PropertyTypeName.House,
