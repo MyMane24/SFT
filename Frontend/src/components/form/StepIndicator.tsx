@@ -8,7 +8,7 @@ interface StepIndicatorProps {
 
 export function StepIndicator({ currentStep, totalSteps }: StepIndicatorProps) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-3">
       {Array.from({ length: totalSteps }, (_, i) => i + 1).map((step, idx) => {
         const isComplete = step < currentStep;
         const isActive = step === currentStep;
@@ -16,9 +16,9 @@ export function StepIndicator({ currentStep, totalSteps }: StepIndicatorProps) {
 
         return (
           <React.Fragment key={step}>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <div
-                className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold transition-all ${
+                className={`flex items-center justify-center w-10 h-10 rounded-full text-[15px] font-semibold transition-all ${
                   isComplete
                     ? "bg-orange-500 text-white"
                     : isActive
@@ -26,11 +26,11 @@ export function StepIndicator({ currentStep, totalSteps }: StepIndicatorProps) {
                     : "bg-gray-100 text-gray-400"
                 }`}
               >
-                {isComplete ? <Check size={16} /> : step}
+                {isComplete ? <Check size={18} /> : step}
               </div>
               {!isLast && (
                 <div
-                  className={`w-8 h-0.5 sm:w-12 ${
+                  className={`w-10 h-0.5 sm:w-14 ${
                     isComplete ? "bg-orange-400" : "bg-gray-200"
                   }`}
                 />

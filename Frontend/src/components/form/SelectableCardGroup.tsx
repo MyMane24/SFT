@@ -22,9 +22,9 @@ interface SelectableCardGroupProps {
 }
 
 const SIZE_STYLES = {
-  lg: "p-5 min-h-[100px]",
-  md: "p-4 min-h-[80px]",
-  sm: "p-3 min-h-[60px]",
+  lg: "p-6 min-h-[120px]",
+  md: "p-5 min-h-[100px]",
+  sm: "p-4 min-h-[80px]",
 };
 
 export function SelectableCardGroup({
@@ -39,10 +39,10 @@ export function SelectableCardGroup({
   size = "md",
 }: SelectableCardGroupProps) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {label && (
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-sm font-semibold text-gray-900">{label}</span>
+        <div className="flex items-baseline gap-2">
+          <span className="text-[15px] font-medium text-gray-900">{label}</span>
           {required && <span className="text-xs text-red-500">*</span>}
           {description && <span className="text-xs text-gray-400">({description})</span>}
         </div>
@@ -50,8 +50,8 @@ export function SelectableCardGroup({
       <div
         className={
           layout === "grid"
-            ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-            : "flex flex-wrap gap-3"
+            ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+            : "flex flex-wrap gap-4"
         }
       >
         {options.map((opt) => {
@@ -70,8 +70,8 @@ export function SelectableCardGroup({
               } ${opt.color || ""}`}
             >
               {selected && (
-                <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-orange-500 flex items-center justify-center">
-                  <Check size={12} className="text-white" />
+                <div className="absolute top-3 right-3 w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center">
+                  <Check size={14} className="text-white" />
                 </div>
               )}
               {opt.icon && (
@@ -80,7 +80,7 @@ export function SelectableCardGroup({
                 </div>
               )}
               <span
-                className={`text-sm font-semibold ${
+                className={`text-[15px] font-semibold ${
                   selected ? "text-orange-700" : "text-gray-800"
                 }`}
               >

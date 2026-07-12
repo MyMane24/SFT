@@ -94,16 +94,16 @@ export function MobileNumberInput({
 
   return (
     <div className="flex flex-col gap-2">
-      {label && <span className="text-sm font-medium text-gray-900">{label}</span>}
+      {label && <span className="text-[15px] font-medium text-gray-900">{label}</span>}
       <div className="relative">
-        <Phone size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+        <Phone size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
         <input
           type="tel"
           inputMode="numeric"
           value={formatDisplay(value)}
           onChange={handleChange}
           placeholder={placeholder}
-          className={`w-full pl-9 pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 placeholder-gray-400 font-mono tracking-wider ${
+          className={`w-full pl-11 pr-4 py-3 text-base border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent text-gray-900 placeholder:text-[15px] placeholder-gray-400 font-mono tracking-wider min-h-[52px] ${
             error || status === "invalid"
               ? "border-red-500 focus:ring-red-500"
               : status === "found"
