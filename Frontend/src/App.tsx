@@ -27,6 +27,7 @@ import AddLeadHome from "./pages/AddLead/AddLeadHome";
 import AddLeadBuyer from "./pages/AddLead/AddLeadBuyer";
 import AddLeadSeller from "./pages/AddLead/AddLeadSeller";
 import AddLeadRental from "./pages/AddLead/AddLeadRental";
+import AddLeadLease from "./pages/AddLead/AddLeadLease";
 
 const ROLE_ACCESS: Record<string, string[]> = {
   "/lead/:leadId": ["CRS"],
@@ -168,6 +169,18 @@ function AppRoutes() {
               <RoleGuard path="/add-lead">
                 <LeadWizardProvider>
                   <AddLeadRental />
+                </LeadWizardProvider>
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/add-lead/lease"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/add-lead">
+                <LeadWizardProvider>
+                  <AddLeadLease />
                 </LeadWizardProvider>
               </RoleGuard>
             </ProtectedRoute>

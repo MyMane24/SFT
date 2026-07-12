@@ -22,8 +22,8 @@ const LEAD_TYPES = [
     bgGradient: "from-orange-50 to-white",
   },
   {
-    type: "rental" as const,
-    title: "Rental Lead",
+    type: "lease" as const,
+    title: "Lease Lead",
     description: "A tenant looking for a property on rent or lease.",
     icon: <Building2 size={32} />,
     color: "bg-white border-gray-200 hover:border-blue-400",
