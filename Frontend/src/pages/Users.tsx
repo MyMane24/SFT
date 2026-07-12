@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
-import { Card } from "../components/ui/Card";
 import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
 import { RoleLabels } from "../types";
+import {
+  Search, ChevronLeft, ChevronRight,
+  MoreHorizontal, ToggleRight, ToggleLeft, X, UserPlus,
+} from "lucide-react";
 
 interface UserRecord {
   id: number;
@@ -13,296 +16,300 @@ interface UserRecord {
   email: string | null;
   roleName: string;
   isActive: boolean;
+  isRegistered: boolean;
   createdAt: string;
+}
+
+function StatusBadge({ isActive, isRegistered }: { isActive: boolean; isRegistered: boolean }) {
+  if (!isActive) return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 ring-1 ring-red-600/20">Inactive</span>;
+  if (!isRegistered) return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 ring-1 ring-amber-600/20">Provisioned</span>;
+  return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20">Active</span>;
 }
 
 export default function UsersPage() {
   const { token } = useAuth();
   const [users, setUsers] = useState<UserRecord[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(10);
   const [roles, setRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [sortValue, setSortValue] = useState("newest");
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [roleName, setRoleName] = useState("SalesAssociate");
-
-  const filteredUsers = roleFilter
-    ? users.filter((u) => u.roleName === roleFilter)
-    : users;
+  const [formRole, setFormRole] = useState("SalesAssociate");
+  const [createLoading, setCreateLoading] = useState(false);
 
   useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) setOpenDropdownId(null);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  const loadData = useCallback(async () => {
     if (!token) return;
-    Promise.all([apiService.getUsers(token), apiService.getRoles(token)])
-      .then(([u, r]) => {
-        setUsers(u as UserRecord[]);
-        setRoles(r as string[]);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [token]);
+    setLoading(true);
+    try {
+      const [sortBy, sortDir] = sortValue === "newest" ? ["createdAt", "desc"] as const
+        : sortValue === "oldest" ? ["createdAt", "asc"] as const
+        : sortValue === "name-asc" ? ["fullName", "asc"] as const
+        : ["fullName", "desc"] as const;
+
+      const [userResponse, roleResponse] = await Promise.all([
+        apiService.getUsersPaginated(token, page, pageSize, search, roleFilter, statusFilter, sortBy, sortDir),
+        apiService.getRoles(token)
+      ]);
+      setUsers(userResponse.users);
+      setTotalCount(userResponse.totalCount);
+      setRoles(roleResponse as string[]);
+    } catch {
+      setError("Failed to load users");
+    } finally {
+      setLoading(false);
+    }
+  }, [token, page, pageSize, search, roleFilter, statusFilter, sortValue]);
+
+  useEffect(() => { loadData(); }, [loadData]);
 
   const handleCreate = async () => {
-    if (!token || !fullName || !email || !roleName) return;
-    setError("");
-    setSuccess("");
+    if (!token || !fullName.trim() || !email.trim() || !formRole) return;
+    setError(""); setSuccess(""); setCreateLoading(true);
     try {
-      await apiService.createUser(token, {
-        fullName,
-        email,
-        roleName,
-      });
-      setSuccess(`User ${fullName} created`);
+      await apiService.createUser(token, { fullName: fullName.trim(), email: email.trim(), roleName: formRole });
+      setSuccess(`User ${fullName.trim()} created`);
       setShowCreate(false);
-      setFullName("");
-      setEmail("");
-      setRoleName("SalesAssociate");
-      const u = await apiService.getUsers(token);
-      setUsers(u as UserRecord[]);
+      setFullName(""); setEmail(""); setFormRole("SalesAssociate");
+      loadData();
     } catch (err: any) {
-      setError(err.message);
+      setError(err?.message || "Failed to create user");
+    } finally {
+      setCreateLoading(false);
     }
   };
-
-  const [editingRole, setEditingRole] = useState<number | null>(null);
-  const [newRole, setNewRole] = useState("");
 
   const handleToggleStatus = async (id: number, name: string) => {
     if (!token) return;
     try {
       await apiService.toggleUserStatus(token, id);
       setSuccess(`User ${name} status toggled`);
-      const u = await apiService.getUsers(token);
-      setUsers(u as UserRecord[]);
+      setOpenDropdownId(null);
+      loadData();
     } catch (err: any) {
       setError(err.message);
     }
   };
 
-  const handleRoleChange = async (id: number, name: string) => {
-    if (!token || !newRole) return;
-    try {
-      await apiService.assignUserRole(token, id, newRole);
-      setSuccess(
-        `Role changed to ${RoleLabels[newRole as keyof typeof RoleLabels] || newRole} for ${name}`,
-      );
-      setEditingRole(null);
-      setNewRole("");
-      const u = await apiService.getUsers(token);
-      setUsers(u as UserRecord[]);
-    } catch (err: any) {
-      setError(err.message);
-    }
-  };
-
-  if (loading) return <div className="p-6 text-gray-500">Loading...</div>;
+  const totalPages = Math.ceil(totalCount / pageSize);
+  const pages: number[] = [];
+  for (let i = Math.max(1, page - 2); i <= Math.min(totalPages, page + 2); i++) pages.push(i);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Team Management</h1>
-          <p className="text-gray-600 mt-1">Manage users, roles, and access</p>
-        </div>
-        <Button
-          variant="primary"
-          size="lg"
-          onClick={() => setShowCreate(!showCreate)}
-        >
-          + Add Employee
+        <h1 className="text-xl font-bold text-gray-900">Users</h1>
+        <Button variant="primary" onClick={() => setShowCreate(true)} size="sm">
+          <UserPlus size={15} /> Add Employee
         </Button>
       </div>
 
-      {error && (
-        <Alert type="error" message={error} onClose={() => setError("")} />
-      )}
-      {success && (
-        <Alert
-          type="success"
-          message={success}
-          onClose={() => setSuccess("")}
-        />
+      {(error || success) && (
+        <Alert type={error ? "error" : "success"} message={error || success} onClose={() => { setError(""); setSuccess(""); }} />
       )}
 
-      {showCreate && (
-        <Card title="Create Employee">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Full Name *
-              </label>
-              <input
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="border border-gray-300 rounded px-3 py-2 w-full"
-                placeholder="John Doe"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Company Email *
-              </label>
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="border border-gray-300 rounded px-3 py-2 w-full"
-                placeholder="employee@mymane.com"
-              />
-            </div>
-            {/* <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Password *
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="border border-gray-300 rounded px-3 py-2 w-full"
-                placeholder="••••••••"
-              />
-            </div> */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Role *
-              </label>
-              <select
-                value={roleName}
-                onChange={(e) => setRoleName(e.target.value)}
-                className="border border-gray-300 rounded px-3 py-2 w-full"
-              >
-                {roles.map((r) => (
-                  <option key={r} value={r}>
-                    {RoleLabels[r as keyof typeof RoleLabels] || r}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="mt-4">
-            <Button onClick={handleCreate} isLoading={loading}>
-              Create Employee
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      <div className="overflow-x-auto">
-        <div className="mb-4 flex gap-2 items-center">
-          <label className="text-sm font-medium text-gray-700">
-            Filter by role:
-          </label>
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="border border-gray-300 rounded px-3 py-1.5 text-sm"
-          >
-            <option value="">All Roles</option>
-            {roles.map((r) => (
-              <option key={r} value={r}>
-                {RoleLabels[r as keyof typeof RoleLabels] || r}
-              </option>
-            ))}
-          </select>
+      {/* Toolbar: search, filters, sort */}
+      <div className="flex flex-wrap items-center gap-3 bg-white rounded-lg border border-gray-200 px-4 py-3 shadow-sm">
+        <div className="relative flex-1 min-w-[180px] max-w-xs">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input placeholder="Search name or email..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
+            className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
         </div>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left border-b">
-              <th className="pb-3 pr-4 font-semibold text-gray-900">Name</th>
-              <th className="pb-3 pr-4 font-semibold text-gray-900">Mobile</th>
-              <th className="pb-3 pr-4 font-semibold text-gray-900">Role</th>
-              <th className="pb-3 pr-4 font-semibold text-gray-900">Status</th>
-              <th className="pb-3 pr-4 font-semibold text-gray-900">Created</th>
-              <th className="pb-3 font-semibold text-gray-900">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredUsers.length === 0 && (
-              <tr>
-                <td colSpan={6} className="py-4 text-gray-500">
-                  No users found.
-                </td>
-              </tr>
-            )}
-            {filteredUsers.map((u) => (
-              <tr key={u.id} className="border-b hover:bg-gray-50">
-                <td className="py-3 pr-4 font-medium text-gray-900">
-                  {u.fullName}
-                </td>
-                <td className="py-3 pr-4 text-gray-600">{u.mobileNumber}</td>
-                <td className="py-3 pr-4">
-                  <span className="px-2 py-1 text-xs font-medium rounded bg-blue-100 text-blue-700">
-                    {RoleLabels[u.roleName as keyof typeof RoleLabels] ||
-                      u.roleName}
-                  </span>
-                </td>
-                <td className="py-3 pr-4">
-                  <span
-                    className={`px-2 py-1 text-xs font-medium rounded ${u.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
-                  >
-                    {u.isActive ? "Active" : "Inactive"}
-                  </span>
-                </td>
-                <td className="py-3 pr-4 text-gray-500">
-                  {new Date(u.createdAt).toLocaleDateString()}
-                </td>
-                <td className="py-3 flex gap-2 items-center">
-                  {editingRole === u.id ? (
-                    <div className="flex gap-1 items-center">
-                      <select
-                        value={newRole}
-                        onChange={(e) => setNewRole(e.target.value)}
-                        className="border border-gray-300 rounded px-2 py-1 text-xs"
-                      >
-                        {roles.map((r) => (
-                          <option key={r} value={r}>
-                            {RoleLabels[r as keyof typeof RoleLabels] || r}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        onClick={() => handleRoleChange(u.id, u.fullName)}
-                        className="text-xs text-green-600 hover:text-green-800 font-medium"
-                      >
-                        Save
-                      </button>
-                      <button
-                        onClick={() => {
-                          setEditingRole(null);
-                          setNewRole("");
-                        }}
-                        className="text-xs text-gray-500 hover:text-gray-700"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <span
-                      className="text-xs text-blue-600 hover:text-blue-800 cursor-pointer font-medium"
-                      onClick={() => {
-                        setEditingRole(u.id);
-                        setNewRole(u.roleName);
-                      }}
-                    >
-                      Change Role
-                    </span>
-                  )}
-                  <Button
-                    onClick={() => handleToggleStatus(u.id, u.fullName)}
-                    variant="outline"
-                    size="sm"
-                  >
-                    {u.isActive ? "Deactivate" : "Activate"}
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <select value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(1); }}
+          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+          <option value="">All Roles</option>
+          {roles.map(r => <option key={r} value={r}>{RoleLabels[r as keyof typeof RoleLabels] || r}</option>)}
+        </select>
+        <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+          <option value="">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Provisioned">Provisioned</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+        <select value={sortValue} onChange={e => { setSortValue(e.target.value); setPage(1); }}
+          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="name-asc">Name A–Z</option>
+          <option value="name-desc">Name Z–A</option>
+        </select>
       </div>
+
+      {/* Table */}
+      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        {loading ? (
+          <div className="p-4 space-y-3">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-gray-200 animate-pulse shrink-0" />
+                <div className="flex-1 space-y-1.5">
+                  <div className="h-3.5 bg-gray-200 rounded animate-pulse w-1/3" />
+                  <div className="h-3 bg-gray-100 rounded animate-pulse w-1/4" />
+                </div>
+                <div className="h-3 bg-gray-200 rounded animate-pulse w-16" />
+                <div className="h-3 bg-gray-200 rounded animate-pulse w-14" />
+                <div className="h-3 bg-gray-100 rounded animate-pulse w-20" />
+                <div className="h-3 bg-gray-200 rounded animate-pulse w-6" />
+              </div>
+            ))}
+          </div>
+        ) : users.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 px-4">
+            <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+              <UserPlus size={24} className="text-gray-400" />
+            </div>
+            <p className="text-gray-900 font-medium text-sm">No users found</p>
+            <p className="text-gray-500 text-xs mt-1">Try adjusting your search or filters</p>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 z-10">
+                  <tr className="border-b border-gray-200 bg-gray-50">
+                    <th className="text-left px-4 py-2.5 font-semibold text-gray-700 text-xs uppercase tracking-wider">Name</th>
+                    <th className="text-left px-4 py-2.5 font-semibold text-gray-700 text-xs uppercase tracking-wider">Email</th>
+                    <th className="text-left px-4 py-2.5 font-semibold text-gray-700 text-xs uppercase tracking-wider">Phone</th>
+                    <th className="text-left px-4 py-2.5 font-semibold text-gray-700 text-xs uppercase tracking-wider">Role</th>
+                    <th className="text-left px-4 py-2.5 font-semibold text-gray-700 text-xs uppercase tracking-wider">Status</th>
+                    <th className="text-left px-4 py-2.5 font-semibold text-gray-700 text-xs uppercase tracking-wider">Created</th>
+                    <th className="w-10 px-4 py-2.5" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map(u => (
+                    <tr key={u.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center text-orange-700 font-semibold text-xs shrink-0">
+                            {u.fullName.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="font-medium text-gray-900 text-sm">{u.fullName}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-gray-600 text-xs">{u.email || "—"}</td>
+                      <td className="px-4 py-2.5 text-gray-500 text-xs">{u.mobileNumber || "—"}</td>
+                      <td className="px-4 py-2.5">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700 ring-1 ring-blue-600/20">
+                          {RoleLabels[u.roleName as keyof typeof RoleLabels] || u.roleName}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5"><StatusBadge isActive={u.isActive} isRegistered={u.isRegistered} /></td>
+                      <td className="px-4 py-2.5 text-gray-400 text-xs whitespace-nowrap">
+                        {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-right relative">
+                        <div ref={openDropdownId === u.id ? dropdownRef : undefined}>
+                          <button onClick={() => setOpenDropdownId(openDropdownId === u.id ? null : u.id)}
+                            className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors">
+                            <MoreHorizontal size={15} />
+                          </button>
+                          {openDropdownId === u.id && (
+                            <div className="absolute right-0 top-full mt-1 z-20 w-40 bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                              <button onClick={() => handleToggleStatus(u.id, u.fullName)}
+                                className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
+                                {u.isActive ? <ToggleRight size={13} className="text-orange-500" /> : <ToggleLeft size={13} className="text-gray-400" />}
+                                {u.isActive ? "Deactivate" : "Activate"}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="flex items-center justify-between px-4 py-2.5 border-t border-gray-200 bg-gray-50/50">
+              <div className="text-xs text-gray-500">
+                Showing <span className="font-medium text-gray-700">{Math.min((page - 1) * pageSize + 1, totalCount)}</span>
+                {"–"}
+                <span className="font-medium text-gray-700">{Math.min(page * pageSize, totalCount)}</span>
+                {" of "}
+                <span className="font-medium text-gray-700">{totalCount}</span>
+                {" users"}
+              </div>
+              <div className="flex items-center gap-0.5">
+                <button disabled={page === 1} onClick={() => setPage(page - 1)}
+                  className="p-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed">
+                  <ChevronLeft size={14} className="text-gray-600" />
+                </button>
+                {pages.map(p => (
+                  <button key={p} onClick={() => setPage(p)}
+                    className={`min-w-[28px] h-7 rounded text-xs font-medium transition-colors ${p === page ? "bg-orange-500 text-white" : "text-gray-600 hover:bg-gray-100"}`}>
+                    {p}
+                  </button>
+                ))}
+                <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}
+                  className="p-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed">
+                  <ChevronRight size={14} className="text-gray-600" />
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Create Employee Modal */}
+      {showCreate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowCreate(false)}>
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-5" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-gray-900">Create Employee</h2>
+              <button onClick={() => setShowCreate(false)} className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Full Name *</label>
+                <input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="John Doe"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Company Email *</label>
+                <input value={email} onChange={e => setEmail(e.target.value)} placeholder="employee@mymane.com"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Role *</label>
+                <select value={formRole} onChange={e => setFormRole(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                  {roles.map(r => <option key={r} value={r}>{RoleLabels[r as keyof typeof RoleLabels] || r}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="mt-5 flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setShowCreate(false)} size="sm">Cancel</Button>
+              <Button onClick={handleCreate} isLoading={createLoading} size="sm">Create Employee</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ using MyMane.API.Data;
 using MyMane.API.Models;
 using System.IdentityModel.Tokens.Jwt;
 using MyMane.API.Services;
+using MyMane.API.Services.Public;
 
 namespace MyMane.API.Controllers;
 
@@ -16,16 +17,23 @@ public sealed class SiteVisitsController : ControllerBase
 {
     private readonly AppDbContext dbContext;
     private readonly ActivityLogService activityLog;
+    private readonly IActivityLogger legacyLogger;
 
-    public SiteVisitsController(AppDbContext dbContext, ActivityLogService activityLog)
+    public SiteVisitsController(AppDbContext dbContext, ActivityLogService activityLog, IActivityLogger legacyLogger)
     {
         this.dbContext = dbContext;
         this.activityLog = activityLog;
+        this.legacyLogger = legacyLogger;
     }
 
     [HttpGet]
     [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate,FieldAssociate")]
-    public async Task<ActionResult<IEnumerable<SiteVisit>>> GetAll(
+    public async Task<ActionResult> GetAll(
+        [FromQuery] int? page,
+        [FromQuery] int? pageSize,
+        [FromQuery] string? search,
+        [FromQuery] string? sortBy,
+        [FromQuery] string? sortDir,
         [FromQuery] int? fieldAssociateId,
         [FromQuery] string? status,
         [FromQuery] DateTime? dateFrom,
@@ -49,17 +57,72 @@ public sealed class SiteVisitsController : ControllerBase
         if (fieldAssociateId.HasValue)
             query = query.Where(v => v.FieldAssociateId == fieldAssociateId.Value);
 
+        // Capture the query before the status filter to compute cross-status counts
+        var countsQuery = query;
+
         if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<SiteVisitStatus>(status, true, out var vs))
             query = query.Where(v => v.Status == vs);
 
         if (dateFrom.HasValue)
+        {
             query = query.Where(v => v.ScheduledAt >= dateFrom.Value);
+            countsQuery = countsQuery.Where(v => v.ScheduledAt >= dateFrom.Value);
+        }
 
         if (dateTo.HasValue)
+        {
             query = query.Where(v => v.ScheduledAt <= dateTo.Value);
+            countsQuery = countsQuery.Where(v => v.ScheduledAt <= dateTo.Value);
+        }
 
-        var visits = await query.OrderByDescending(v => v.ScheduledAt).ToListAsync(ct);
-        return Ok(visits);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(v =>
+                (v.Lead != null && v.Lead.Name.ToLower().Contains(term)) ||
+                (v.Lead != null && v.Lead.MobileNumber.Contains(term)) ||
+                (v.FieldAssociate != null && v.FieldAssociate.FullName.ToLower().Contains(term)) ||
+                (v.MeetingPoint != null && v.MeetingPoint.ToLower().Contains(term)) ||
+                (v.Remarks != null && v.Remarks.ToLower().Contains(term)));
+        }
+
+        var ordered = sortBy?.ToLowerInvariant() switch
+        {
+            "scheduledat" => sortDir == "asc" ? query.OrderBy(v => v.ScheduledAt) : query.OrderByDescending(v => v.ScheduledAt),
+            "status" => sortDir == "asc" ? query.OrderBy(v => v.Status) : query.OrderByDescending(v => v.Status),
+            _ => query.OrderByDescending(v => v.ScheduledAt)
+        };
+
+        if (!page.HasValue && !pageSize.HasValue)
+        {
+            var all = await ordered.ToListAsync(ct);
+            return Ok(all);
+        }
+
+        var effectivePage = Math.Max(1, page ?? 1);
+        var effectivePageSize = Math.Clamp(pageSize ?? 20, 1, 100);
+
+        var totalCount = await ordered.CountAsync(ct);
+        var visits = await ordered
+            .Skip((effectivePage - 1) * effectivePageSize)
+            .Take(effectivePageSize)
+            .ToListAsync(ct);
+
+        // Compute counts per status for tab badges (respecting filters except status)
+        var statusCountList = await countsQuery
+            .GroupBy(v => v.Status)
+            .Select(g => new { Status = (int)g.Key, Count = g.Count() })
+            .ToListAsync(ct);
+        var statusCounts = statusCountList.ToDictionary(g => g.Status, g => g.Count);
+
+        return Ok(new
+        {
+            totalCount,
+            page = effectivePage,
+            pageSize = effectivePageSize,
+            statusCounts,
+            visits
+        });
     }
 
     [HttpPost("assign")]
@@ -96,13 +159,23 @@ public sealed class SiteVisitsController : ControllerBase
             return BadRequest($"Properties not found: {string.Join(", ", missing)}");
         }
 
+        // Validate scheduling is not in the past
+        // Normalise: if Kind is Unspecified, treat as local (India) time and convert to UTC
+        var scheduledUtc = request.ScheduledAt.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(request.ScheduledAt, DateTimeKind.Local).ToUniversalTime()
+            : request.ScheduledAt.ToUniversalTime();
+        if (scheduledUtc < DateTime.UtcNow)
+        {
+            return BadRequest("Cannot assign a visit to a past date.");
+        }
+
         var assignerId = GetCurrentUserId();
 
         var visit = new SiteVisit
         {
             LeadId = request.LeadId,
             FieldAssociateId = request.FieldAssociateId,
-            ScheduledAt = DateTime.SpecifyKind(request.ScheduledAt, DateTimeKind.Utc),
+            ScheduledAt = scheduledUtc,
             MeetingPoint = request.MeetingPoint,
             AssignedById = assignerId,
             AssignedAt = DateTime.UtcNow,
@@ -127,7 +200,8 @@ public sealed class SiteVisitsController : ControllerBase
         }
 
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(assignerId, $"Assigned site visit to {fieldAssociate.FullName} for lead {request.LeadId}", "SiteVisit", visit.Id.ToString(), ct);
+        await activityLog.LogAsync(assignerId, $"Assigned site visit #{visit.Id} to {fieldAssociate.FullName} for lead {request.LeadId}", "SiteVisit", visit.Id.ToString(), ct);
+        await legacyLogger.LogAsync("SiteVisit", $"Assigned site visit #{visit.Id} to {fieldAssociate.FullName} for lead {request.LeadId}", assignerId, null);
 
         // Reload with includes
         var created = await dbContext.SiteVisits
@@ -151,9 +225,13 @@ public sealed class SiteVisitsController : ControllerBase
         if (User.IsInRole("FieldAssociate") && visit.FieldAssociateId != uid)
             return Forbid();
 
+        if (visit.Status != SiteVisitStatus.Assigned)
+            return BadRequest("Only assigned visits can be started.");
+
         visit.Status = SiteVisitStatus.InProgress;
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(uid, $"Started site visit {id}", "SiteVisit", id.ToString(), ct);
+        await activityLog.LogAsync(uid, $"Started site visit #{id}", "SiteVisit", id.ToString(), ct);
+        await legacyLogger.LogAsync("SiteVisit", $"Started site visit #{id}", uid, null);
         return NoContent();
     }
 
@@ -163,6 +241,9 @@ public sealed class SiteVisitsController : ControllerBase
         var uid = GetCurrentUserId();
         var visit = await dbContext.SiteVisits.FirstOrDefaultAsync(v => v.Id == id, ct);
         if (visit is null) return NotFound();
+
+        if (visit.Status != SiteVisitStatus.InProgress)
+            return BadRequest("Only in-progress visits can be completed.");
 
         if (User.IsInRole("FieldAssociate") && visit.FieldAssociateId != uid)
             return Forbid();
@@ -186,7 +267,8 @@ public sealed class SiteVisitsController : ControllerBase
             }
         }
 
-        await activityLog.LogAsync(uid, $"Completed site visit {id}", "SiteVisit", id.ToString(), ct);
+        await activityLog.LogAsync(uid, $"Completed site visit #{id}", "SiteVisit", id.ToString(), ct);
+        await legacyLogger.LogAsync("SiteVisit", $"Completed site visit #{id}", uid, null);
         return NoContent();
     }
 

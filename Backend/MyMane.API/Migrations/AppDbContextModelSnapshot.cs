@@ -117,6 +117,10 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
                     b.HasIndex("MobileNumber")
                         .IsUnique()
                         .HasFilter("\"MobileNumber\" IS NOT NULL");

@@ -102,7 +102,7 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHub<WhatsAppHub>("/hubs/whatsapp");
 
-// Run DB seeder at startup
+// Run DB migrations + seeder at startup
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -110,20 +110,16 @@ using (var scope = app.Services.CreateScope())
     var hasher = services.GetRequiredService<PasswordHasherService>();
     try
     {
-        if (await db.Database.CanConnectAsync())
-        {
-            await SeedData.InitializeAsync(db, hasher, CancellationToken.None);
-        }
-        else
-        {
-            var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("SeedData");
-            logger.LogWarning("PostgreSQL is not available. Skipping database seeding.");
-        }
+        // Apply pending migrations (creates DB if needed).
+        // Migrations 2 (AddIsRegistered) and 4 (AddUniqueIndexOnUserEmail) are idempotent
+        // via IF NOT EXISTS / EXCEPTION blocks, so this works on both fresh and existing DBs.
+        await db.Database.MigrateAsync();
+        await SeedData.InitializeAsync(db, hasher, CancellationToken.None);
     }
     catch (Exception ex)
     {
-        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("SeedData");
-        logger.LogWarning(ex, "PostgreSQL is unavailable. Skipping database seeding.");
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("Database");
+        logger.LogWarning(ex, "Database setup failed. Skipping migrations and seeding.");
     }
 }
 

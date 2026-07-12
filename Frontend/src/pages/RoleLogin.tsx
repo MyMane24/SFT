@@ -254,6 +254,10 @@ export default function RoleLogin() {
         setApiError(
           "Backend database is not available. Please start PostgreSQL and try again.",
         );
+      } else if (message.includes("not activated") || message.includes("activate your account")) {
+        setApiError("Your account is not activated yet. Please activate your account first.");
+      } else if (message.includes("inactive")) {
+        setApiError("Your account is inactive. Please contact the administrator.");
       } else if (message.includes("401") || message.includes("Invalid")) {
         setApiError("Invalid Company Email or password.");
       } else {

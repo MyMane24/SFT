@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Phone, Search, CheckCircle, Loader2, AlertCircle } from "lucide-react";
+import { useAuth } from "../../hooks/useAuth";
+import { apiService } from "../../services/api";
 
 interface MobileNumberInputProps {
   value: string;
@@ -10,13 +12,6 @@ interface MobileNumberInputProps {
   onLookupResult?: (result: "found" | "new" | null) => void;
 }
 
-const EXISTING_CUSTOMERS = ["9876543210", "9988776655", "9123456780", "9000000001"];
-
-async function mockLookup(phone: string): Promise<"found" | "new"> {
-  await new Promise((r) => setTimeout(r, 800));
-  return EXISTING_CUSTOMERS.includes(phone) ? "found" : "new";
-}
-
 export function MobileNumberInput({
   value,
   onChange,
@@ -25,6 +20,7 @@ export function MobileNumberInput({
   error,
   onLookupResult,
 }: MobileNumberInputProps) {
+  const { token } = useAuth();
   const [status, setStatus] = useState<"idle" | "searching" | "found" | "new" | "invalid">("idle");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -32,6 +28,19 @@ export function MobileNumberInput({
     const digits = raw.replace(/\D/g, "").slice(0, 10);
     if (digits.length <= 5) return digits;
     return `${digits.slice(0, 5)} ${digits.slice(5)}`;
+  }
+
+  async function checkCustomer(phone: string) {
+    if (!token) { setStatus("new"); onLookupResult?.("new"); return; }
+    try {
+      const leads = await apiService.getLeads(token, { search: phone });
+      const exists = Array.isArray(leads) && leads.some(l => l.mobileNumber === phone);
+      setStatus(exists ? "found" : "new");
+      onLookupResult?.(exists ? "found" : "new");
+    } catch {
+      setStatus("new");
+      onLookupResult?.("new");
+    }
   }
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -42,16 +51,7 @@ export function MobileNumberInput({
 
     if (raw.length === 10) {
       setStatus("searching");
-      timerRef.current = setTimeout(async () => {
-        try {
-          const result = await mockLookup(raw);
-          setStatus(result);
-          onLookupResult?.(result);
-        } catch {
-          setStatus("invalid");
-          onLookupResult?.(null);
-        }
-      }, 600);
+      timerRef.current = setTimeout(() => checkCustomer(raw), 600);
     } else {
       setStatus(raw.length > 0 && raw.length < 10 ? "invalid" : "idle");
       onLookupResult?.(null);
@@ -59,9 +59,7 @@ export function MobileNumberInput({
   }
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, []);
 
   const statusIndicator = () => {

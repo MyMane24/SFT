@@ -57,6 +57,13 @@ export default function ScheduleVisitModal({ onClose, onSuccess }: Props) {
     if (!selectedFaId) { setError('Field Associate is required.'); return; }
     if (!meetingPoint.trim()) { setError('Meeting point is required.'); return; }
     if (!scheduledAt) { setError('Date & time is required.'); return; }
+    
+    // Check if scheduledAt is in the past
+    if (new Date(scheduledAt) < new Date()) {
+      setError('Cannot schedule a visit in the past.');
+      return;
+    }
+    
     if (selectedPropertyIds.length === 0) { setError('Select at least 1 property.'); return; }
 
     setSubmitting(true);
@@ -100,14 +107,25 @@ export default function ScheduleVisitModal({ onClose, onSuccess }: Props) {
             <label className="block text-sm font-medium text-gray-900">Lead *</label>
             <select
               value={selectedLeadId}
-              onChange={e => setSelectedLeadId(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
+              onChange={(e) => setSelectedLeadId(e.target.value)}
+              className="border border-gray-300 rounded-lg p-2 w-full"
             >
-              <option value="">Select lead</option>
-              {leads.map((l: any) => (
+              <option value="">Select Lead</option>
+              {leads.map(l => (
                 <option key={l.id} value={l.id}>{l.name} ({l.mobileNumber})</option>
               ))}
             </select>
+          </div>
+
+          {/* Scheduled At */}
+          <div className="flex flex-col gap-2">
+            <label className="block text-sm font-medium text-gray-900">Date & Time *</label>
+            <Input
+              type="datetime-local"
+              value={scheduledAt}
+              onChange={(e) => setScheduledAt(e.target.value)}
+              min={new Date().toISOString().slice(0, 16)}
+            />
           </div>
 
           {/* Field Associate */}
@@ -176,6 +194,7 @@ export default function ScheduleVisitModal({ onClose, onSuccess }: Props) {
             type="datetime-local"
             value={scheduledAt}
             onChange={e => setScheduledAt(e.target.value)}
+            min={new Date().toISOString().slice(0, 16)}
           />
 
           {/* Remarks */}
