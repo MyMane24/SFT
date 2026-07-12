@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
 using MyMane.API.Helpers;
 using MyMane.API.Models;
+using MyMane.API.Services;
 using MyMane.API.Services.Public;
 
 namespace MyMane.API.Controllers;
@@ -23,13 +24,13 @@ public class VerifyOtpRequestDto
 
 [ApiController]
 [Route("api/[controller]")]
-public class WhatsaAppOTPController : ControllerBase
+public class WhatsAppOTPController : ControllerBase
 {
-    private readonly WhatsaAppOTPService _otpService;
+    private readonly WhatsAppOTPService _otpService;
     private readonly AppDbContext _db;
     private readonly IActivityLogger _activityLogger;
 
-    public WhatsaAppOTPController(AppDbContext db, WhatsaAppOTPService otpService, IActivityLogger activityLogger)
+    public WhatsAppOTPController(AppDbContext db, WhatsAppOTPService otpService, IActivityLogger activityLogger)
     {
         _db = db;
         _otpService = otpService;

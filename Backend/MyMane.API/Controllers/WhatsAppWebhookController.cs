@@ -6,6 +6,7 @@ using MyMane.API.Data;
 using MyMane.API.Helpers;
 using MyMane.API.Hubs;
 using MyMane.API.Models;
+using MyMane.API.Services;
 using MyMane.API.Services.Public;
 
 namespace MyMane.API.Controllers;

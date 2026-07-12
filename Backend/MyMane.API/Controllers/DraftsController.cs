@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
 using MyMane.API.Models;
-using MyMane.API.Services.Public;
+using MyMane.API.Services;
 using System.Text.Json;
 
 namespace MyMane.API.Controllers;

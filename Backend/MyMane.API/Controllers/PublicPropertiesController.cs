@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
 using MyMane.API.Models;
+using MyMane.API.Services;
 using MyMane.API.Services.Public;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;

@@ -1,12 +1,8 @@
 using MyMane.API.Data;
 using MyMane.API.Models;
+using MyMane.API.Services;
 
 namespace MyMane.API.Services.Public;
-
-public interface IActivityLogger
-{
-    Task LogAsync(string type, string description, int? userId = null, int? propertyId = null, string? phoneNumber = null);
-}
 
 public class ActivityLogger : IActivityLogger
 {

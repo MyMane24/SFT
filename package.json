@@ -17,8 +17,5 @@
     "url": "https://github.com/MyMane24/MyMane_CRM/issues"
   },
   "homepage": "https://github.com/MyMane24/MyMane_CRM#readme",
-  "dependencies": {
-    "mysql2": "^3.22.5",
-    "pg": "^8.21.0"
-  }
+  "private": true
 }

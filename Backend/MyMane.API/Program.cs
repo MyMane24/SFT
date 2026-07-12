@@ -30,15 +30,16 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<PasswordHasherService>();
 builder.Services.AddScoped<ActivityLogService>();
+builder.Services.AddScoped<IActivityLogger>(sp => sp.GetRequiredService<ActivityLogService>());
 
 // ─── Public / website-facing services ────────────────────────────
 builder.Services.AddScoped<TokenService>();
-builder.Services.AddScoped<IActivityLogger, ActivityLogger>();
+builder.Services.AddScoped<ActivityLogger>();
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<ExternalAuthService>();
 builder.Services.AddScoped<WhatsAppSignatureValidator>();
-builder.Services.AddScoped<WhatsaAppOTPService>();
+builder.Services.AddScoped<WhatsAppOTPService>();
 builder.Services.AddScoped<GcsService>();
 
 builder.Services.AddHttpClient<WhatsAppService>();

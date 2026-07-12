@@ -51,7 +51,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ActivityLogs");
+                    b.ToTable("ActivityLogs", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Amenity", b =>
@@ -69,7 +69,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("amenities");
+                    b.ToTable("amenities", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.AppUser", b =>
@@ -93,9 +93,6 @@ namespace MyMane.API.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("IsRegistered")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsVerified")
@@ -126,7 +123,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Blog", b =>
@@ -170,7 +167,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("AuthorId");
 
-                    b.ToTable("blogs");
+                    b.ToTable("blogs", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.BlogImage", b =>
@@ -205,7 +202,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("BlogId");
 
-                    b.ToTable("blog_images");
+                    b.ToTable("blog_images", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.CommercialLandDetail", b =>
@@ -248,7 +245,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("LocationId");
 
-                    b.ToTable("commercial_land_details");
+                    b.ToTable("commercial_land_details", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.DocumentSubmission", b =>
@@ -309,7 +306,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("VerifiedById");
 
-                    b.ToTable("DocumentSubmissions");
+                    b.ToTable("DocumentSubmissions", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Escalation", b =>
@@ -365,7 +362,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("RaisedById");
 
-                    b.ToTable("Escalations");
+                    b.ToTable("Escalations", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.GMaps", b =>
@@ -399,7 +396,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("gmaps");
+                    b.ToTable("gmaps", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.HouseFlatDetail", b =>
@@ -464,7 +461,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("LocationId");
 
-                    b.ToTable("house_flat_details");
+                    b.ToTable("house_flat_details", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Lead", b =>
@@ -551,7 +548,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("MobileNumber");
 
-                    b.ToTable("Leads");
+                    b.ToTable("Leads", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.LegacyActivityLog", b =>
@@ -590,7 +587,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("activity_logs");
+                    b.ToTable("activity_logs", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Location", b =>
@@ -631,7 +628,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("locations");
+                    b.ToTable("locations", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Media", b =>
@@ -676,7 +673,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("PropertyId");
 
-                    b.ToTable("media");
+                    b.ToTable("media", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Notification", b =>
@@ -715,7 +712,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("notifications");
+                    b.ToTable("notifications", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Payment", b =>
@@ -752,7 +749,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("LeadId");
 
-                    b.ToTable("Payments");
+                    b.ToTable("Payments", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PgDetail", b =>
@@ -799,7 +796,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("LocationId");
 
-                    b.ToTable("pg_details");
+                    b.ToTable("pg_details", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Preference", b =>
@@ -821,7 +818,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("PreferenceId");
 
-                    b.ToTable("preferences");
+                    b.ToTable("preferences", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Project", b =>
@@ -859,7 +856,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("LocationId");
 
-                    b.ToTable("projects");
+                    b.ToTable("projects", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.ProjectAmenity", b =>
@@ -874,7 +871,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("AmenityId");
 
-                    b.ToTable("project_amenities");
+                    b.ToTable("project_amenities", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.ProjectDetail", b =>
@@ -911,7 +908,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("ProjectId");
 
-                    b.ToTable("project_details");
+                    b.ToTable("project_details", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Property", b =>
@@ -1019,7 +1016,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("VerifiedById");
 
-                    b.ToTable("Properties");
+                    b.ToTable("Properties", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PropertyAmenity", b =>
@@ -1034,7 +1031,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("AmenityId");
 
-                    b.ToTable("property_amenities");
+                    b.ToTable("property_amenities", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PropertyDraft", b =>
@@ -1068,7 +1065,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("property_drafts");
+                    b.ToTable("property_drafts", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PropertyEvaluation", b =>
@@ -1155,7 +1152,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("ReviewedById");
 
-                    b.ToTable("PropertyEvaluations");
+                    b.ToTable("PropertyEvaluations", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PropertyPreference", b =>
@@ -1170,7 +1167,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("PreferenceId");
 
-                    b.ToTable("property_preferences");
+                    b.ToTable("property_preferences", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PropertyRequirement", b =>
@@ -1279,7 +1276,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("property_requirements");
+                    b.ToTable("property_requirements", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PublicListingType", b =>
@@ -1296,7 +1293,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("listing_types");
+                    b.ToTable("listing_types", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PublicProperty", b =>
@@ -1333,7 +1330,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("PropertyTypeId");
 
-                    b.ToTable("properties");
+                    b.ToTable("properties", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PublicPropertyPricing", b =>
@@ -1361,7 +1358,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("PropertyId");
 
-                    b.ToTable("property_pricing");
+                    b.ToTable("property_pricing", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PublicPropertyType", b =>
@@ -1378,7 +1375,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("property_types");
+                    b.ToTable("property_types", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Review", b =>
@@ -1416,7 +1413,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("ReviewerId");
 
-                    b.ToTable("reviews");
+                    b.ToTable("reviews", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Role", b =>
@@ -1437,7 +1434,7 @@ namespace MyMane.API.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("Roles");
+                    b.ToTable("Roles", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.SavedItem", b =>
@@ -1474,7 +1471,7 @@ namespace MyMane.API.Migrations
                     b.HasIndex("UserId", "PropertyId")
                         .IsUnique();
 
-                    b.ToTable("saved_items");
+                    b.ToTable("saved_items", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.ShopDetail", b =>
@@ -1524,7 +1521,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("LocationId");
 
-                    b.ToTable("shop_details");
+                    b.ToTable("shop_details", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.SiteVisit", b =>
@@ -1578,7 +1575,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("LeadId");
 
-                    b.ToTable("SiteVisits");
+                    b.ToTable("SiteVisits", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.SiteVisitProperty", b =>
@@ -1593,7 +1590,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("PropertyId");
 
-                    b.ToTable("SiteVisitProperties");
+                    b.ToTable("SiteVisitProperties", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.UserRefreshToken", b =>
@@ -1624,7 +1621,7 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("user_refresh_tokens");
+                    b.ToTable("user_refresh_tokens", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Visit", b =>
@@ -1652,7 +1649,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("visits");
+                    b.ToTable("visits", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.WhatsAppConversationState", b =>
@@ -1697,7 +1694,7 @@ namespace MyMane.API.Migrations
                     b.HasIndex("Phone")
                         .IsUnique();
 
-                    b.ToTable("whatsapp_conversation_states");
+                    b.ToTable("whatsapp_conversation_states", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.WhatsAppMessage", b =>
@@ -1746,7 +1743,7 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("whatsapp_messages");
+                    b.ToTable("whatsapp_messages", (string)null);
                 });
 
             modelBuilder.Entity("MyMane.API.Models.AppUser", b =>

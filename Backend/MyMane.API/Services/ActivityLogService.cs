@@ -3,7 +3,7 @@ using MyMane.API.Models;
 
 namespace MyMane.API.Services;
 
-public sealed class ActivityLogService(AppDbContext dbContext)
+public sealed class ActivityLogService(AppDbContext dbContext) : IActivityLogger
 {
     public async Task LogAsync(int? userId, string action, string? entityType = null, string? entityId = null, CancellationToken ct = default)
     {
@@ -16,5 +16,18 @@ public sealed class ActivityLogService(AppDbContext dbContext)
             Timestamp = DateTime.UtcNow
         });
         await dbContext.SaveChangesAsync(ct);
+    }
+
+    public async Task LogAsync(string type, string description, int? userId = null, int? propertyId = null, string? phoneNumber = null)
+    {
+        dbContext.ActivityLogs.Add(new ActivityLog
+        {
+            UserId = userId,
+            Action = description,
+            EntityType = type,
+            EntityId = propertyId?.ToString(),
+            Timestamp = DateTime.UtcNow
+        });
+        await dbContext.SaveChangesAsync();
     }
 }

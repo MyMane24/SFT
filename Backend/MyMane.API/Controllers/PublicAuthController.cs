@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
 using MyMane.API.Models;
+using MyMane.API.Services;
 using MyMane.API.Services.Public;
 using System.IdentityModel.Tokens.Jwt;
 using System.Text.RegularExpressions;
@@ -19,7 +20,7 @@ public class PublicAuthController : ControllerBase
     private readonly IWebHostEnvironment _env;
     private readonly IConfiguration _config;
     private readonly ExternalAuthService _externalAuthService;
-    private readonly WhatsaAppOTPService _otpService;
+    private readonly WhatsAppOTPService _otpService;
 
     public PublicAuthController(
         AppDbContext db,
@@ -28,7 +29,7 @@ public class PublicAuthController : ControllerBase
         IWebHostEnvironment env,
         IConfiguration config,
         ExternalAuthService externalAuthService,
-        WhatsaAppOTPService otpService)
+        WhatsAppOTPService otpService)
     {
         _db = db;
         _tokenService = tokenService;
