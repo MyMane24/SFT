@@ -28,7 +28,9 @@ public sealed class InternalLeadsController : ControllerBase
         return Ok(new { status = "ok", service = "InternalLeads" });
     }
 
-    // Real endpoint: receives a website enquiry and creates a CRM Lead.
+    // Real endpoint: receives a website enquiry.
+    // If the mobile number is new, creates a Lead.
+    // If the mobile number already has a Lead, appends this enquiry as a note on the existing Lead instead of rejecting it.
     [HttpPost]
     public async Task<IActionResult> Create(InternalLeadRequest request, CancellationToken ct)
     {
@@ -38,9 +40,26 @@ public sealed class InternalLeadsController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.MobileNumber))
             return BadRequest(new { message = "Name and MobileNumber are required." });
 
-        var mobileExists = await dbContext.Leads.AnyAsync(l => l.MobileNumber == request.MobileNumber, ct);
-        if (mobileExists)
-            return Conflict(new { message = "A lead with this mobile number already exists.", existingMobile = request.MobileNumber });
+        var existingLead = await dbContext.Leads.FirstOrDefaultAsync(l => l.MobileNumber == request.MobileNumber, ct);
+
+        if (existingLead is not null)
+        {
+            var noteEntry = FormatEnquiryNote(request);
+            var combinedNotes = string.IsNullOrWhiteSpace(existingLead.Notes)
+                ? noteEntry
+                : $"{noteEntry}\n---\n{existingLead.Notes}";
+
+            // Keep Notes within the model's 2000-character limit, trimming oldest history if needed.
+            if (combinedNotes.Length > 2000)
+                combinedNotes = combinedNotes.Substring(0, 2000);
+
+            existingLead.Notes = combinedNotes;
+            existingLead.UpdatedAt = DateTime.UtcNow;
+
+            await dbContext.SaveChangesAsync(ct);
+
+            return Ok(new { leadId = existingLead.Id, leadNumber = existingLead.LeadNumber, merged = true });
+        }
 
         var lead = new Lead
         {
@@ -64,7 +83,25 @@ public sealed class InternalLeadsController : ControllerBase
         dbContext.Leads.Add(lead);
         await dbContext.SaveChangesAsync(ct);
 
-        return Ok(new { leadId = lead.Id, leadNumber = lead.LeadNumber });
+        return Ok(new { leadId = lead.Id, leadNumber = lead.LeadNumber, merged = false });
+    }
+
+    private static string FormatEnquiryNote(InternalLeadRequest request)
+    {
+        var timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm") + " UTC";
+        var parts = new List<string>
+        {
+            $"[{timestamp}] New enquiry - {request.RequirementType} / {request.LeadType}"
+        };
+
+        if (!string.IsNullOrWhiteSpace(request.City))
+            parts.Add($"City: {request.City}");
+        if (request.Budget.HasValue)
+            parts.Add($"Budget: {request.Budget.Value:N0}");
+        if (!string.IsNullOrWhiteSpace(request.Notes))
+            parts.Add($"Notes: {request.Notes}");
+
+        return string.Join(" | ", parts);
     }
 
     private bool IsValidApiKey()
