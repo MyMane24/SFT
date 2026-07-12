@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "MyMane CRM",
+    "slug": "my-mane-crm",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "mymane-crm",
+    "splash": {
+      "backgroundColor": "#032e61"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "MyMane CRM needs camera access to capture property photos and documents.",
+        "NSPhotoLibraryUsageDescription": "MyMane CRM needs photo library access to upload property images.",
+        "NSLocationWhenInUseUsageDescription": "MyMane CRM needs your location to log visit coordinates.",
+        "NSNotificationUsageDescription": "MyMane CRM sends notifications for visit reminders and updates."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#032e61"
+      },
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "MyMane CRM needs camera access to capture property photos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "MyMane CRM needs your location to log visit coordinates."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MyMane CRM needs photo library access to upload property images."
+        }
+      ],
+      "expo-notifications",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

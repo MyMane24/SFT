@@ -648,9 +648,8 @@ namespace MyMane.API.Migrations
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("MediaType")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("MediaType")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("ProjectId")
                         .HasColumnType("integer");
