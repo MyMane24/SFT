@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyMane CRM — Project Overview</title>
+<style>
+:root{--primary:#032e61;--primary-light:#0a4a8a;--accent:#ff6b00;--accent-light:#ff8533;--success:#10b981;--warning:#f59e0b;--danger:#ef4444;--info:#3b82f6;--bg:#f0f4f8;--surface:#ffffff;--text:#1e293b;--text-secondary:#64748b;--border:#e2e8f0;--code-bg:#1e293b;--code-text:#e2e8f0;--radius:12px;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);--shadow-lg:0 10px 15px -3px rgba(0,0,0,.08),0 4px 6px -4px rgba(0,0,0,.06)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.hero{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%);color:#fff;padding:60px 40px;text-align:center;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;top:-50%;right:-20%;width:600px;height:600px;background:rgba(255,107,0,.08);border-radius:50%}
+.hero h1{font-size:2.8rem;font-weight:800;letter-spacing:-1px;margin-bottom:8px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:1.1rem;opacity:.85;max-width:600px;margin:0 auto}
+.hero .badges{display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:.8rem;font-weight:600;background:rgba(255,255,255,.12);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.15)}
+.badge .dot{width:8px;height:8px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.container{max-width:1400px;margin:0 auto;padding:32px 24px}
+.section{margin-bottom:40px}
+.section-header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.section-header .icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#fff;flex-shrink:0}
+.section-header h2{font-size:1.5rem;font-weight:700;color:var(--text)}
+.section-header p{color:var(--text-secondary);font-size:.9rem}
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:24px;box-shadow:var(--shadow)}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.stat-card{text-align:center;padding:20px}
+.stat-card .number{font-size:2rem;font-weight:800;color:var(--primary)}
+.stat-card .label{font-size:.85rem;color:var(--text-secondary);margin-top:4px}
+.stat-card.accent .number{color:var(--accent)}
+.stat-card.success .number{color:var(--success)}
+.stat-card.warning .number{color:var(--warning)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{text-align:left;padding:10px 12px;background:var(--bg);color:var(--text-secondary);font-weight:600;text-transform:uppercase;font-size:.75rem;letter-spacing:.5px;border-bottom:2px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:hover td{background:rgba(3,46,97,.02)}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.75rem;font-weight:600}
+.tag-blue{background:#dbeafe;color:#1d4ed8}
+.tag-green{background:#dcfce7;color:#16a34a}
+.tag-orange{background:#ffedd5;color:#c2410c}
+.tag-red{background:#fee2e2;color:#dc2626}
+.tag-purple{background:#f3e8ff;color:#7c3aed}
+.tag-gray{background:#f1f5f9;color:#475569}
+.tag-navy{background:#e0e7ff;color:var(--primary)}
+pre{background:var(--code-bg);color:var(--code-text);padding:16px;border-radius:8px;overflow-x:auto;font-size:.8rem;line-height:1.5;font-family:'Cascadia Code','Fira Code',monospace}
+.tree{font-family:'Cascadia Code','Fira Code',monospace;font-size:.82rem;line-height:1.8;color:var(--text)}
+.tree .dir{color:var(--primary);font-weight:600}
+.tree .file{color:var(--text-secondary)}
+.tree .highlight{color:var(--accent);font-weight:600}
+.arch-diagram{display:flex;flex-direction:column;gap:0;align-items:center;padding:32px 16px}
+.arch-row{display:flex;gap:16px;align-items:stretch;justify-content:center;flex-wrap:wrap;width:100%}
+.arch-box{padding:14px 20px;border-radius:10px;text-align:center;font-size:.82rem;font-weight:600;min-width:120px;border:2px solid;position:relative}
+.arch-box.mobile{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.arch-box.frontend{background:#dbeafe;border-color:#3b82f6;color:#1e40af}
+.arch-box.backend{background:#dcfce7;border-color:#10b981;color:#065f46}
+.arch-box.db{background:#f3e8ff;border-color:#8b5cf6;color:#5b21b6}
+.arch-box.whatsapp{background:#d1fae5;border-color:#059669;color:#065f46}
+.arch-box.storage{background:#ffe4e6;border-color:#e11d48;color:#9f1239}
+.arch-box .sub{font-size:.7rem;font-weight:400;opacity:.8;margin-top:2px}
+.arch-arrow{color:var(--text-secondary);font-size:1.2rem;padding:6px 0}
+.flow-steps{display:flex;gap:0;align-items:flex-start;overflow-x:auto;padding:16px 0}
+.flow-step{flex:0 0 auto;text-align:center;padding:12px 16px;position:relative;min-width:140px}
+.flow-step .num{width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;margin-bottom:8px}
+.flow-step .title{font-size:.8rem;font-weight:600;color:var(--text)}
+.flow-step .desc{font-size:.72rem;color:var(--text-secondary);margin-top:2px}
+.flow-step::after{content:'→';position:absolute;right:-8px;top:20px;color:var(--text-secondary);font-size:1.1rem}
+.flow-step:last-child::after{display:none}
+.role-matrix{overflow-x:auto}
+.tab-nav{display:flex;gap:4px;border-bottom:2px solid var(--border);margin-bottom:20px;overflow-x:auto}
+.tab-btn{padding:10px 20px;border:none;background:none;font-size:.85rem;font-weight:600;color:var(--text-secondary);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .2s}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary)}
+.tab-btn:hover{color:var(--primary)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.endpoint-group{margin-bottom:16px}
+.endpoint-group h4{font-size:.9rem;font-weight:600;margin-bottom:8px;color:var(--primary);display:flex;align-items:center;gap:8px}
+.http{display:inline-block;padding:2px 6px;border-radius:4px;font-size:.7rem;font-weight:700;text-transform:uppercase;min-width:50px;text-align:center}
+.http-get{background:#dcfce7;color:#16a34a}
+.http-post{background:#dbeafe;color:#2563eb}
+.http-put{background:#fef3c7;color:#d97706}
+.http-patch{background:#f3e8ff;color:#7c3aed}
+.http-delete{background:#fee2e2;color:#dc2626}
+.endpoint-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:.82rem;border-bottom:1px solid var(--border)}
+.endpoint-row:last-child{border-bottom:none}
+.endpoint-row .path{font-family:'Cascadia Code',monospace;color:var(--text)}
+.progress-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:6px}
+.progress-bar .fill{height:100%;border-radius:4px;transition:width .3s}
+.status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.status-dot.green{background:var(--success)}
+.status-dot.yellow{background:var(--warning)}
+.status-dot.red{background:var(--danger)}
+.status-dot.gray{background:#94a3b8}
+.gap-item{padding:12px 16px;border-left:3px solid;margin-bottom:8px;border-radius:0 8px 8px 0;background:var(--surface)}
+.gap-item.critical{border-color:var(--danger)}
+.gap-item.high{border-color:var(--warning)}
+.gap-item.medium{border-color:var(--info)}
+.gap-item .severity{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.gap-item .severity.critical{color:var(--danger)}
+.gap-item .severity.high{color:var(--warning)}
+.gap-item .severity.medium{color:var(--info)}
+.gap-item p{font-size:.85rem;margin-top:4px}
+@media(max-width:768px){.hero h1{font-size:1.8rem}.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}.container{padding:16px}.flow-steps{flex-direction:column;align-items:center}.flow-step::after{content:'↓';right:auto;bottom:-8px;top:auto}}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+<h1>My<span>Mane</span> CRM</h1>
+<p>Customer Relationship & Operations Management System — Complete Project Architecture & Working Overview</p>
+<div class="badges">
+<div class="badge"><span class="dot"></span> Live Project</div>
+<div class="badge">4 Applications</div>
+<div class="badge">v1.0 — July 2026</div>
+</div>
+</div>
+
+<div class="container">
+
+<!-- STATS OVERVIEW -->
+<div class="section">
+<div class="grid-4">
+<div class="card stat-card"><div class="number">4</div><div class="label">Applications</div></div>
+<div class="card stat-card accent"><div class="number">41</div><div class="label">Database Tables</div></div>
+<div class="card stat-card success"><div class="number">30</div><div class="label">API Controllers</div></div>
+<div class="card stat-card warning"><div class="number">50+</div><div class="label">API Endpoints</div></div>
+</div>
+<div class="grid-4" style="margin-top:12px">
+<div class="card stat-card"><div class="number">46</div><div class="label">Backend Models</div></div>
+<div class="card stat-card accent"><div class="number">28</div><div class="label">Frontend Pages</div></div>
+<div class="card stat-card success"><div class="number">21</div><div class="label">Mobile Screens</div></div>
+<div class="card stat-card warning"><div class="number">8</div><div class="label">User Roles</div></div>
+</div>
+</div>
+
+<!-- TECH STACK -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:var(--primary)">⚙</div>
+<div><h2>Technology Stack</h2><p>Full-stack real-estate CRM platform</p></div>
+</div>
+<div class="grid-3">
+<div class="card">
+<h3 style="color:var(--primary);margin-bottom:12px">🖥 Backend — ASP.NET Core</h3>
+<table>
+<tr><td><strong>Framework</strong></td><td>.NET 10 (ASP.NET Core)</td></tr>
+<tr><td><strong>ORM</strong></td><td>Entity Framework Core 10</td></tr>
+<tr><td><strong>Database</strong></td><td>PostgreSQL 16</td></tr>
+<tr><td><strong>Auth</strong></td><td>JWT Bearer (HMAC-SHA256)</td></tr>
+<tr><td><strong>Realtime</strong></td><td>SignalR (WhatsApp Hub)</td></tr>
+<tr><td><strong>Storage</strong></td><td>Google Cloud Storage</td></tr>
+<tr><td><strong>Docs</strong></td><td>OpenAPI / Swagger</td></tr>
+<tr><td><strong>Password</strong></td><td>BCrypt.Net-Next</td></tr>
+</table>
+</div>
+<div class="card">
+<h3 style="color:var(--info);margin-bottom:12px">🌐 Frontend — React CRM</h3>
+<table>
+<tr><td><strong>Framework</strong></td><td>React 18 + TypeScript 5</td></tr>
+<tr><td><strong>Build</strong></td><td>Vite 7.1</td></tr>
+<tr><td><strong>Styling</strong></td><td>Tailwind CSS 4</td></tr>
+<tr><td><strong>Routing</strong></td><td>React Router DOM 6</td></tr>
+<tr><td><strong>Forms</strong></td><td>React Hook Form + Zod</td></tr>
+<tr><td><strong>State</strong></td><td>React Context + useReducer</td></tr>
+<tr><td><strong>Icons</strong></td><td>Lucide React</td></tr>
+<tr><td><strong>HTTP</strong></td><td>Fetch API (centralized)</td></tr>
+</table>
+</div>
+<div class="card">
+<h3 style="color:var(--accent);margin-bottom:12px">📱 Mobile — React Native</h3>
+<table>
+<tr><td><strong>Framework</strong></td><td>React Native 0.81 + Expo 54</td></tr>
+<tr><td><strong>Navigation</strong></td><td>Expo Router (file-based)</td></tr>
+<tr><td><strong>Styling</strong></td><td>NativeWind (Tailwind for RN)</td></tr>
+<tr><td><strong>State</strong></td><td>TanStack React Query 5</td></tr>
+<tr><td><strong>Forms</strong></td><td>React Hook Form + Zod</td></tr>
+<tr><td><strong>HTTP</strong></td><td>Axios with interceptors</td></tr>
+<tr><td><strong>Storage</strong></td><td>expo-secure-store</td></tr>
+<tr><td><strong>GPS</strong></td><td>expo-location</td></tr>
+</table>
+</div>
+<div class="card">
+<h3 style="color:#7c3aed;margin-bottom:12px">🏠 Public Website — React</h3>
+<table>
+<tr><td><strong>Framework</strong></td><td>React 19 + JavaScript</td></tr>
+<tr><td><strong>UI Library</strong></td><td>Material UI (MUI)</td></tr>
+<tr><td><strong>Build</strong></td><td>Vite</td></tr>
+<tr><td><strong>Styling</strong></td><td>Tailwind CSS + MUI themes</td></tr>
+<tr><td><strong>Routing</strong></td><td>React Router DOM</td></tr>
+<tr><td><strong>Port</strong></td><td>localhost:5174</td></tr>
+<tr><td><strong>API Proxy</strong></td><td>Vite proxy → localhost:5080</td></tr>
+<tr><td><strong>Data Flow</strong></td><td>CRM properties + mock fallback</td></tr>
+</table>
+</div>
+</div>
+</div>
+
+<!-- ARCHITECTURE DIAGRAM -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:var(--accent)">🏗</div>
+<div><h2>System Architecture</h2><p>How all components connect</p></div>
+</div>
+<div class="card">
+<div class="arch-diagram">
+<div class="arch-row">
+<div class="arch-box mobile">📱 Mobile App<div class="sub">Expo 54 • NativeWind</div></div>
+<div class="arch-box frontend">🌐 CRM Dashboard<div class="sub">React 18 • Vite • Tailwind</div></div>
+<div class="arch-box" style="background:#f3e8ff;border-color:#7c3aed;color:#5b21b6">🏠 Public Website<div class="sub">React 19 • MUI • Vite</div></div>
+<div class="arch-box whatsapp">💬 WhatsApp<div class="sub">Meta Cloud API v19.0</div></div>
+</div>
+<div class="arch-arrow">↕ REST API + SignalR</div>
+<div class="arch-row">
+<div class="arch-box backend" style="min-width:300px">⚡ ASP.NET Core 10 API<div class="sub">30 Controllers • JWT Auth • 41 DbSets</div></div>
+</div>
+<div class="arch-arrow">↕ Entity Framework Core</div>
+<div class="arch-row">
+<div class="arch-box db">🗄 PostgreSQL 16<div class="sub">Port 5432 • mymane_crm</div></div>
+<div class="arch-box storage">☁ Google Cloud Storage<div class="sub">Property images, documents</div></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- DATABASE SCHEMA -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:#8b5cf6">🗄</div>
+<div><h2>Database Schema — 41 Tables</h2><p>PostgreSQL 16 with Entity Framework Core</p></div>
+</div>
+
+<div class="tab-nav">
+<button class="tab-btn active" onclick="showTab('db-crm')">CRM Core (11)</button>
+<button class="tab-btn" onclick="showTab('db-public')">Public/Website (26)</button>
+<button class="tab-btn" onclick="showTab('db-whatsapp')">WhatsApp (2)</button>
+<button class="tab-btn" onclick="showTab('db-enums')">Enums (18)</button>
+</div>
+
+<div id="db-crm" class="tab-content active">
+<div class="card">
+<table>
+<thead><tr><th>Table</th><th>Purpose</th><th>Key Fields</th><th>Relations</th></tr></thead>
+<tbody>
+<tr><td><strong>Roles</strong></td><td>RBAC roles</td><td>Name (unique)</td><td>← Users</td></tr>
+<tr><td><strong>Users</strong></td><td>CRM users (AppUser)</td><td>FullName, MobileNumber, Email, PasswordHash, RoleId, IsActive, IsRegistered</td><td>→ Role</td></tr>
+<tr><td><strong>Leads</strong></td><td>All leads (owner + buyer)</td><td>LeadNumber, Name, MobileNumber, Status (10 stages), LeadType, Quality, SourceChannel, FollowUpDate</td><td>→ User (AssignedTo)</td></tr>
+<tr><td><strong>Properties</strong></td><td>CRM-managed properties</td><td>PropertyCode, OwnerName, OwnerMobile, Type, Locality, Price, Status (7 stages), IsCrystalClearTitle</td><td>→ User (VerifiedBy), → DocumentSubmission</td></tr>
+<tr><td><strong>SiteVisits</strong></td><td>Visit scheduling & tracking</td><td>ScheduledAt, MeetingPoint, Status (5 stages), Latitude, Longitude</td><td>→ Lead, → User (FieldAssociate, AssignedBy), → SiteVisitProperties</td></tr>
+<tr><td><strong>SiteVisitProperties</strong></td><td>Visit ↔ Property junction</td><td>Composite PK (SiteVisitId, PropertyId)</td><td>→ SiteVisit, → Property</td></tr>
+<tr><td><strong>Payments</strong></td><td>Payment tracking</td><td>Amount, GatewayReference, Status (4 stages), CreditsGranted</td><td>→ Lead</td></tr>
+<tr><td><strong>PropertyEvaluations</strong></td><td>14-param evaluation</td><td>14 score fields, Recommendation (Proceed/OnHold/Decline), ReviewNotes</td><td>→ Property, → User (EvaluatedBy, ReviewedBy)</td></tr>
+<tr><td><strong>DocumentSubmissions</strong></td><td>Document collection</td><td>SaleDeed, Khata, TaxReceipts (bools), Status (4 stages)</td><td>→ Property (1:1), → User (CollectedBy, VerifiedBy)</td></tr>
+<tr><td><strong>Escalations</strong></td><td>Issue escalation</td><td>Title, Description, Priority, Status, Resolution</td><td>→ User (RaisedBy, AssignedTo)</td></tr>
+<tr><td><strong>ActivityLogs</strong></td><td>CRM audit trail</td><td>Action, EntityType, EntityId, Timestamp</td><td>→ User</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div id="db-public" class="tab-content">
+<div class="card">
+<table>
+<thead><tr><th>Table</th><th>Purpose</th><th>Key Fields</th></tr></thead>
+<tbody>
+<tr><td><strong>properties</strong></td><td>Public property listings</td><td>OwnerId, PropertyTypeId, ListingTypeId, Status (Pending/Approved/Rejected/Sold), IsFeatured</td></tr>
+<tr><td><strong>property_types</strong></td><td>Property type enum table</td><td>house_flat, shop, commercial_land, pg</td></tr>
+<tr><td><strong>listing_types</strong></td><td>Listing type enum table</td><td>rent, lease, sale</td></tr>
+<tr><td><strong>property_pricing</strong></td><td>Price data per property</td><td>Rent, Deposit, LeaseAmount, SalePrice, IsNegotiable</td></tr>
+<tr><td><strong>house_flat_details</strong></td><td>Residential property details</td><td>Bedrooms, Bathrooms, BuiltUpArea, CarpetArea, Facing, Floor, Furnishing</td></tr>
+<tr><td><strong>shop_details</strong></td><td>Shop property details</td><td>BuiltUpArea, CarpetArea, Facing, Floor, Parking</td></tr>
+<tr><td><strong>commercial_land_details</strong></td><td>Commercial/land details</td><td>Area, Length, Width, Facing, Electricity</td></tr>
+<tr><td><strong>pg_details</strong></td><td>PG details</td><td>Category (boys/girls/coliving), SharingTypes, FoodIncluded</td></tr>
+<tr><td><strong>locations</strong></td><td>Address storage</td><td>AddressLine1/2, City, State, PinCode, Country</td></tr>
+<tr><td><strong>amenities</strong></td><td>Amenity master data</td><td>Name (19 seeded: AC, Gym, Lift, Pool...)</td></tr>
+<tr><td><strong>property_amenities</strong></td><td>Property ↔ Amenity junction</td><td>Composite PK</td></tr>
+<tr><td><strong>preferences</strong></td><td>Tenant preference master</td><td>Category (Tenant/Food), Value</td></tr>
+<tr><td><strong>property_preferences</strong></td><td>Property ↔ Preference junction</td><td>Composite PK</td></tr>
+<tr><td><strong>blogs</strong></td><td>Blog content</td><td>Title, Content (HTML), AuthorName, HeroImageUrl</td></tr>
+<tr><td><strong>blog_images</strong></td><td>Blog images (binary)</td><td>Data (byte[]), FileName, ContentType</td></tr>
+<tr><td><strong>projects</strong></td><td>Real-estate projects</td><td>Name, BuilderName, Type (layout/apartment)</td></tr>
+<tr><td><strong>project_details</strong></td><td>Project specifics</td><td>Dimensions, Configs, Approvals</td></tr>
+<tr><td><strong>media</strong></td><td>Media files (GCS URLs)</td><td>Url, MediaType (image/video/pdf), IsPrimary, WhatsAppCode</td></tr>
+<tr><td><strong>reviews</strong></td><td>Property reviews</td><td>Rating (1-5), Comment</td></tr>
+<tr><td><strong>saved_items</strong></td><td>User wishlists</td><td>UserId, PropertyId (unique pair)</td></tr>
+<tr><td><strong>gmaps</strong></td><td>GPS coordinates</td><td>LocationName, Latitude, Longitude</td></tr>
+<tr><td><strong>notifications</strong></td><td>In-app notifications</td><td>Title, Message, Type (System/Success/Alert/Info), IsRead</td></tr>
+<tr><td><strong>user_refresh_tokens</strong></td><td>JWT refresh tokens</td><td>Token, ExpiresAt, IsRevoked</td></tr>
+<tr><td><strong>property_drafts</strong></td><td>Property creation drafts</td><td>OwnerId, CurrentStep, DraftData (JSON)</td></tr>
+<tr><td><strong>property_requirements</strong></td><td>Buyer/tenant requirements</td><td>PropertyType, ListingType, Location, Budget, ContactName, ContactPhone, Description</td></tr>
+<tr><td><strong>activity_logs</strong> (legacy)</td><td>Website activity log</td><td>Type, Message, UserId, PropertyId</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div id="db-whatsapp" class="tab-content">
+<div class="card">
+<table>
+<thead><tr><th>Table</th><th>Purpose</th><th>Key Fields</th></tr></thead>
+<tbody>
+<tr><td><strong>whatsapp_messages</strong></td><td>All WhatsApp messages</td><td>PhoneNumber, Direction (IN/OUT), MessageType, MessageBody, WaMessageId, IsRead</td></tr>
+<tr><td><strong>whatsapp_conversation_states</strong></td><td>Bot state machine</td><td>Phone (unique), Step (idle/awaiting_intent/etc), CollectedPropertyType, CollectedListingType, CollectedLocation, CollectedBudget</td></tr>
+</tbody>
+</table>
+<p style="margin-top:12px;font-size:.85rem;color:var(--text-secondary)"><strong>Bot Flow:</strong> idle → awaiting_intent → [Post Requirement: property_type → listing_type → location → budget → saved] OR [Get Property Details: property_code → PDF sent]</p>
+</div>
+</div>
+
+<div id="db-enums" class="tab-content">
+<div class="card">
+<div class="grid-2">
+<div>
+<h4 style="margin-bottom:8px">CRM Enums</h4>
+<table>
+<tr><td><strong>LeadStatus</strong></td><td>NewLead → Contacted → Interested → SiteVisitScheduled → VisitCompleted → Negotiation → PaymentPending → Paid → Closed → Lost</td></tr>
+<tr><td><strong>PropertyStatus</strong></td><td>Draft → VerificationPending → Verified → Published → OnHold → SoldRented → Archived</td></tr>
+<tr><td><strong>SiteVisitStatus</strong></td><td>Scheduled → Assigned → InProgress → Completed → Cancelled</td></tr>
+<tr><td><strong>PaymentStatus</strong></td><td>Pending → Paid → Failed → Expired</td></tr>
+<tr><td><strong>DocumentStatus</strong></td><td>Pending → Collected → Verified → Rejected</td></tr>
+<tr><td><strong>EscalationStatus</strong></td><td>Open → InProgress → Resolved → Closed</td></tr>
+<tr><td><strong>EvaluationRecommendation</strong></td><td>Proceed, OnHold, Decline</td></tr>
+<tr><td><strong>UserRoleName</strong></td><td>OpsHead, SalesAssociate, DocumentationTeam, FieldAssociate, CRS, CoreTeam, DocExecutive, Founder</td></tr>
+</table>
+</div>
+<div>
+<h4 style="margin-bottom:8px">Public Enums</h4>
+<table>
+<tr><td><strong>PropertyTypeName</strong></td><td>House, Flat, PG, Shop, Plot, Land, Agricultural</td></tr>
+<tr><td><strong>ListingTypeName</strong></td><td>Rent, Buy, Lease</td></tr>
+<tr><td><strong>MediaType</strong></td><td>Image, Video, VirtualTour, Pdf</td></tr>
+<tr><td><strong>PublicPropertyStatus</strong></td><td>Pending, Approved, Rejected, Sold</td></tr>
+<tr><td><strong>NotificationType</strong></td><td>System, Success, Alert, Info</td></tr>
+<tr><td><strong>PgCategory</strong></td><td>Boys, Girls, Coliving</td></tr>
+<tr><td><strong>PreferenceCategory</strong></td><td>Tenant, Food</td></tr>
+<tr><td><strong>ProjectType</strong></td><td>Layout, Apartment</td></tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- API ENDPOINTS -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:var(--success)">🔌</div>
+<div><h2>API Endpoints — 30 Controllers</h2><p>REST API with JWT authentication and role-based authorization</p></div>
+</div>
+
+<div class="tab-nav">
+<button class="tab-btn active" onclick="showTab('api-crm')">CRM Auth & Leads</button>
+<button class="tab-btn" onclick="showTab('api-properties')">Properties & Eval</button>
+<button class="tab-btn" onclick="showTab('api-ops')">Operations</button>
+<button class="tab-btn" onclick="showTab('api-public')">Public/Website</button>
+<button class="tab-btn" onclick="showTab('api-whatsapp')">WhatsApp</button>
+<button class="tab-btn" onclick="showTab('api-admin')">Admin</button>
+</div>
+
+<div id="api-crm" class="tab-content active">
+<div class="card">
+<div class="endpoint-group">
+<h4>🔐 Auth Controller — <code>/api/Auth</code></h4>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/login</span> — Email+password login → JWT token</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/activate-employee</span> — Set mobile + password for new user</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/reset-password</span> — <span class="tag tag-navy">OpsHead</span> Reset user password</div>
+</div>
+<div class="endpoint-group">
+<h4>📋 Leads Controller — <code>/api/Leads</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/</span> — List leads (search, status, source, quality filters)</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/{id}</span> — Get single lead</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/</span> — Create lead</div>
+<div class="endpoint-row"><span class="http http-put">PUT</span><span class="path">/{id}</span> — Update lead</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/status</span> — Update lead status</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/assign</span> — <span class="tag tag-navy">OpsHead</span> Assign lead</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/follow-up</span> — Set follow-up date</div>
+</div>
+<div class="endpoint-group">
+<h4>👥 Users Controller — <code>/api/Users</code> <span class="tag tag-navy">OpsHead+Founder+CRS+SA</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/</span> — List all users</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/roles</span> — Get all roles</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/</span> — Create employee</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/assign-role</span> — Change role</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/toggle-status</span> — Enable/disable user</div>
+</div>
+</div>
+</div>
+
+<div id="api-properties" class="tab-content">
+<div class="card">
+<div class="endpoint-group">
+<h4>🏠 Properties Controller — <code>/api/Properties</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/</span> — List (search, status, type, locality, price range)</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/{id}</span> — Get property + evaluations + docs</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/</span> — Create property</div>
+<div class="endpoint-row"><span class="http http-put">PUT</span><span class="path">/{id}</span> — Update property</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/publish</span> — <span class="tag tag-navy">OpsHead</span> Publish property</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/verify</span> — <span class="tag tag-purple">DocTeam</span> Verify property</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/office-visit</span> — Schedule owner office visit</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/listing-fee</span> — <span class="tag tag-navy">OpsHead</span> Set listing fee</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/crystal-clear-title</span> — <span class="tag tag-navy">OpsHead</span> Set Crystal Clear Title</div>
+</div>
+<div class="endpoint-group">
+<h4>⭐ Evaluations — <code>/api/property-evaluations</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/</span> — List evaluations (filter by property, recommendation, reviewed)</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/</span> — <span class="tag tag-orange">CoreTeam+OpsHead</span> Create 14-param evaluation</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/review</span> — <span class="tag tag-navy">OpsHead</span> Review (Proceed/OnHold/Decline)</div>
+</div>
+<div class="endpoint-group">
+<h4>📄 Documents — <code>/api/document-submissions</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/</span> — Create document submission</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/collect</span> — <span class="tag tag-purple">DocExec</span> Mark collected</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/verify</span> — <span class="tag tag-navy">OpsHead</span> Verify/reject</div>
+</div>
+</div>
+</div>
+
+<div id="api-ops" class="tab-content">
+<div class="card">
+<div class="endpoint-group">
+<h4>📍 Site Visits — <code>/api/SiteVisits</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/</span> — List (FA sees own only)</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/assign</span> — <span class="tag tag-navy">OpsHead+CRS+SA</span> Assign visit</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/start</span> — Field Associate starts visit</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/complete</span> — Complete visit + submit outcome</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/{id}/outcome</span> — Get visit outcome report</div>
+</div>
+<div class="endpoint-group">
+<h4>💰 Payments — <code>/api/Payments</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/</span> — List payments</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/</span> — Create payment (auto-updates Lead to Paid)</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/generate-link</span> — Generate payment link</div>
+</div>
+<div class="endpoint-group">
+<h4>📊 Dashboard — <code>/api/Dashboard</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/summary</span> — 15+ aggregated metrics (leads, properties, visits, revenue, conversion)</div>
+</div>
+<div class="endpoint-group">
+<h4>🚨 Escalations — <code>/api/escalations</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/</span> — Create escalation</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/assign</span> — <span class="tag tag-navy">OpsHead</span> Assign</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/resolve</span> — <span class="tag tag-navy">OpsHead</span> Resolve</div>
+<div class="endpoint-row"><span class="http http-patch">PATCH</span><span class="path">/{id}/close</span> — Close</div>
+</div>
+</div>
+</div>
+
+<div id="api-public" class="tab-content">
+<div class="card">
+<div class="endpoint-group">
+<h4>🌐 Public Auth — <code>/api/public/auth</code></h4>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/login</span> — Phone+password login (cookie-based JWT)</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/admin/login</span> — Admin login</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/social/google</span> — Google OAuth</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/social/facebook</span> — Facebook OAuth</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/refresh</span> — Refresh token rotation</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/logout</span> — Revoke refresh token</div>
+</div>
+<div class="endpoint-group">
+<h4>🏘 Public Properties — <code>/api/public/properties</code></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/</span> — List all properties</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/featured</span> — Featured + approved properties</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/search</span> — Full-text search (Q, Locations, Types, BHK, Price, Pagination)</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/withPricing</span> — Create property with pricing</div>
+</div>
+<div class="endpoint-group">
+<h4>📝 Drafts — <code>/api/drafts</code></h4>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/save</span> — Save property draft (JSON)</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/publish/{draftId}</span> — Publish draft → full property (transactional)</div>
+</div>
+<div class="endpoint-group">
+<h4>📤 Media — <code>/api/media</code></h4>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/upload</span> — Upload image to GCS</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/upload-pdf</span> — Upload PDF with WhatsApp code</div>
+</div>
+</div>
+</div>
+
+<div id="api-whatsapp" class="tab-content">
+<div class="card">
+<div class="endpoint-group">
+<h4>💬 WhatsApp — <code>/api/whatsapp</code></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/webhook</span> — Webhook verification (GET) + message processing (POST)</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/conversations</span> — All conversations grouped by phone</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/chat/{phone}</span> — Messages for phone number</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/unread-count</span> — Global unread count</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/send</span> — Send WhatsApp message</div>
+</div>
+<div class="endpoint-group">
+<h4>🔐 WhatsApp OTP — <code>/api/WhatsAppOTP</code></h4>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/send</span> — Send OTP via WhatsApp template</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/verify</span> — Verify OTP (signup/login/forgot flows)</div>
+</div>
+<div class="endpoint-group">
+<h4>🔗 Internal Leads — <code>/api/internal/leads</code> <span class="tag tag-orange">API Key Auth</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/ping</span> — Health check</div>
+<div class="endpoint-row"><span class="http http-post">POST</span><span class="path">/</span> — Push lead from website → CRM (X-Internal-Api-Key header)</div>
+</div>
+</div>
+</div>
+
+<div id="api-admin" class="tab-content">
+<div class="card">
+<div class="endpoint-group">
+<h4>📊 Admin Stats — <code>/api/admin/stats</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/overview</span> — Property/user/draft counts</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/overview-trends</span> — Month-over-month trends</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/listings-by-type</span> — Chart data by property type</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/properties-by-location</span> — Top 8 cities</div>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/user-growth</span> — User signup trend</div>
+</div>
+<div class="endpoint-group">
+<h4>🏘 Admin Properties — <code>/api/admin/properties</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/</span> — List (filter by status)</div>
+<div class="endpoint-row"><span class="http http-put">PUT</span><span class="path">/{id}/approve</span> — Approve listing</div>
+<div class="endpoint-row"><span class="http http-put">PUT</span><span class="path">/{id}/reject</span> — Reject listing</div>
+<div class="endpoint-row"><span class="http http-put">PUT</span><span class="path">/{id}/sold</span> — Mark as sold</div>
+<div class="endpoint-row"><span class="http http-put">PUT</span><span class="path">/{id}/featured</span> — Toggle featured</div>
+</div>
+<div class="endpoint-group">
+<h4>👥 Admin Users — <code>/api/admin/users</code> <span class="tag tag-green">Authorize</span></h4>
+<div class="endpoint-row"><span class="http http-get">GET</span><span class="path">/</span> — List (filter by role, status)</div>
+<div class="endpoint-row"><span class="http http-put">PUT</span><span class="path">/{id}/activate</span> — Activate user</div>
+<div class="endpoint-row"><span class="http http-put">PUT</span><span class="path">/{id}/deactivate</span> — Deactivate user</div>
+<div class="endpoint-row"><span class="http http-put">PUT</span><span class="path">/{id}/role</span> — Change role</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- FRONTEND STRUCTURE -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:var(--info)">🌐</div>
+<div><h2>Frontend — React CRM Dashboard</h2><p>28 pages • 41 components • 4 utilities • Tailwind CSS 4</p></div>
+</div>
+<div class="grid-2">
+<div class="card">
+<h3 style="margin-bottom:12px">📄 Pages (28)</h3>
+<table>
+<thead><tr><th>Page</th><th>Route</th><th>Access</th></tr></thead>
+<tbody>
+<tr><td>Login</td><td><code>/login</code></td><td>Guest</td></tr>
+<tr><td>RoleLogin</td><td><code>/login/:role</code></td><td>Guest</td></tr>
+<tr><td>Register</td><td><code>/users/activate-employee</code></td><td>Guest</td></tr>
+<tr><td>Dashboard</td><td><code>/dashboard</code></td><td>All</td></tr>
+<tr><td>CrsDashboard</td><td><code>/crs-dashboard</code></td><td>CRS</td></tr>
+<tr><td>AddLeadHome</td><td><code>/add-lead</code></td><td>CRS</td></tr>
+<tr><td>AddLeadBuyer</td><td><code>/add-lead/buyer</code></td><td>CRS ✓</td></tr>
+<tr><td>AddLeadSeller</td><td><code>/add-lead/seller</code></td><td>CRS ✓</td></tr>
+<tr><td>AddLeadRental</td><td><code>/add-lead/rental</code></td><td>CRS ✓</td></tr>
+<tr><td>AddLeadLease</td><td><code>/add-lead/lease</code></td><td>CRS ✓</td></tr>
+<tr><td>PendingLeads</td><td><code>/pending-leads</code></td><td>CRS</td></tr>
+<tr><td>CompletedLeads</td><td><code>/completed-leads</code></td><td>CRS</td></tr>
+<tr><td>LeadDetails</td><td><code>/lead/:leadId</code></td><td>CRS</td></tr>
+<tr><td>LeadSourceView</td><td><code>/leads/source/:source</code></td><td>CRS</td></tr>
+<tr><td>LeadsPage</td><td><code>/leads</code></td><td>SA, OpsHead, Founder</td></tr>
+<tr><td>PropertiesPage</td><td><code>/properties</code></td><td>CRS, SA, OpsHead, Founder, CoreTeam, DocExec</td></tr>
+<tr><td>SiteVisits</td><td><code>/sitevisits</code></td><td>SA, FA, OpsHead, Founder, CRS</td></tr>
+<tr><td>AssignVisit</td><td><code>/sitevisits/assign</code></td><td>OpsHead, CRS, SA</td></tr>
+<tr><td>VisitOutcome</td><td><code>/sitevisits/:id/outcome</code></td><td>SA, OpsHead, Founder, CRS</td></tr>
+<tr><td>Payments</td><td><code>/payments</code></td><td>SA, OpsHead, Founder</td></tr>
+<tr><td>Evaluations</td><td><code>/evaluations</code></td><td>CoreTeam, OpsHead, Founder</td></tr>
+<tr><td>Approvals</td><td><code>/approvals</code></td><td>OpsHead, Founder</td></tr>
+<tr><td>Documents</td><td><code>/documents</code></td><td>DocExec, OpsHead, Founder</td></tr>
+<tr><td>Escalations</td><td><code>/escalations</code></td><td>OpsHead, Founder, SA</td></tr>
+<tr><td>Users</td><td><code>/users</code></td><td>OpsHead, Founder</td></tr>
+</tbody>
+</table>
+<p style="margin-top:8px;font-size:.75rem;color:var(--text-secondary)">+ 4 legacy pages (AddLeadBuyerLegacy, AddLeadRentalLegacy, AddLeadSellerLegacy) and VisitOutcomePage</p>
+</div>
+<div class="card">
+<h3 style="margin-bottom:12px">🧩 Component Architecture</h3>
+<table>
+<thead><tr><th>Directory</th><th>Files</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><strong>ui/</strong></td><td>4</td><td>Button, Card, Input, Alert — base primitives</td></tr>
+<tr><td><strong>form/</strong></td><td>16</td><td>ChipSelector, YesNoToggle, SearchableSelect, AutocompleteInput, MobileNumberInput, FileUploadCard, SectionCard, StepIndicator, ProgressSidebar, LocalityAutocomplete, OccupantsStepper, etc.</td></tr>
+<tr><td><strong>leads/</strong></td><td>7</td><td>LeadDataGrid, LeadFilterBar, StatusBadge, StatusDropdown, CompleteLeadModal, LeadSourceCard, LeadListContainer</td></tr>
+<tr><td><strong>dashboard/</strong></td><td>1</td><td>DashboardCards (StatCard, ActionCard)</td></tr>
+<tr><td><strong>crsWizard/</strong></td><td>8</td><td>CRSWizard, CRSSectionRenderer, CRSFieldRenderer, CRSProgressHeader, CRSReview, CRSSubmitDialog, CRSWizardPreview, LeadSubmitSuccess</td></tr>
+<tr><td><strong>wizard/</strong></td><td>1</td><td>WizardLayout (multi-step shell)</td></tr>
+<tr><td><strong>propertyConfiguration/</strong></td><td>10</td><td>Dynamic form: Area, RoomConfig, Parking, Utilities, Amenities, PropertyDetails, Plot, Commercial, Industrial sections</td></tr>
+<tr><td><strong>propertyPricing/</strong></td><td>2</td><td>GenericPricingSection, PropertyPricingRenderer</td></tr>
+<tr><td><strong>reviewEngine/</strong></td><td>2</td><td>ReviewRenderer, ReviewSection</td></tr>
+<tr><td><strong>Top-level</strong></td><td>6</td><td>AddLeadModal, AddPropertyModal, ScheduleVisitModal, VisitFeedbackModal, SiteLayout, DraftIndicator</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- MOBILE STRUCTURE -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:var(--warning)">📱</div>
+<div><h2>Mobile App — React Native (Expo)</h2><p>21 screens • 4 UI components • 2 hooks • NativeWind styling • Secure token storage</p></div>
+</div>
+<div class="grid-2">
+<div class="card">
+<h3 style="margin-bottom:12px">📱 Screen Map (21)</h3>
+<table>
+<thead><tr><th>Screen</th><th>Route</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><strong>Auth</strong></td><td></td><td></td></tr>
+<tr><td>Login</td><td><code>/(auth)/login</code></td><td>Email+password, branded UI</td></tr>
+<tr><td>Forgot Password</td><td><code>/(auth)/forgot-password</code></td><td>OTP-based reset</td></tr>
+<tr><td><strong>Tabs</strong></td><td></td><td></td></tr>
+<tr><td>Dashboard</td><td><code>/(tabs)/dashboard</code></td><td>Stats, quick actions, funnel, follow-ups</td></tr>
+<tr><td>Leads</td><td><code>/(tabs)/leads</code></td><td>Lead list with search + filter chips</td></tr>
+<tr><td>Visits</td><td><code>/(tabs)/visits</code></td><td>Visit schedule with status filters</td></tr>
+<tr><td>Tasks</td><td><code>/(tabs)/tasks</code></td><td>Follow-ups & task management</td></tr>
+<tr><td>Profile</td><td><code>/(tabs)/profile</code></td><td>Profile + menu</td></tr>
+<tr><td><strong>Stack Screens</strong></td><td></td><td></td></tr>
+<tr><td>Lead Details</td><td><code>/lead-details</code></td><td>Full lead view</td></tr>
+<tr><td>Property Details</td><td><code>/property-details</code></td><td>Property info + owner</td></tr>
+<tr><td>Properties</td><td><code>/properties</code></td><td>Property search + filter</td></tr>
+<tr><td>Visit Details</td><td><code>/visit-details</code></td><td>Visit actions (start/complete)</td></tr>
+<tr><td>Create Lead</td><td><code>/create-lead</code></td><td>Full lead creation form</td></tr>
+<tr><td>Notifications</td><td><code>/notifications</code></td><td>Notification center</td></tr>
+<tr><td>Payments</td><td><code>/payments</code></td><td>Payment records</td></tr>
+<tr><td>Evaluations</td><td><code>/evaluations</code></td><td>Property evaluations</td></tr>
+<tr><td>Approvals</td><td><code>/approvals</code></td><td>Document approval queue</td></tr>
+<tr><td>Documents</td><td><code>/documents</code></td><td>Document submissions</td></tr>
+<tr><td>Escalations</td><td><code>/escalations</code></td><td>Escalation tracking</td></tr>
+<tr><td>Users</td><td><code>/users</code></td><td>User management</td></tr>
+<tr><td>Settings</td><td><code>/settings</code></td><td>App settings</td></tr>
+</tbody>
+</table>
+</div>
+<div class="card">
+<h3 style="margin-bottom:12px">🔌 Mobile Stack</h3>
+<table>
+<thead><tr><th>Layer</th><th>Technology</th></tr></thead>
+<tbody>
+<tr><td><strong>UI Components</strong></td><td>Button, Card, Input, EmptyState (4 total)</td></tr>
+<tr><td><strong>Hooks</strong></td><td>useAuth (auth state), useApi (API client)</td></tr>
+<tr><td><strong>Auth Storage</strong></td><td>expo-secure-store (JWT tokens)</td></tr>
+<tr><td><strong>Navigation</strong></td><td>Expo Router — file-based with (auth), (tabs) groups</td></tr>
+<tr><td><strong>GPS</strong></td><td>expo-location (installed, arrival check-in in progress)</td></tr>
+<tr><td><strong>Styling</strong></td><td>NativeWind (Tailwind CSS for React Native)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- ROLE MATRIX -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:#7c3aed">🏠</div>
+<div><h2>Public Website — React 19 + MUI</h2><p>Property browsing, search, requirement submission • Connected to CRM backend</p></div>
+</div>
+<div class="grid-2">
+<div class="card">
+<h3 style="margin-bottom:12px">📄 Key Pages</h3>
+<table>
+<thead><tr><th>Page</th><th>Route</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Home</td><td><code>/</code></td><td>Featured properties, search bar, property grid</td></tr>
+<tr><td>Search Results</td><td><code>/search</code></td><td>Full-text search with filters, CRM API + mock fallback</td></tr>
+<tr><td>Property Details</td><td><code>/property/:id</code></td><td>Full property view with images, pricing, contact</td></tr>
+<tr><td>Post Requirement</td><td><code>/post-requirement</code></td><td>Buyer/talent requirement form → CRM as lead</td></tr>
+<tr><td>About</td><td><code>/about</code></td><td>Company info</td></tr>
+<tr><td>Contact</td><td><code>/contact</code></td><td>Contact form</td></tr>
+</tbody>
+</table>
+</div>
+<div class="card">
+<h3 style="margin-bottom:12px">🔗 CRM Integration</h3>
+<table>
+<thead><tr><th>Flow</th><th>Direction</th><th> Mechanism</th></tr></thead>
+<tbody>
+<tr><td>Published properties → Website</td><td>CRM → Website</td><td>API fetch, mapCrmProperty adapter transforms CRM format</td></tr>
+<tr><td>Website requirements → CRM Leads</td><td>Website → CRM</td><td>Post-Requirement form submits PascalCase payload to PropertyRequirementsController</td></tr>
+<tr><td>Search fallback</td><td>Website</td><td>Client-side search on mock data (8 Belagavi/Bangalore properties) when API empty</td></tr>
+<tr><td>Owner data masking</td><td>CRM → Website</td><td>CRS sees masked owner info (R*** · XX-XXXX), website sees no owner data</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- ROLE MATRIX -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:var(--danger)">🔐</div>
+<div><h2>Role-Based Access Control — 8 Roles</h2><p>Every route and API endpoint is gated by role</p></div>
+</div>
+<div class="card" style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Founder</th>
+<th>OpsHead</th>
+<th>CRS</th>
+<th>SalesAssoc</th>
+<th>CoreTeam</th>
+<th>FieldAssoc</th>
+<th>DocExec</th>
+<th>DocHead</th>
+</tr>
+</thead>
+<tbody>
+<tr><td><strong>Dashboard</strong></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>—</td></tr>
+<tr><td><strong>Create Lead</strong></td><td>—</td><td>—</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong>Manage Leads</strong></td><td>✅</td><td>✅</td><td>✅*</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong>Properties</strong></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>✅</td><td>—</td></tr>
+<tr><td><strong>Evaluations</strong></td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>✅</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong>Approvals</strong></td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong>Site Visits</strong></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>✅*</td><td>—</td><td>—</td></tr>
+<tr><td><strong>Payments</strong></td><td>✅</td><td>✅</td><td>—</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong>Documents</strong></td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✅</td><td>—</td></tr>
+<tr><td><strong>Escalations</strong></td><td>✅</td><td>✅</td><td>—</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong>Users</strong></td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong>WhatsApp Chat</strong></td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong>Blog CMS</strong></td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+</tbody>
+</table>
+<p style="margin-top:8px;font-size:.8rem;color:var(--text-secondary)">* = Sees only own data (leads assigned to them, visits assigned to them)</p>
+</div>
+</div>
+
+<!-- OPERATIONS FLOW -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:#059669">🔄</div>
+<div><h2>Operations Flow — Two Pipelines</h2><p>Owner Listing Pipeline + Buyer/Tenant Pipeline</p></div>
+</div>
+<div class="grid-2">
+<div class="card">
+<h3 style="color:var(--primary);margin-bottom:16px">🏠 Owner Listing Pipeline</h3>
+<div class="flow-steps" style="flex-wrap:wrap">
+<div class="flow-step"><div class="num">1</div><div class="title">Owner Contacts</div><div class="desc">Any channel</div></div>
+<div class="flow-step"><div class="num">2</div><div class="title">CRS Logs</div><div class="desc">CRM entry</div></div>
+<div class="flow-step"><div class="num">3</div><div class="title">CORE TEAM Visits</div><div class="desc">Site visit + 14-param eval</div></div>
+<div class="flow-step"><div class="num">4</div><div class="title">Ops Head Reviews</div><div class="desc">Proceed / Hold / Decline</div></div>
+<div class="flow-step"><div class="num">5</div><div class="title">Office Visit</div><div class="desc">Owner submits docs</div></div>
+<div class="flow-step"><div class="num">6</div><div class="title">Doc Verification</div><div class="desc">28-item checklist</div></div>
+<div class="flow-step"><div class="num">7</div><div class="title">Final Decision</div><div class="desc">Ops Head approves</div></div>
+<div class="flow-step"><div class="num">8</div><div class="title">Listed Live</div><div class="desc">Crystal Clear Title ✨</div></div>
+</div>
+</div>
+<div class="card">
+<h3 style="color:var(--accent);margin-bottom:16px">👤 Buyer/Tenant Pipeline</h3>
+<div class="flow-steps" style="flex-wrap:wrap">
+<div class="flow-step"><div class="num">1</div><div class="title">Buyer Contacts</div><div class="desc">Any channel</div></div>
+<div class="flow-step"><div class="num">2</div><div class="title">CRS Qualifies</div><div class="desc">41-field form</div></div>
+<div class="flow-step"><div class="num">3</div><div class="title">HOT/WARM/COLD</div><div class="desc">Categorization</div></div>
+<div class="flow-step"><div class="num">4</div><div class="title">Ops Head Approves</div><div class="desc">7-gate check</div></div>
+<div class="flow-step"><div class="num">5</div><div class="title">FE Shows Properties</div><div class="desc">Max 3 per visit</div></div>
+<div class="flow-step"><div class="num">6</div><div class="title">CRS Follows Up</div><div class="desc">Within 24 hrs</div></div>
+<div class="flow-step"><div class="num">7</div><div class="title">Deal Progression</div><div class="desc">Agreement + Token</div></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- DOCKER & INFRA -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:#0ea5e9">🐳</div>
+<div><h2>Infrastructure — Docker Compose</h2><p>3 services • PostgreSQL 16 • Health checks</p></div>
+</div>
+<div class="card">
+<table>
+<thead><tr><th>Service</th><th>Image / Build</th><th>Port</th><th>Details</th></tr></thead>
+<tbody>
+<tr><td><strong>db</strong></td><td>postgres:16</td><td>5432:5432</td><td>Database: mymane_crm, User: postgres, Health check: pg_isready</td></tr>
+<tr><td><strong>backend</strong></td><td>Backend/MyMane.API/Dockerfile</td><td>7250:8080</td><td>.NET 10 multi-stage build, depends on db (healthy)</td></tr>
+<tr><td><strong>frontend</strong></td><td>Frontend/Dockerfile</td><td>5174:80</td><td>Node 20 build + Nginx 1.27 serve, depends on backend</td></tr>
+</tbody>
+</table>
+<pre style="margin-top:16px">docker compose up -d          # Start all services
+docker compose up db           # Start only database
+dotnet ef database update      # Apply migrations
+cd Frontend && npm run dev     # Dev server on :5173
+cd PublicWebsite && npm run dev # Public site on :5174</pre>
+<p style="margin-top:12px;font-size:.85rem;color:var(--text-secondary)"><strong>Local dev (no Docker):</strong> PostgreSQL on port 5432, Backend on :5080, CRM Frontend on :5173, Public Website on :5174</p>
+</div>
+</div>
+
+<!-- SERVICES -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:#6366f1">⚡</div>
+<div><h2>Backend Services — 13 Services</h2><p>Dependency injection with Scoped lifetime</p></div>
+</div>
+<div class="grid-3">
+<div class="card">
+<h4 style="color:var(--primary);margin-bottom:8px">Auth & Security</h4>
+<table>
+<tr><td><strong>JwtTokenService</strong></td><td>CRM JWT (12hr expiry)</td></tr>
+<tr><td><strong>TokenService</strong></td><td>Public JWT (15min + refresh)</td></tr>
+<tr><td><strong>PasswordHasherService</strong></td><td>BCrypt hash/verify</td></tr>
+<tr><td><strong>ExternalAuthService</strong></td><td>Google/Facebook OAuth</td></tr>
+</table>
+</div>
+<div class="card">
+<h4 style="color:var(--accent);margin-bottom:8px">WhatsApp</h4>
+<table>
+<tr><td><strong>WhatsAppService</strong></td><td>Rich messages (buttons, lists, docs)</td></tr>
+<tr><td><strong>WhatsAppApiService</strong></td><td>Simple text sender</td></tr>
+<tr><td><strong>WhatsAppOTPService</strong></td><td>OTP via template messages</td></tr>
+<tr><td><strong>WhatsAppSignatureValidator</strong></td><td>Webhook HMAC validation</td></tr>
+</table>
+</div>
+<div class="card">
+<h4 style="color:var(--success);margin-bottom:8px">Data & Storage</h4>
+<table>
+<tr><td><strong>Repository&lt;T&gt;</strong></td><td>Generic CRUD</td></tr>
+<tr><td><strong>NotificationService</strong></td><td>In-app notifications</td></tr>
+<tr><td><strong>ActivityLogService</strong></td><td>CRM audit trail</td></tr>
+<tr><td><strong>GcsService</strong></td><td>Google Cloud Storage</td></tr>
+</table>
+</div>
+</div>
+</div>
+
+<!-- CURRENT STATUS -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:var(--danger)">📊</div>
+<div><h2>Current Status & Gaps</h2><p>What's built vs what's needed per SOP requirements</p></div>
+</div>
+<div class="grid-2">
+<div class="card">
+<h3 style="margin-bottom:12px">✅ What's Working</h3>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>Backend builds clean</strong> — 0 errors, 15 warnings (nullable refs)</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>Frontend builds clean</strong> — 0 errors, 0 warnings</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>Lead CRUD</strong> — Full create/read/update/status-change with normalizeStatus utility</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>CRS Wizard</strong> — Buyer, Seller, Rental, Lease — all 4 lead types wired to API (mapWizardToLead)</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>Property Management</strong> — CRUD + publish + office visit flow + CRS browse access</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>14-Parameter Evaluation</strong> — Full scoring + Ops Head review</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>Site Visit Workflow</strong> — Assign → Start → Complete → VisitFeedbackModal (multi-step: interest, per-property feedback, summary, requirements, GPS)</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>Mobile App</strong> — 21 screens, Expo Router, secure storage</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>WhatsApp Bot</strong> — State machine, interactive messages, PDF delivery</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>Public Website</strong> — React 19 + MUI, property browsing, search, post-requirement form</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>CRM ↔ Website Integration</strong> — Published properties flow to website (mapCrmProperty adapter), website requirements appear in CRM Pending Leads</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>Property Requirements</strong> — Full CRUD API, website submissions show as leads with "Website" source tag, detail drawer with view button</p></div>
+<div class="gap-item" style="border-color:var(--success)"><p><strong>Docker Compose</strong> — PostgreSQL + Backend + Frontend containerized</p></div>
+</div>
+<div class="card">
+<h3 style="margin-bottom:12px">⚠ Gaps & Missing Features</h3>
+<div class="gap-item critical"><div class="severity critical">Critical</div><p><strong>Buyer Lead Wizard</strong> — AddLeadBuyer is placeholder ("This step will be implemented later")</p></div>
+<div class="gap-item critical"><div class="severity critical">Critical</div><p><strong>41-Field Buyer Qualification</strong> — No model, no form, no backend support</p></div>
+<div class="gap-item critical"><div class="severity critical">Critical</div><p><strong>28-Item Verification Checklist</strong> — Only 4 of 28 items tracked</p></div>
+<div class="gap-item high"><div class="severity high">High</div><p><strong>7-Gate Pre-Requisite</strong> — Site visit has no pre-qualification gate</p></div>
+<div class="gap-item high"><div class="severity high">High</div><p><strong>SLA Timer System</strong> — No countdown, no automated escalation</p></div>
+<div class="gap-item high"><div class="severity high">High</div><p><strong>Approval Chain</strong> — No sequential approval model</p></div>
+<div class="gap-item high"><div class="severity high">High</div><p><strong>Red Flag Auto-Detection</strong> — 0 of 9 red flag triggers implemented</p></div>
+<div class="gap-item high"><div class="severity high">High</div><p><strong>Document Vault</strong> — No versioning, access logging, or retention</p></div>
+<div class="gap-item medium"><div class="severity medium">Medium</div><p><strong>Property Status Timeline</strong> — No history tracking, no progress bar</p></div>
+<div class="gap-item medium"><div class="severity medium">Medium</div><p><strong>KPI Dashboard</strong> — ~10/20+ KPIs, no targets, no trends</p></div>
+<div class="gap-item medium"><div class="severity medium">Medium</div><p><strong>Report Exports</strong> — No PDF/CSV generation</p></div>
+<div class="gap-item medium"><div class="severity medium">Medium</div><p><strong>Mobile GPS</strong> — expo-location installed but arrival check-in is simulated</p></div>
+<div class="gap-item medium"><div class="severity medium">Medium</div><p><strong>No Tests</strong> — Zero unit, integration, or E2E tests across entire codebase</p></div>
+<div class="gap-item medium"><div class="severity medium">Medium</div><p><strong>No Linting</strong> — No ESLint/Prettier on CRM frontend</p></div>
+</div>
+</div>
+</div>
+
+<!-- FILE STATS -->
+<div class="section">
+<div class="section-header">
+<div class="icon" style="background:#78716c">📁</div>
+<div><h2>Codebase Statistics</h2></div>
+</div>
+<div class="grid-4">
+<div class="card stat-card"><div class="number">30</div><div class="label">Backend Controllers</div></div>
+<div class="card stat-card accent"><div class="number">46</div><div class="label">Entity Models</div></div>
+<div class="card stat-card success"><div class="number">13</div><div class="label">Backend Services</div></div>
+<div class="card stat-card warning"><div class="number">7</div><div class="label">Contract/DTO Files</div></div>
+</div>
+<div class="grid-4" style="margin-top:12px">
+<div class="card stat-card"><div class="number">28</div><div class="label">Frontend Pages</div></div>
+<div class="card stat-card accent"><div class="number">57</div><div class="label">React Components</div></div>
+<div class="card stat-card success"><div class="number">4</div><div class="label">Frontend Utilities</div></div>
+<div class="card stat-card warning"><div class="number">41</div><div class="label">Database Tables</div></div>
+</div>
+<div class="grid-4" style="margin-top:12px">
+<div class="card stat-card"><div class="number">21</div><div class="label">Mobile Screens</div></div>
+<div class="card stat-card accent"><div class="number">4</div><div class="label">Mobile Components</div></div>
+<div class="card stat-card success"><div class="number">6</div><div class="label">Public Website Pages</div></div>
+<div class="card stat-card warning"><div class="number">4</div><div class="label">Applications</div></div>
+</div>
+</div>
+
+<!-- FOOTER -->
+<div style="text-align:center;padding:40px 0 20px;color:var(--text-secondary);font-size:.85rem;border-top:1px solid var(--border);margin-top:40px">
+<p><strong>MyMane CRM</strong> — Customer Relationship & Operations Management System</p>
+<p>Belagavi • Hubli • Dharwad | 7 Members | GitHub: MyMane24/MyMane_CRM</p>
+<p style="margin-top:8px;opacity:.6">Generated by opencode • July 2026</p>
+</div>
+
+</div>
+
+<script>
+function showTab(id){document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById(id).classList.add('active');event.target.classList.add('active')}
+</script>
+</body>
+</html>

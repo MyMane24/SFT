@@ -65,6 +65,12 @@ export const apiService = {
       token,
       body: JSON.stringify({ status }),
     }),
+  addLeadNote: (token: string, id: number, notes: string) =>
+    request(`/api/Leads/${id}/notes`, {
+      method: "PATCH",
+      token,
+      body: JSON.stringify({ notes }),
+    }),
   assignLead: (token: string, id: number, assignedToUserId: number | null) =>
     request(`/api/Leads/${id}/assign`, {
       method: "PATCH",
@@ -85,6 +91,8 @@ export const apiService = {
   },
   getProperty: (token: string, id: number) =>
     request(`/api/Properties/${id}`, { token }),
+  getPropertyRequirements: (token: string) =>
+    request(`/api/PropertyRequirements`, { token }),
   createProperty: (token: string, data: any) =>
     request("/api/Properties", {
       method: "POST",
@@ -300,4 +308,20 @@ export const apiService = {
   // Media
   getPropertyMedia: (token: string, propertyId: number) =>
     request(`/api/media/property/${propertyId}`, { token }),
+
+  // WhatsApp as Leads
+  getWhatsAppPendingLeads: (token: string) =>
+    request("/api/whatsapp/pending-leads", { token }),
+
+  // WhatsApp Chat
+  getWhatsAppConversations: (token: string) =>
+    request("/api/whatsapp/conversations", { token }),
+  getWhatsAppChat: (token: string, phone: string) =>
+    request(`/api/whatsapp/chat/${phone}`, { token }),
+  sendWhatsAppMessage: (token: string, phone: string, message: string) =>
+    request("/api/whatsapp/send", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ phone_Number: phone, message }),
+    }),
 };

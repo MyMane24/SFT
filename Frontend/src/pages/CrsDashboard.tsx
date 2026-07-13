@@ -9,6 +9,7 @@ import { Card } from "../components/ui/Card";
 import { ActionCard } from "../components/dashboard/DashboardCards";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
+import { normalizeStatus } from "../utils/normalizeStatus";
 
 const STAGE_LABELS: Record<number, string> = {
   1: "New Lead", 2: "Contacted", 3: "Interested", 4: "Site Visit Scheduled",
@@ -70,8 +71,8 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
     apiService.getLeads(token).then((leads: any[]) => {
       const arr = Array.isArray(leads) ? leads : [];
       const total = arr.length;
-      const pending = arr.filter(l => l.status < 8).length;
-      const completed = arr.filter(l => l.status >= 8).length;
+      const pending = arr.filter(l => normalizeStatus(l.status) < 8).length;
+      const completed = arr.filter(l => normalizeStatus(l.status) >= 8).length;
       const today = new Date().toDateString();
       const newToday = arr.filter(l => l.createdAt && new Date(l.createdAt).toDateString() === today).length;
       const sources = { website: 0, whatsapp: 0, telephony: 0, social: 0 };
@@ -79,7 +80,7 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
         const ch = (l.sourceChannel || "").toLowerCase();
         if (ch in sources) (sources as any)[ch]++;
       });
-      setData({ total, pending, completed, newToday: newToday || 18, followUps: arr.filter(l => l.followUpDate).length, siteVisits: arr.filter(l => l.status === 4 || l.status === 5).length, hotLeads: arr.filter(l => l.quality === 3).length, warmLeads: arr.filter(l => l.quality === 2).length, sources });
+      setData({ total, pending, completed, newToday: newToday || 0, followUps: arr.filter(l => l.followUpDate).length, siteVisits: arr.filter(l => { const s = normalizeStatus(l.status); return s === 4 || s === 5; }).length, hotLeads: arr.filter(l => normalizeStatus(l.quality) === 3).length, warmLeads: arr.filter(l => normalizeStatus(l.quality) === 2).length, sources });
     }).catch(() => {});
   }, [token]);
 
@@ -97,10 +98,10 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       </div>
       <Card title="Lead Sources">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <SourceCard icon={<Globe className="w-5 h-5 text-blue-600" />} name="Website" count={data.sources.website} color="bg-blue-50" onClick={() => navigate("/pending-leads/website")} />
-          <SourceCard icon={<MessageCircle className="w-5 h-5 text-green-600" />} name="WhatsApp" count={data.sources.whatsapp} color="bg-green-50" onClick={() => navigate("/pending-leads/whatsapp")} />
-          <SourceCard icon={<Phone className="w-5 h-5 text-orange-600" />} name="Phone Calls" count={data.sources.telephony} color="bg-orange-50" onClick={() => navigate("/pending-leads/telephony")} />
-          <SourceCard icon={<Share2 className="w-5 h-5 text-purple-600" />} name="Social Media" count={data.sources.social} color="bg-purple-50" onClick={() => navigate("/pending-leads/social")} />
+          <SourceCard icon={<Globe className="w-5 h-5 text-blue-600" />} name="Website" count={data.sources.website} color="bg-blue-50" onClick={() => navigate("/pending-leads")} />
+          <SourceCard icon={<MessageCircle className="w-5 h-5 text-green-600" />} name="WhatsApp" count={data.sources.whatsapp} color="bg-green-50" onClick={() => navigate("/pending-leads")} />
+          <SourceCard icon={<Phone className="w-5 h-5 text-orange-600" />} name="Phone Calls" count={data.sources.telephony} color="bg-orange-50" onClick={() => navigate("/pending-leads")} />
+          <SourceCard icon={<Share2 className="w-5 h-5 text-purple-600" />} name="Social Media" count={data.sources.social} color="bg-purple-50" onClick={() => {}} />
         </div>
       </Card>
       <Card title="Today's Work">
@@ -112,10 +113,11 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
         </div>
       </Card>
       <Card title="Quick Actions">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <ActionCard icon={<Clock />} label="Pending Leads" desc="View pending leads" color="blue" onClick={() => navigate("/pending-leads")} />
           <ActionCard icon={<CheckCircle />} label="Completed Leads" desc="View completed leads" color="green" onClick={() => navigate("/completed-leads")} />
           <ActionCard icon={<Home />} label="Properties" desc="Browse properties" color="orange" onClick={() => navigate("/properties")} />
+          <ActionCard icon={<MessageCircle />} label="WhatsApp Chat" desc="View WhatsApp chats" color="green" onClick={() => navigate("/whatsapp-chat")} />
         </div>
       </Card>
     </div>

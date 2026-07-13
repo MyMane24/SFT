@@ -5,6 +5,7 @@ import { SiteVisit, SiteVisitStatusLabels, RoleLabels } from '../types';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import { apiService } from '../services/api';
+import VisitFeedbackModal from '../components/VisitFeedbackModal';
 import {
   MapPin, CheckCircle, Play, Clock, FileText, ArrowRight, User,
   Calendar, Building2, ChevronRight, Plus, Search, X,
@@ -61,6 +62,7 @@ export default function SiteVisitsPage() {
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
   const [detailVisit, setDetailVisit] = useState<SiteVisit | null>(null);
+  const [completingVisit, setCompletingVisit] = useState<SiteVisit | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const role = user?.roleName ?? '';
@@ -131,14 +133,19 @@ export default function SiteVisitsPage() {
     finally { setActionLoading(null); setOpenDropdownId(null); }
   };
 
-  const handleComplete = async (id: number) => {
-    if (!token) return;
-    setActionLoading(id);
+  const handleComplete = async (visit: SiteVisit) => {
+    setOpenDropdownId(null);
+    setDetailVisit(null);
+    setCompletingVisit(visit);
+  };
+
+  const handleSubmitFeedback = async (remarks: string, lat: number | null, lng: number | null) => {
+    if (!token || !completingVisit) return;
     try {
-      await apiService.completeSiteVisit(token, id, { remarks: 'Visit completed', latitude: null, longitude: null });
+      await apiService.completeSiteVisit(token, completingVisit.id, { remarks, latitude: lat, longitude: lng });
+      setCompletingVisit(null);
       loadVisits();
     } catch { setError('Failed to complete visit'); }
-    finally { setActionLoading(null); setOpenDropdownId(null); }
   };
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -271,7 +278,7 @@ export default function SiteVisitsPage() {
                                 </button>
                               )}
                               {isFA && v.status === 3 && (
-                                <button onClick={() => handleComplete(v.id)}
+                                <button onClick={() => handleComplete(v)}
                                   className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                   disabled={actionLoading === v.id}>
                                   <CheckCircle size={15} className="text-emerald-500" /> Complete Visit
@@ -421,7 +428,7 @@ export default function SiteVisitsPage() {
                   </Button>
                 )}
                 {isFA && detailVisit.status === 3 && (
-                  <Button className="flex-1" variant="primary" onClick={() => { handleComplete(detailVisit.id); setDetailVisit(null); }} isLoading={actionLoading === detailVisit.id}>
+                  <Button className="flex-1" variant="primary" onClick={() => handleComplete(detailVisit)} isLoading={actionLoading === detailVisit.id}>
                     <CheckCircle size={14} /> Complete Visit
                   </Button>
                 )}
@@ -436,6 +443,14 @@ export default function SiteVisitsPage() {
             </div>
           </div>
         </div>
+      )}
+      {/* Feedback Modal */}
+      {completingVisit && (
+        <VisitFeedbackModal
+          visit={completingVisit}
+          onClose={() => setCompletingVisit(null)}
+          onSubmit={handleSubmitFeedback}
+        />
       )}
     </div>
   );

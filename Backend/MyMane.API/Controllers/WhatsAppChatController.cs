@@ -130,4 +130,68 @@ public class WhatsAppChatController : ControllerBase
 
         return Ok(new { count });
     }
+
+    [HttpGet("pending-leads")]
+    public IActionResult GetPendingLeads()
+    {
+        var conversations =
+            _db.WhatsAppMessages
+              .Select(m => new
+              {
+                  m.PhoneNumber,
+                  m.Direction,
+                  m.CreatedAt,
+                  m.MessageBody,
+                  m.IsRead
+              })
+              .AsEnumerable()
+              .GroupBy(m => m.PhoneNumber)
+              .Select(g =>
+              {
+                  var phone = g.Key;
+                  var localPhone = phone.StartsWith("91")
+                      ? phone.Substring(2)
+                      : phone;
+
+                  var user = _db.Users.FirstOrDefault(u => u.MobileNumber == localPhone);
+                  var last = g.OrderByDescending(x => x.CreatedAt).FirstOrDefault();
+                  var firstInbound = g.Where(x => x.Direction == "IN").OrderBy(x => x.CreatedAt).FirstOrDefault();
+                  var state = _db.WhatsAppConversationStates.FirstOrDefault(s => s.Phone == phone);
+
+                  return new
+                  {
+                      phone = phone,
+                      name = user?.FullName ?? ExtractNameFromMessages(g),
+                      userId = user?.Id,
+                      lastMessage = last?.MessageBody ?? "",
+                      lastMessageTime = last?.CreatedAt,
+                      firstMessageTime = firstInbound?.CreatedAt,
+                      unreadCount = g.Count(x => x.Direction == "IN" && x.IsRead == false),
+                      totalMessages = g.Count(),
+                      botStep = state?.Step ?? "idle",
+                      collectedPropertyType = state?.CollectedPropertyType,
+                      collectedListingType = state?.CollectedListingType,
+                      collectedLocation = state?.CollectedLocation,
+                      collectedBudget = state?.CollectedBudget
+                  };
+              })
+              .Where(c => c.botStep != "idle" || c.unreadCount > 0)
+              .OrderByDescending(x => x.lastMessageTime)
+              .ToList();
+
+        return Ok(conversations);
+    }
+
+    private static string ExtractNameFromMessages(IGrouping<string, dynamic> group)
+    {
+        var inbound = group.Where(m => m.Direction == "IN")
+                           .OrderBy(m => m.CreatedAt)
+                           .Select(m => (string)m.MessageBody)
+                           .FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(inbound)) return "WhatsApp User";
+        var words = inbound.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length >= 2
+            ? string.Join(" ", words.Take(2))
+            : words.FirstOrDefault() ?? "WhatsApp User";
+    }
 }

@@ -168,10 +168,14 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
     }
   }
 
-  function handleConfirmSubmit() {
+  async function handleConfirmSubmit() {
     setShowSubmitDialog(false);
-    onComplete?.(values);
-    setSubmitted(true);
+    try {
+      await onComplete?.(values);
+      setSubmitted(true);
+    } catch {
+      // Error handled by parent (AddLead page shows error banner)
+    }
   }
 
   function handleCreateNew() {

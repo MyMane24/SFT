@@ -5,6 +5,8 @@
 *.swp
 *.swo
 *~
+
+# ─── OS Files ────────────────────────────────────
 .DS_Store
 Thumbs.db
 
@@ -12,21 +14,29 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
-*. secrets.*
+!.env.example
 
-# ─── OS Files ────────────────────────────────────
-.DS_Store
-Thumbs.db
-*.swp
-*.lock
+# ─── Logs ────────────────────────────────────────
+*.log
+
+# ─── Secrets / Migration Scripts ─────────────────
+migrate_data.py
+*credentials*.json
+*.pem
+*.key
 
 # ─── Frontend (Vite / React / Node) ─────────────
-node_modules/
-dist/
-build/
-*.tsbuildinfo
-coverage/
-.eslintcache
+Frontend/node_modules/
+Frontend/dist/
+Frontend/build/
+Frontend/*.tsbuildinfo
+Frontend/coverage/
+Frontend/.eslintcache
+
+# ─── Public Website ──────────────────────────────
+PublicWebsite/node_modules/
+PublicWebsite/dist/
+PublicWebsite/.env
 
 # ─── Backend (.NET / C#) ─────────────────────────
 Backend/**/bin/
@@ -34,11 +44,11 @@ Backend/**/obj/
 Backend/**/*.user
 Backend/**/*.suo
 Backend/**/*.cache
-Backend/**/*.log
 Backend/**/.vs/
 
 # ─── Mobile ──────────────────────────────────────
 Mobile/node_modules/
+Mobile/.expo/
 Mobile/android/.gradle/
 Mobile/android/app/build/
 Mobile/android/build/

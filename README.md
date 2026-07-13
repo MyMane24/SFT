@@ -8,12 +8,11 @@ Internal CRM/WMS for real-estate agents and operations teams. Includes lead mana
 MyMane_CRM/
 ├── Backend/MyMane.API/       # ASP.NET Core 10 API (PostgreSQL, EF Core, JWT, SignalR)
 ├── Frontend/                  # Vite + React 18 + TypeScript + Tailwind 4
-├── MyMane/                    # Git submodule — public real-estate website
-├── Mobile/                    # React Native (Expo) field app
-├── docker-compose.yml         # PostgreSQL 16 service
-├── MVP.md                     # MVP feature specification
-├── architecture.html          # Architecture diagrams
-└── LEAD_LIFECYCLE_FLOW.html   # Lead lifecycle documentation
+├── Mobile/                    # React Native (Expo 54) field app
+├── PublicWebsite/             # React 19 + MUI public real-estate site
+├── docs/                      # Architecture diagrams, MVP spec, qualification fields
+├── docker-compose.yml         # PostgreSQL 16 + Backend + Frontend services
+└── README.md
 ```
 
 ## Prerequisites
@@ -85,12 +84,27 @@ To build for production:
 npm run build
 ```
 
+## Public Website
+
+```powershell
+cd PublicWebsite
+npm install
+npm run dev
+```
+
+Runs on `http://localhost:5174`. Proxies API requests to the backend at `http://localhost:5080`.
+
+The public website shares data with the CRM:
+- Published properties appear on the website
+- Property requirements submitted via the website appear in the CRM as leads
+- Search results fall back to mock data when the API is unavailable
+
 ## Mobile App
 
 The mobile app uses React Native with Expo (SDK 54).
 
 ```powershell
-cd Mobile\MyManeFE
+cd Mobile
 npm install
 npm start       # starts Expo dev server
 npm run ios     # opens iOS simulator
@@ -118,19 +132,21 @@ cp .env.example .env
 
 After seeding, log in with any of these accounts:
 
-| Role             | Email                              | Password     |
-|------------------|------------------------------------|--------------|
-| Founder          | founder@company.com                | Founder@123  |
-| Ops Head         | ops.head@company.com               | Ops@123      |
-| CRS              | crs@company.com                    | Crs@123      |
-| Sales Associate  | sales.associate@company.com        | Sales@123    |
-| Core Team Lead   | core.team@company.com              | Core@123     |
-| Doc Executive    | doc.executive@company.com          | DocExe@123   |
-| Field Associate  | arun.fa@company.com                | Field@123    |
-| Field Associate  | priya.fa@company.com               | Field@123    |
-| Field Associate  | rahul.fa@company.com               | Field@123    |
-| Field Associate  | anjali.fa@company.com              | Field@123    |
-| Field Associate  | vikram.fa@company.com              | Field@123    |
+| Role | Email | Password |
+|---|---|---|
+| Founder | founder@company.com | Founder@123 |
+| Ops Head | ops.head@company.com | Ops@123 |
+| CRS | crs@mymane.local | Crs@123 |
+| Sales Associate | sales.associate@company.com | Sales@123 |
+| Core Team | core.team@company.com | Core@123 |
+| Doc Executive | doc.executive@company.com | DocExe@123 |
+| Doc Head | dochead@mymane.local | DocExe@123 |
+| Admin | admin@mymane.local | Ops@123 |
+| Field Associate | arun.fa@company.com | Field@123 |
+| Field Associate | priya.fa@company.com | Field@123 |
+| Field Associate | rahul.fa@company.com | Field@123 |
+| Field Associate | anjali.fa@company.com | Field@123 |
+| Field Associate | vikram.fa@company.com | Field@123 |
 
 ## Seed Data
 
@@ -138,24 +154,21 @@ When the Roles table is empty, the app auto-seeds:
 
 - **8 Roles**: OpsHead, SalesAssociate, DocumentationTeam, FieldAssociate, CRS, CoreTeam, DocExecutive, Founder
 - **11 Users**: 1 per role + 5 Field Associates with Bangalore-area data
-- **20 Leads** in various stages (NewLead → Lost) with realistic budgets and sources
+- **20 Leads** in various stages (NewLead -> Lost) with realistic budgets and sources
 - **30 Properties** (Apartments, Villas, Penthouse, Plots, etc.)
 - **10 Site Visits** with property assignments and statuses
 - **Activity Logs** for lead and property operations
 
 To re-seed, truncate the Roles table and restart the API.
 
-## Public Website (MyMane submodule)
-
-The `MyMane/` directory is a separate project (the public real-estate site). See its own README for setup.
-
 ## Tech Stack
 
-| Layer       | Stack                                                |
-|-------------|------------------------------------------------------|
-| Backend     | .NET 10, ASP.NET Core, EF Core, Npgsql, JWT, SignalR |
-| Frontend    | React 18, TypeScript 5, Tailwind 4, TanStack Query 5 |
-| Mobile      | React Native, Expo, TypeScript                       |
-| Database    | PostgreSQL 16                                        |
-| Infra       | Docker Compose, Google Cloud Storage (Media)         |
-| Integrations| WhatsApp Cloud API, Razorpay/Cashfree (planned)      |
+| Layer | Stack |
+|---|---|
+| Backend | .NET 10, ASP.NET Core, EF Core, Npgsql, JWT, SignalR |
+| Frontend | React 18, TypeScript 5, Tailwind 4, TanStack Query 5 |
+| Mobile | React Native, Expo 54, TypeScript |
+| Public Website | React 19, JavaScript, MUI |
+| Database | PostgreSQL 16 |
+| Infra | Docker Compose, Google Cloud Storage (Media) |
+| Integrations | WhatsApp Cloud API, Razorpay/Cashfree (planned) |

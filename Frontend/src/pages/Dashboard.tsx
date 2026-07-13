@@ -3,67 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import {
   TrendingUp, Home, Eye, DollarSign, Users, Target, Clock, Activity,
-  PhoneCall, CalendarCheck, UserPlus, Star, AlertTriangle, BarChart3,
-  FileText, ShieldCheck, Banknote, UserCog, ClipboardCheck
+  PhoneCall, CalendarCheck, AlertTriangle, BarChart3,
+  FileText, ShieldCheck, Banknote, UserCog, ClipboardCheck, Star
 } from 'lucide-react';
 import { useDashboard } from '../hooks/useDashboard';
 import { Card } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
 import { StatCard, ActionCard } from '../components/dashboard/DashboardCards';
 import CrsDashboard from './CrsDashboard';
-
-function SalesAssociateDashboard({ stats }: { stats: any }) {
-  const navigate = useNavigate();
-  return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">My Dashboard</h1>
-        <p className="text-gray-600 mt-1">Track your leads and performance</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard icon={<Users className="w-6 h-6 text-orange-600" />} label="My Leads" value={stats.activeLeads} color="bg-orange-100" />
-        <StatCard icon={<Star className="w-6 h-6 text-yellow-600" />} label="New Today" value={stats.newLeadsToday} color="bg-yellow-100" />
-        <StatCard icon={<Target className="w-6 h-6 text-green-600" />} label="Conversion" value={`${stats.conversionRatio}%`} color="bg-green-100" />
-        <StatCard icon={<DollarSign className="w-6 h-6 text-blue-600" />} label="Revenue (₹)" value={stats.revenue.toLocaleString()} color="bg-blue-100" />
-        <StatCard icon={<CalendarCheck className="w-6 h-6 text-purple-600" />} label="Visits Today" value={stats.visitsToday} color="bg-purple-100" />
-        <StatCard icon={<PhoneCall className="w-6 h-6 text-red-600" />} label="Follow-ups" value={stats.activeFollowUps} color="bg-red-100" />
-        <StatCard icon={<Eye className="w-6 h-6 text-teal-600" />} label="Visit Rate" value={`${stats.visitCompletionRate}%`} color="bg-teal-100" />
-        <StatCard icon={<BarChart3 className="w-6 h-6 text-indigo-600" />} label="Closed" value={stats.closedLeads} color="bg-indigo-100" />
-      </div>
-
-      <Card title="Quick Actions">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <ActionCard icon={<UserPlus />} label="Add Lead" desc="Create a new lead" color="orange" onClick={() => navigate('/leads')} />
-          <ActionCard icon={<CalendarCheck />} label="Schedule Visit" desc="Book a site visit" color="green" onClick={() => navigate('/sitevisits')} />
-          <ActionCard icon={<Banknote />} label="Generate Payment Link" desc="Send payment to client" color="blue" onClick={() => navigate('/payments')} />
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-function FieldAssociateDashboard({ stats }: { stats: any }) {
-  return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">My Visits</h1>
-        <p className="text-gray-600 mt-1">Today's site visit schedule</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard icon={<CalendarCheck className="w-6 h-6 text-blue-600" />} label="Today's Visits" value={stats.visitsToday} color="bg-blue-100" />
-        <StatCard icon={<Activity className="w-6 h-6 text-green-600" />} label="Active Visits" value={stats.activeVisits} color="bg-green-100" />
-        <StatCard icon={<Eye className="w-6 h-6 text-purple-600" />} label="Completion Rate" value={`${stats.visitCompletionRate}%`} color="bg-purple-100" />
-        <StatCard icon={<Clock className="w-6 h-6 text-orange-600" />} label="Total Visits" value={stats.totalLeads} color="bg-orange-100" />
-      </div>
-
-      <Card title="Today's Schedule">
-        <p className="text-gray-500">Go to <strong>Site Visits</strong> to view and manage your assigned visits.</p>
-      </Card>
-    </div>
-  );
-}
 
 function OpsHeadDashboard({ stats }: { stats: any }) {
   const navigate = useNavigate();
@@ -193,10 +140,6 @@ export default function Dashboard() {
   }
 
   switch (role) {
-    case 'SalesAssociate':
-      return <SalesAssociateDashboard stats={stats} />;
-    case 'FieldAssociate':
-      return <FieldAssociateDashboard stats={stats} />;
     case 'DocExecutive':
       return <DocTeamDashboard stats={stats} />;
     case 'CoreTeam':

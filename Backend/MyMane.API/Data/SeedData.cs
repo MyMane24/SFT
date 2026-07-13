@@ -11,19 +11,19 @@ public static class SeedData
         // Ensure required tables/columns exist
         await dbContext.Database.ExecuteSqlRawAsync(
             "CREATE TABLE IF NOT EXISTS \"SiteVisitProperties\" (\"SiteVisitId\" integer NOT NULL, \"PropertyId\" integer NOT NULL, PRIMARY KEY (\"SiteVisitId\", \"PropertyId\"));",
-            cancellationToken);
+            ct);
         await dbContext.Database.ExecuteSqlRawAsync(
             "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"IsRegistered\" boolean NOT NULL DEFAULT false;",
-            cancellationToken);
+            ct);
         await dbContext.Database.ExecuteSqlRawAsync(
             "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"IsVerified\" boolean NOT NULL DEFAULT false;",
-            cancellationToken);
+            ct);
         await dbContext.Database.ExecuteSqlRawAsync(
             "ALTER TABLE \"SiteVisits\" ADD COLUMN IF NOT EXISTS \"AssignedById\" integer NULL;",
-            cancellationToken);
+            ct);
         await dbContext.Database.ExecuteSqlRawAsync(
             "ALTER TABLE \"SiteVisits\" ADD COLUMN IF NOT EXISTS \"AssignedAt\" timestamp NULL;",
-            cancellationToken);
+            ct);
 
         // ─── Only seed if Roles table is empty ───────────────────────
         if (await dbContext.Roles.AnyAsync(ct))
@@ -50,7 +50,7 @@ public static class SeedData
             new { FullName = "Priya Sharma",   Email = "priya.fa@company.com",     Password = "Field@123",    Role = "FieldAssociate",    Mobile = "9999900011" },
             new { FullName = "Rahul Verma",    Email = "rahul.fa@company.com",     Password = "Field@123",    Role = "FieldAssociate",    Mobile = "9999900012" },
             new { FullName = "Anjali Reddy",   Email = "anjali.fa@company.com",    Password = "Field@123",    Role = "FieldAssociate",    Mobile = "9999900013" },
-            new { FullName = "Vikram Singh",   Email = "vikram.fa@company.com",    Password = "Field@123",    Role = "FieldAssociate",    Mobile = "9999900014" };
+            new { FullName = "Vikram Singh",   Email = "vikram.fa@company.com",    Password = "Field@123",    Role = "FieldAssociate",    Mobile = "9999900014" }
         };
 
         var userIds = new Dictionary<string, int>();

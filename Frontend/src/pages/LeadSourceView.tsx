@@ -1,13 +1,15 @@
 import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
-import { ArrowLeft, Globe, MessageCircle, Phone, Share2, Eye, CheckCircle, X } from "lucide-react";
+import { ArrowLeft, Globe, MessageCircle, Phone, Share2, Eye, CheckCircle, X, MapPin, User } from "lucide-react";
 import { LeadSourceCard } from "../components/leads/LeadSourceCard";
 import { LeadFilterBar } from "../components/leads/LeadFilterBar";
 import { LeadDataGrid } from "../components/leads/LeadDataGrid";
 import { StatusDropdown } from "../components/leads/StatusDropdown";
+import { Button } from "../components/ui/Button";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
 import { LeadStatusLabels } from "../types";
+import { normalizeStatus } from "../utils/normalizeStatus";
 
 const SOURCES = [
   { key: "website", label: "Website", icon: <Globe size={22} className="text-blue-600" />, color: "bg-blue-50" },
@@ -33,27 +35,65 @@ export default function LeadSourceView() {
   const [allLeads, setAllLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [viewReq, setViewReq] = useState<any>(null);
+  const [viewWa, setViewWa] = useState<any>(null);
 
   const loadLeads = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     try {
-      const data = await apiService.getLeads(token);
-      const mapped = (Array.isArray(data) ? data : []).map(l => ({
+      const [leadsData, reqData, waData] = await Promise.all([
+        apiService.getLeads(token).catch(() => []),
+        source === "website" ? apiService.getPropertyRequirements(token).catch(() => []) : Promise.resolve([]),
+        source === "whatsapp" ? apiService.getWhatsAppPendingLeads(token).catch(() => []) : Promise.resolve([]),
+      ]);
+      const mapped = (Array.isArray(leadsData) ? leadsData : []).map(l => ({
         id: l.id,
         leadNumber: l.leadNumber,
         leadName: l.name,
         phone: l.mobileNumber,
-        stage: STAGE_LABELS[l.status] || LeadStatusLabels[l.status] || `Status ${l.status}`,
-        stageValue: l.status,
+        stage: STAGE_LABELS[normalizeStatus(l.status)] || LeadStatusLabels[normalizeStatus(l.status)] || `Status ${l.status}`,
+        stageValue: normalizeStatus(l.status),
         touchpoint: (l.sourceChannel || "").toLowerCase(),
         assignedFE: l.assignedToUser?.fullName || "—",
         createdOn: l.createdAt ? new Date(l.createdAt).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }) : "—",
+        sourceType: "lead",
       }));
-      setAllLeads(mapped);
+
+      const mappedReqs = (Array.isArray(reqData) ? reqData : [])
+        .filter((r: any) => !r.isFulfilled)
+        .map((r: any) => ({
+          id: r.id,
+          leadNumber: `REQ-${r.id}`,
+          leadName: r.guestName || r.contactName || "Guest",
+          phone: r.guestPhone || r.contactPhone || "—",
+          stage: "New Lead",
+          stageValue: 1,
+          touchpoint: "website",
+          assignedFE: "—",
+          createdOn: r.createdAt ? new Date(r.createdAt).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }) : "—",
+          sourceType: "requirement",
+          rawData: r,
+        }));
+
+      const mappedWa = (Array.isArray(waData) ? waData : []).map((w: any) => ({
+        id: `wa-${w.phone}`,
+        leadNumber: `WA-${w.phone.slice(-4)}`,
+        leadName: w.name || "WhatsApp User",
+        phone: w.phone,
+        stage: w.botStep === "idle" ? "New Conversation" : "In Progress",
+        stageValue: 1,
+        touchpoint: "whatsapp",
+        assignedFE: "—",
+        createdOn: w.firstMessageTime ? new Date(w.firstMessageTime).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }) : "—",
+        sourceType: "whatsapp",
+        rawData: w,
+      }));
+
+      setAllLeads([...mapped, ...mappedReqs, ...mappedWa]);
     } catch { setAllLeads([]); }
     finally { setLoading(false); }
-  }, [token]);
+  }, [token, source]);
 
   useEffect(() => { loadLeads(); }, [loadLeads]);
 
@@ -71,31 +111,73 @@ export default function LeadSourceView() {
   const sourceData = allLeads.filter(l =>
     isPending ? l.stageValue < 8 : l.stageValue >= 8
   );
-  const filteredLeads = sourceData.filter(l => l.touchpoint === source);
-  const getCount = (s: string) => sourceData.filter(l => l.touchpoint === s).length;
+  const filteredLeads = sourceData.filter(l => l.touchpoint === source || (source === "whatsapp" && l.sourceType === "whatsapp"));
+  const getCount = (s: string) => {
+    if (s === "whatsapp") return sourceData.filter(l => l.sourceType === "whatsapp").length;
+    return sourceData.filter(l => l.touchpoint === s).length;
+  };
 
   const allowedStages = isPending ? [1, 2, 3, 4, 5, 6, 7] : [8, 9, 10];
 
   const COLUMNS = [
-    { key: "leadNumber", label: "Lead ID", width: "100px" },
-    { key: "leadName", label: "Lead Name" },
-    { key: "phone", label: "Phone Number" },
+    { key: "leadNumber", label: "ID", width: "110px" },
+    { key: "leadName", label: "Name" },
+    { key: "phone", label: "Phone" },
     {
-      key: "stage", label: "Lead Stage",
+      key: "stage", label: "Status",
       render: (_val: any, row: any) => (
         <StatusDropdown stage={row.stage} stageValue={row.stageValue} leadId={row.id} allowedStages={allowedStages} onStageChange={handleStageChange} />
       ),
     },
-    { key: "assignedFE", label: "Assigned FE" },
+    {
+      key: "touchpoint", label: "Source",
+      render: (_val: any, row: any) => {
+        if (row.sourceType === "requirement") {
+          return (
+            <span className="inline-flex items-center gap-1.5 text-sm">
+              <Globe size={14} className="text-blue-600" /> Website
+            </span>
+          );
+        }
+        if (row.sourceType === "whatsapp") {
+          return (
+            <span className="inline-flex items-center gap-1.5 text-sm">
+              <MessageCircle size={14} className="text-green-600" /> WhatsApp
+            </span>
+          );
+        }
+        const tp = SOURCES.find(s => s.key === row.touchpoint);
+        return <span className="inline-flex items-center gap-1.5 text-sm">{tp?.icon}{tp?.label || row.touchpoint}</span>;
+      },
+    },
+    { key: "assignedFE", label: "Assigned To" },
     { key: "createdOn", label: "Created On" },
     {
       key: "actions", label: "Actions", width: "100px",
-      render: (_val: any, row: any) => (
-        <button onClick={() => navigate(`/lead/${row.id}`, { state: { status, source } })}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 transition-all">
-          <Eye size={14} /> View
-        </button>
-      ),
+      render: (_val: any, row: any) => {
+        if (row.sourceType === "requirement") {
+          return (
+            <button onClick={() => setViewReq(row.rawData)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 transition-all">
+              <Eye size={14} /> View
+            </button>
+          );
+        }
+        if (row.sourceType === "whatsapp") {
+          return (
+            <button onClick={() => setViewWa(row.rawData)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 transition-all">
+              <Eye size={14} /> View
+            </button>
+          );
+        }
+        return (
+          <button onClick={() => navigate(`/lead/${row.id}`, { state: { status, source } })}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 transition-all">
+            <Eye size={14} /> View
+          </button>
+        );
+      },
     },
   ];
 
@@ -139,6 +221,116 @@ export default function LeadSourceView() {
       <LeadDataGrid columns={COLUMNS} rows={filteredLeads} loading={loading}
         emptyTitle={`No ${sourceLabel} ${isPending ? "Pending" : "Completed"} Leads`}
         emptyDescription="Try changing filters or search keywords." />
+
+      {/* Requirement Detail Drawer */}
+      {viewReq && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={() => setViewReq(null)}>
+          <div className="w-full max-w-lg bg-white h-full overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">Requirement #{viewReq.id}</h2>
+                <p className="text-xs text-gray-500">Submitted via Public Website</p>
+              </div>
+              <button onClick={() => setViewReq(null)} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="p-6 space-y-5">
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Contact</h3>
+                <div className="bg-gray-50 rounded-lg p-3 space-y-1.5">
+                  <div className="flex items-center gap-2 text-sm">
+                    <User size={14} className="text-gray-400" />
+                    <span className="font-medium text-gray-900">{viewReq.guestName || viewReq.contactName || "—"}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <Phone size={14} className="text-gray-400" />
+                    <span className="text-gray-700">{viewReq.guestPhone || viewReq.contactPhone || "—"}</span>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Requirement</h3>
+                <div className="bg-gray-50 rounded-lg p-3 space-y-2 text-sm">
+                  <div className="flex justify-between"><span className="text-gray-500">Property Type</span><span className="font-medium text-gray-900">{viewReq.propertyType || "—"}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Listing Type</span><span className="font-medium text-gray-900">{viewReq.listingType || "—"}</span></div>
+                  {viewReq.bhk && <div className="flex justify-between"><span className="text-gray-500">BHK</span><span className="font-medium text-gray-900">{viewReq.bhk}</span></div>}
+                  {viewReq.foodPreference && <div className="flex justify-between"><span className="text-gray-500">Food</span><span className="font-medium text-gray-900">{viewReq.foodPreference}</span></div>}
+                  {viewReq.floorPreference && <div className="flex justify-between"><span className="text-gray-500">Floor</span><span className="font-medium text-gray-900">{viewReq.floorPreference}</span></div>}
+                  {viewReq.loanRequired && <div className="flex justify-between"><span className="text-gray-500">Loan Required</span><span className="font-medium text-gray-900">{viewReq.loanRequired}</span></div>}
+                </div>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Location & Budget</h3>
+                <div className="bg-gray-50 rounded-lg p-3 space-y-2 text-sm">
+                  <div className="flex items-center gap-2"><MapPin size={14} className="text-orange-500" /><span className="font-medium text-gray-900">{viewReq.location || "—"}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Budget</span><span className="font-medium text-gray-900">₹{Number(viewReq.minBudget || 0).toLocaleString("en-IN")} – ₹{Number(viewReq.maxBudget || 0).toLocaleString("en-IN")}</span></div>
+                  {viewReq.leaseAmount && <div className="flex justify-between"><span className="text-gray-500">Lease Amount</span><span className="font-medium text-gray-900">₹{Number(viewReq.leaseAmount).toLocaleString("en-IN")}</span></div>}
+                  {(viewReq.minArea || viewReq.maxArea) && <div className="flex justify-between"><span className="text-gray-500">Area</span><span className="font-medium text-gray-900">{viewReq.minArea || 0} – {viewReq.maxArea || 0} sq.ft.</span></div>}
+                </div>
+              </div>
+              {viewReq.description && (
+                <div>
+                  <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Description</h3>
+                  <div className="bg-gray-50 rounded-lg p-3"><p className="text-sm text-gray-700 leading-relaxed">{viewReq.description}</p></div>
+                </div>
+              )}
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Details</h3>
+                <div className="bg-gray-50 rounded-lg p-3 space-y-2 text-sm">
+                  <div className="flex justify-between"><span className="text-gray-500">Submitted On</span><span className="font-medium text-gray-900">{viewReq.createdAt ? new Date(viewReq.createdAt).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Status</span><span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${viewReq.isFulfilled ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>{viewReq.isFulfilled ? "Fulfilled" : "Pending"}</span></div>
+                </div>
+              </div>
+              <Button variant="outline" onClick={() => setViewReq(null)} className="w-full">Close</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {viewWa && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={() => setViewWa(null)}>
+          <div className="w-full max-w-lg bg-white h-full overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">{viewWa.name || "WhatsApp User"}</h2>
+                <p className="text-xs text-gray-500">{viewWa.phone} • {viewWa.totalMessages} messages</p>
+              </div>
+              <button onClick={() => setViewWa(null)} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700"><X size={20} /></button>
+            </div>
+            <div className="p-6 space-y-5">
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Contact</h3>
+                <div className="bg-gray-50 rounded-lg p-3 space-y-1.5">
+                  <div className="flex items-center gap-2 text-sm"><User size={14} className="text-gray-400" /><span className="font-medium text-gray-900">{viewWa.name || "—"}</span></div>
+                  <div className="flex items-center gap-2 text-sm"><Phone size={14} className="text-gray-400" /><span className="text-gray-700">{viewWa.phone}</span></div>
+                  {viewWa.userId && <div className="flex items-center gap-2 text-sm"><CheckCircle size={14} className="text-green-500" /><span className="text-green-700 text-xs font-medium">Registered User</span></div>}
+                </div>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Bot Conversation</h3>
+                <div className="bg-gray-50 rounded-lg p-3 space-y-2 text-sm">
+                  <div className="flex justify-between"><span className="text-gray-500">Current Step</span><span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${viewWa.botStep === 'idle' ? 'bg-gray-100 text-gray-600' : 'bg-green-50 text-green-700'}`}>{viewWa.botStep}</span></div>
+                  {viewWa.collectedPropertyType && <div className="flex justify-between"><span className="text-gray-500">Property Type</span><span className="font-medium text-gray-900">{viewWa.collectedPropertyType}</span></div>}
+                  {viewWa.collectedListingType && <div className="flex justify-between"><span className="text-gray-500">Listing Type</span><span className="font-medium text-gray-900">{viewWa.collectedListingType}</span></div>}
+                  {viewWa.collectedLocation && <div className="flex justify-between"><span className="text-gray-500">Location</span><span className="font-medium text-gray-900">{viewWa.collectedLocation}</span></div>}
+                  {viewWa.collectedBudget && <div className="flex justify-between"><span className="text-gray-500">Budget</span><span className="font-medium text-gray-900">{viewWa.collectedBudget}</span></div>}
+                </div>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Activity</h3>
+                <div className="bg-gray-50 rounded-lg p-3 space-y-2 text-sm">
+                  <div className="flex justify-between"><span className="text-gray-500">First Message</span><span className="font-medium text-gray-900">{viewWa.firstMessageTime ? new Date(viewWa.firstMessageTime).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Last Message</span><span className="font-medium text-gray-900">{viewWa.lastMessageTime ? new Date(viewWa.lastMessageTime).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Unread Messages</span><span className={`font-medium ${viewWa.unreadCount > 0 ? 'text-red-600' : 'text-gray-900'}`}>{viewWa.unreadCount}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Last Message</span><span className="font-medium text-gray-900 text-right max-w-[60%] truncate">{viewWa.lastMessage}</span></div>
+                </div>
+              </div>
+              <Button variant="outline" onClick={() => setViewWa(null)} className="w-full">Close</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

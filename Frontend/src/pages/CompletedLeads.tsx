@@ -9,6 +9,7 @@ import { StatusDropdown } from "../components/leads/StatusDropdown";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
 import { LeadStatusLabels } from "../types";
+import { normalizeStatus } from "../utils/normalizeStatus";
 
 const COMPLETED_STAGES = [8, 9, 10];
 const STAGE_LABELS: Record<number, string> = {
@@ -34,14 +35,14 @@ export default function CompletedLeads() {
     setLoading(true);
     try {
       const data = await apiService.getLeads(token);
-      const mapped = (Array.isArray(data) ? data : []).filter(l => l.status >= 8).map(l => ({
+      const mapped = (Array.isArray(data) ? data : []).filter(l => normalizeStatus(l.status) >= 8).map(l => ({
         id: l.id,
         leadNumber: l.leadNumber,
         leadName: l.name,
         phone: l.mobileNumber,
         email: l.email || "",
-        stage: STAGE_LABELS[l.status] || LeadStatusLabels[l.status] || `Status ${l.status}`,
-        stageValue: l.status,
+        stage: typeof l.status === "string" ? l.status : (STAGE_LABELS[normalizeStatus(l.status)] || LeadStatusLabels[normalizeStatus(l.status)] || `Status ${l.status}`),
+        stageValue: normalizeStatus(l.status),
         touchpoint: (l.sourceChannel || "").toLowerCase(),
         assignedFE: l.assignedToUser?.fullName || "—",
         createdOn: l.createdAt ? new Date(l.createdAt).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }) : "—",

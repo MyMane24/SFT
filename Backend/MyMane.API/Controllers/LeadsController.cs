@@ -166,7 +166,7 @@ public sealed class LeadsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/assign")]
-    [Authorize(Roles = "OpsHead")]
+    [Authorize(Roles = "OpsHead,CRS,SalesAssociate,Founder")]
     public async Task<IActionResult> Assign(int id, LeadAssignRequest request, CancellationToken ct)
     {
         var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
@@ -177,6 +177,26 @@ public sealed class LeadsController : ControllerBase
 
         await dbContext.SaveChangesAsync(ct);
         await activityLog.LogAsync(GetCurrentUserId(), $"Assigned lead '{lead.Name}' to user {request.AssignedToUserId}", "Lead", id.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/notes")]
+    [Authorize(Roles = "CRS,SalesAssociate,OpsHead,Founder")]
+    public async Task<IActionResult> UpdateNotes(int id, LeadNotesRequest request, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (lead is null) return NotFound();
+
+        var timestamp = DateTime.UtcNow.ToString("dd MMM yyyy, HH:mm");
+        var newNote = $"[{timestamp}] {request.Notes}";
+        lead.Notes = string.IsNullOrWhiteSpace(lead.Notes)
+            ? newNote
+            : $"{newNote}\n---\n{lead.Notes}";
+        if (lead.Notes.Length > 2000) lead.Notes = lead.Notes.Substring(0, 2000);
+        lead.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(GetCurrentUserId(), $"Added note to lead '{lead.Name}'", "Lead", id.ToString(), ct);
         return NoContent();
     }
 

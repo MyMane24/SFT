@@ -29,32 +29,31 @@ import AddLeadBuyer from "./pages/AddLead/AddLeadBuyer";
 import AddLeadSeller from "./pages/AddLead/AddLeadSeller";
 import AddLeadRental from "./pages/AddLead/AddLeadRental";
 import AddLeadLease from "./pages/AddLead/AddLeadLease";
+import WhatsAppChat from "./pages/WhatsAppChat";
 
 const ROLE_ACCESS: Record<string, string[]> = {
   "/lead/:leadId": ["CRS"],
   "/add-lead": ["CRS"],
   "/pending-leads": ["CRS"],
   "/completed-leads": ["CRS"],
-  "/leads": ["SalesAssociate", "OpsHead", "Founder"],
-  // '/properties': ['SalesAssociate', 'OpsHead', 'Founder', 'CoreTeam', 'CRS', 'DocExecutive', 'DocTeamHead'],
+  "/leads": ["OpsHead", "Founder"],
   "/properties": [
-    "SalesAssociate",
     "OpsHead",
     "Founder",
     "CoreTeam",
     "DocExecutive",
+    "CRS",
   ],
-  "/sitevisits": ["SalesAssociate", "FieldAssociate", "OpsHead", "Founder", "CRS"],
-  "/sitevisits/assign": ["SalesAssociate", "OpsHead", "Founder", "CRS"],
-  "/sitevisits/:id/outcome": ["SalesAssociate", "OpsHead", "Founder", "CRS"],
-  "/payments": ["SalesAssociate", "OpsHead", "Founder"],
-  // '/evaluations': ['CoreTeam', 'CRS', 'OpsHead', 'Founder'],
+  "/sitevisits": ["OpsHead", "Founder", "CRS"],
+  "/sitevisits/assign": ["OpsHead", "Founder", "CRS"],
+  "/sitevisits/:id/outcome": ["OpsHead", "Founder", "CRS"],
+  "/payments": ["OpsHead", "Founder"],
   "/evaluations": ["CoreTeam", "OpsHead", "Founder"],
   "/approvals": ["OpsHead", "Founder"],
-  // '/documents': ['DocExecutive', 'DocTeamHead', 'OpsHead', 'Founder'],
   "/documents": ["DocExecutive", "OpsHead", "Founder"],
-  "/escalations": ["OpsHead", "Founder", "SalesAssociate"],
+  "/escalations": ["OpsHead", "Founder"],
   "/users": ["OpsHead", "Founder"],
+  "/whatsapp-chat": ["CRS", "OpsHead", "Founder"],
 };
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -334,6 +333,16 @@ function AppRoutes() {
             <ProtectedRoute>
               <RoleGuard path="/users">
                 <UsersPage />
+              </RoleGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/whatsapp-chat"
+          element={
+            <ProtectedRoute>
+              <RoleGuard path="/whatsapp-chat">
+                <WhatsAppChat />
               </RoleGuard>
             </ProtectedRoute>
           }

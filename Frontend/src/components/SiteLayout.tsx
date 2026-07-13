@@ -21,6 +21,7 @@ import {
   Clock,
   CheckCircle,
   PlusCircle,
+  MessageCircle,
 } from "lucide-react";
 
 interface NavItem {
@@ -59,25 +60,25 @@ const allNavItems: NavItem[] = [
     label: "Leads",
     path: "/leads",
     icon: <Users size={20} />,
-    roles: ["SalesAssociate", "OpsHead", "Founder"],
+    roles: ["OpsHead", "Founder"],
   },
   {
     label: "Properties",
     path: "/properties",
     icon: <Home size={20} />,
-    roles: ["SalesAssociate", "OpsHead", "Founder", "CoreTeam", "DocExecutive"],
+    roles: ["OpsHead", "Founder", "CoreTeam", "DocExecutive", "CRS"],
   },
   {
     label: "Site Visits",
     path: "/sitevisits",
     icon: <CalendarCheck size={20} />,
-    roles: ["SalesAssociate", "FieldAssociate", "OpsHead", "Founder"],
+    roles: ["OpsHead", "Founder", "CRS"],
   },
   {
     label: "Payments",
     path: "/payments",
     icon: <Banknote size={20} />,
-    roles: ["SalesAssociate", "OpsHead", "Founder"],
+    roles: ["OpsHead", "Founder"],
   },
   {
     label: "Evaluations",
@@ -109,6 +110,12 @@ const allNavItems: NavItem[] = [
     icon: <UserCog size={20} />,
     roles: ["OpsHead", "Founder"],
   },
+  {
+    label: "WhatsApp Chat",
+    path: "/whatsapp-chat",
+    icon: <MessageCircle size={20} />,
+    roles: ["CRS", "OpsHead", "Founder"],
+  },
 ];
 
 function getFilteredNav(role: string): NavItem[] {
@@ -129,10 +136,9 @@ export function SiteLayout() {
 
   const roleDisplayName: Record<string, string> = {
     OpsHead: "Ops Head",
-    SalesAssociate: "Sales Associate",
-    FieldAssociate: "Field Associate",
     DocTeamHead: "Doc Team Head",
     CoreTeam: "Core Team",
+    CRS: "CRS / CRP",
     Founder: "Founder / CEO",
   };
 

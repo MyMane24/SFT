@@ -65,6 +65,10 @@ export default function LeadDetails() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [fieldAssociates, setFieldAssociates] = useState<any[]>([]);
+  const [showAssign, setShowAssign] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
 
   const state = location.state as { status?: string; source?: string } | undefined;
   const status = state?.status || "pending";
@@ -77,10 +81,13 @@ export default function LeadDetails() {
   useEffect(() => {
     if (!token || !leadId) return;
     setLoading(true);
-    apiService.getLead(token, parseInt(leadId))
-      .then(l => setLead(l))
-      .catch(() => setLead(null))
-      .finally(() => setLoading(false));
+    Promise.all([
+      apiService.getLead(token, parseInt(leadId)),
+      apiService.getUsers(token).catch(() => []),
+    ]).then(([l, users]) => {
+      setLead(l);
+      setFieldAssociates((Array.isArray(users) ? users : []).filter((u: any) => u.roleName === "FieldAssociate" && u.isActive));
+    }).catch(() => setLead(null)).finally(() => setLoading(false));
   }, [token, leadId]);
 
   const handleComplete = async (completionStage: string, notes: string) => {
@@ -197,22 +204,98 @@ export default function LeadDetails() {
         </div>
       </Card>
       <Card title="Notes">
-        <div className="flex flex-col items-center justify-center py-10">
-          <BookOpen size={36} className="text-gray-300 mb-3" />
-          <p className="text-gray-400 text-sm">{lead.notes || "No notes have been added for this lead yet."}</p>
+        {lead.notes && (
+          <div className="bg-gray-50 rounded-lg p-3 mb-3 max-h-40 overflow-y-auto">
+            <p className="text-sm text-gray-700 whitespace-pre-wrap">{lead.notes}</p>
+          </div>
+        )}
+        <div className="flex gap-2">
+          <input
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && noteText.trim()) {
+                setSavingNote(true);
+                apiService.addLeadNote(token!, lead.id, noteText.trim()).then(() => {
+                  setLead({ ...lead, notes: `[${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}] ${noteText.trim()}${lead.notes ? "\n---\n" + lead.notes : ""}` });
+                  setNoteText("");
+                  setToast("Note added");
+                  setTimeout(() => setToast(null), 2000);
+                }).finally(() => setSavingNote(false));
+              }
+            }}
+            placeholder="Add a note or call summary..."
+            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+          />
+          <button
+            onClick={() => {
+              if (!noteText.trim()) return;
+              setSavingNote(true);
+              apiService.addLeadNote(token!, lead.id, noteText.trim()).then(() => {
+                setLead({ ...lead, notes: `[${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}] ${noteText.trim()}${lead.notes ? "\n---\n" + lead.notes : ""}` });
+                setNoteText("");
+                setToast("Note added");
+                setTimeout(() => setToast(null), 2000);
+              }).finally(() => setSavingNote(false));
+            }}
+            disabled={!noteText.trim() || savingNote}
+            className="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            Add
+          </button>
         </div>
+        <p className="text-xs text-gray-400 mt-1">Press Enter or click Add to save. Notes are timestamped.</p>
       </Card>
       <div>
         <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Quick Actions</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <ActionButton icon={<Users size={20} />} label="Assign Field Executive" />
+          <div className="relative">
+            <button onClick={() => setShowAssign(!showAssign)}
+              className="w-full p-4 border-2 border-gray-200 rounded-lg text-left hover:border-orange-300 hover:bg-orange-50 transition-colors">
+              <p className="font-semibold text-gray-900 flex items-center gap-2">
+                <span className="text-gray-500"><Users size={20} /></span>Assign Field Executive
+              </p>
+              {lead.assignedToUser && (
+                <p className="text-xs text-green-600 mt-1">Currently: {lead.assignedToUser.fullName}</p>
+              )}
+            </button>
+            {showAssign && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                {lead.assignedToUserId && (
+                  <button onClick={async () => {
+                    if (!token) return;
+                    await apiService.assignLead(token, lead.id, null);
+                    setLead({ ...lead, assignedToUserId: null, assignedToUser: null });
+                    setShowAssign(false);
+                    setToast("Unassigned");
+                    setTimeout(() => setToast(null), 2000);
+                  }} className="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 border-b border-gray-100">
+                    Unassign
+                  </button>
+                )}
+                {fieldAssociates.map((fa: any) => (
+                  <button key={fa.id} onClick={async () => {
+                    if (!token) return;
+                    await apiService.assignLead(token, lead.id, fa.id);
+                    setLead({ ...lead, assignedToUserId: fa.id, assignedToUser: { fullName: fa.fullName } });
+                    setShowAssign(false);
+                    setToast(`Assigned to ${fa.fullName}`);
+                    setTimeout(() => setToast(null), 2000);
+                  }} className="w-full text-left px-3 py-2 text-xs hover:bg-orange-50 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-medium">{fa.fullName.charAt(0)}</span>
+                    {fa.fullName}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <ActionButton icon={<CalendarCheck size={20} />} label="Schedule Site Visit" />
           <ActionButton icon={<PhoneCall size={20} />} label="Call Customer" />
           <ActionButton icon={<MessageCircle size={20} />} label="WhatsApp Customer" />
           <ActionButton icon={<PlusCircle size={20} />} label="Add Note" />
           <ActionButton icon={<AlertTriangle size={20} />} label="Escalate" />
         </div>
-        <p className="text-xs text-gray-400 text-center mt-3">Feature coming soon — actions are currently disabled.</p>
+        <p className="text-xs text-gray-400 text-center mt-3">Some actions are currently disabled.</p>
       </div>
       <Card title="Activity">
         <div className="flex items-center justify-center py-10">
