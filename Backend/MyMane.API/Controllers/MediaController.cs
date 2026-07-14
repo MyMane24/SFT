@@ -140,6 +140,7 @@ public class MediaController : ControllerBase
     }
 
     [HttpPost("upload-pdf")]
+    [ApiExplorerSettings(IgnoreApi = true)]
     public async Task<IActionResult> UploadPropertyPdf(
         [FromForm] IFormFile file,
         [FromForm] int propertyId,

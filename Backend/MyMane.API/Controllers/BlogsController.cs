@@ -207,6 +207,7 @@ public class BlogsController : ControllerBase
 
     [HttpPost("upload-image")]
     [Authorize(Roles = "admin")]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [RequestSizeLimit(MaxUploadImageSizeBytes)]
     public async Task<ActionResult<object>> UploadImage(IFormFile image)
     {
