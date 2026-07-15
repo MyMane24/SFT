@@ -206,6 +206,11 @@ export interface Payment {
   expiresAt: string | null;
   createdAt: string;
   lead?: Lead;
+  razorpayPaymentLinkId: string | null;
+  razorpayPaymentId: string | null;
+  razorpayPaymentLinkUrl: string | null;
+  razorpayQrCodeUrl: string | null;
+  paidAt: string | null;
 }
 
 export interface PaymentRequest {
@@ -215,6 +220,39 @@ export interface PaymentRequest {
   creditsGranted: number;
   expiresAt?: string;
   status: number;
+}
+
+export interface PendingPaymentLead {
+  leadId: number;
+  leadNumber: string;
+  name: string;
+  mobileNumber: string;
+  feeAmount: number;
+  hasActivePaymentLink: boolean;
+  existingPaymentId: number | null;
+}
+
+export interface GeneratePaymentLinkResponse {
+  paymentId: number;
+  leadId: number;
+  leadName: string;
+  leadMobile: string;
+  amount: number;
+  razorpayPaymentLinkId: string;
+  paymentLinkUrl: string;
+  qrCodeUrl: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface VerifyPaymentResponse {
+  paymentId: number;
+  leadId: number;
+  amount: number;
+  status: number;
+  razorpayPaymentLinkId: string | null;
+  razorpayPaymentId: string | null;
+  paidAt: string | null;
 }
 
 export interface DashboardSummary {

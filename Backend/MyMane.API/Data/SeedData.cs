@@ -246,5 +246,52 @@ public static class SeedData
         }
 
         await dbContext.SaveChangesAsync(ct);
+
+        // ─── 7. Demo Leads with Pending Payments ────────────────────
+        var demoLeadData = new[]
+        {
+            new { Name = "Arjun Mehta",      Mobile = "9845100001", City = "HSR Layout",      Budget = 7500000M,  Source = "WhatsApp" },
+            new { Name = "Sneha Iyer",        Mobile = "9845100002", City = "Whitefield",      Budget = 9200000M,  Source = "Website" },
+            new { Name = "Rohit Verma",       Mobile = "9845100003", City = "Electronic City", Budget = 5800000M,  Source = "Telephony" },
+            new { Name = "Divya Nair",        Mobile = "9845100004", City = "Sarjapur Road",   Budget = 12000000M, Source = "WhatsApp" },
+            new { Name = "Karthik Reddy",     Mobile = "9845100005", City = "Hebbal",          Budget = 8500000M,  Source = "Social" },
+            new { Name = "Pooja Sharma",      Mobile = "9845100006", City = "Indiranagar",     Budget = 11000000M, Source = "Website" },
+            new { Name = "Vikram Patel",      Mobile = "9845100007", City = "JP Nagar",        Budget = 6500000M,  Source = "WhatsApp" },
+            new { Name = "Ananya Gupta",      Mobile = "9845100008", City = "BTM Layout",      Budget = 7000000M,  Source = "Telephony" },
+            new { Name = "Suresh Kumar",      Mobile = "9845100009", City = "Koramangala",     Budget = 10500000M, Source = "Website" },
+            new { Name = "Meera Joshi",       Mobile = "9845100010", City = "Jayanagar",       Budget = 8000000M,  Source = "Social" },
+        };
+
+        var crsId = userIds.GetValueOrDefault("crs@company.com");
+        foreach (var dl in demoLeadData)
+        {
+            var lead = new Lead
+            {
+                LeadNumber = $"LD-{2000 + Random.Shared.Next(100, 999)}",
+                Name = dl.Name,
+                MobileNumber = dl.Mobile,
+                City = dl.City,
+                Budget = dl.Budget,
+                SourceChannel = dl.Source,
+                Status = LeadStatus.SiteVisitScheduled,
+                LeadType = LeadType.Buyer,
+                AssignedToUserId = crsId > 0 ? crsId : null,
+                CreatedAt = DateTime.UtcNow.AddDays(-Random.Shared.Next(1, 14)),
+                UpdatedAt = DateTime.UtcNow.AddDays(-Random.Shared.Next(1, 7)),
+            };
+            dbContext.Leads.Add(lead);
+            await dbContext.SaveChangesAsync(ct);
+
+            dbContext.Payments.Add(new Payment
+            {
+                LeadId = lead.Id,
+                Amount = 300m,
+                CreditsGranted = 0,
+                Status = PaymentStatus.Pending,
+                ExpiresAt = DateTime.UtcNow.AddDays(7),
+                CreatedAt = DateTime.UtcNow,
+            });
+        }
+        await dbContext.SaveChangesAsync(ct);
     }
 }

@@ -10,13 +10,7 @@ namespace MyMane.API.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AlterColumn<int>(
-                name: "MediaType",
-                table: "media",
-                type: "integer",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
+            migrationBuilder.Sql("ALTER TABLE media ALTER COLUMN \"MediaType\" TYPE integer USING \"MediaType\"::integer");
         }
 
         /// <inheritdoc />

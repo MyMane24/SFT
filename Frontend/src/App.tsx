@@ -47,7 +47,7 @@ const ROLE_ACCESS: Record<string, string[]> = {
   "/sitevisits": ["OpsHead", "Founder", "CRS"],
   "/sitevisits/assign": ["OpsHead", "Founder", "CRS"],
   "/sitevisits/:id/outcome": ["OpsHead", "Founder", "CRS"],
-  "/payments": ["OpsHead", "Founder"],
+  "/payments": ["OpsHead", "Founder", "CRS"],
   "/evaluations": ["CoreTeam", "OpsHead", "Founder"],
   "/approvals": ["OpsHead", "Founder"],
   "/documents": ["DocExecutive", "OpsHead", "Founder"],

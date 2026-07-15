@@ -78,7 +78,7 @@ const allNavItems: NavItem[] = [
     label: "Payments",
     path: "/payments",
     icon: <Banknote size={20} />,
-    roles: ["OpsHead", "Founder"],
+    roles: ["OpsHead", "Founder", "CRS"],
   },
   {
     label: "Evaluations",

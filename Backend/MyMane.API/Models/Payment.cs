@@ -21,4 +21,18 @@ public sealed class Payment
     public DateTime? ExpiresAt { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    [MaxLength(100)]
+    public string? RazorpayPaymentLinkId { get; set; }
+
+    [MaxLength(100)]
+    public string? RazorpayPaymentId { get; set; }
+
+    [MaxLength(500)]
+    public string? RazorpayPaymentLinkUrl { get; set; }
+
+    [MaxLength(500)]
+    public string? RazorpayQrCodeUrl { get; set; }
+
+    public DateTime? PaidAt { get; set; }
 }
