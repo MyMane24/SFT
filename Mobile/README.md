@@ -1,237 +1,157 @@
-# MyMane CRM — Mobile App
+# MyMane Field Executive App
 
-Expo SDK 54 mobile application for the MyMane CRM real estate platform.
+The mobile companion to MyMane CRM. Field Associates use this app to view assigned site visits, check in at properties, submit feedback, and manage their daily workflow — all from their phone.
+
+The app communicates with the MyMane CRM backend via REST API. The backend must be running and reachable from the device.
+
+## Features
+
+- **Login** — Authenticate with company email and password
+- **Account Activation** — First-time users activate their account with a temporary credential
+- **Assigned Visits** — View site visits assigned by the Ops team, filtered by status
+- **Start Visit** — Mark a visit as in-progress with an arrival photo
+- **Complete Visit** — Submit outcome, customer feedback, and property photos
+- **Outcome Report** — Review completed visit reports
+- **Profile** — View account info and log out
 
 ## Tech Stack
 
-- **Framework:** Expo SDK 54 (React Native)
-- **Navigation:** Expo Router (file-based)
-- **State:** React Query (server), Context API (auth)
-- **Forms:** react-hook-form + Zod
-- **Styling:** NativeWind v4 (Tailwind CSS)
-- **HTTP:** Axios with JWT interceptor
-- **Backend:** ASP.NET Core 10 + PostgreSQL (hosted separately)
+| Layer | Technology |
+|-------|-----------|
+| Framework | React Native 0.81 (New Architecture) |
+| Platform | Expo SDK 54 |
+| Language | TypeScript |
+| Routing | Expo Router (file-based) |
+| Auth | expo-secure-store (encrypted token storage) |
+| State | Custom store with AsyncStorage persistence |
 
-## Project Structure
+## Prerequisites
 
-```
-Mobile/
-├── app/                      # Expo Router screens
-│   ├── (auth)/               # Login, Forgot Password
-│   ├── (tabs)/               # Bottom tab screens
-│   │   ├── dashboard.tsx     # Overview stats + quick actions
-│   │   ├── leads.tsx         # Lead list with search/filter
-│   │   ├── visits.tsx        # Site visit schedule
-│   │   ├── tasks.tsx         # Task list
-│   │   └── profile.tsx       # Profile + menu navigation
-│   ├── _layout.tsx           # Root stack layout
-│   ├── create-lead.tsx       # Lead creation form
-│   ├── lead-details.tsx      # Single lead detail view
-│   ├── properties.tsx        # Property listing
-│   ├── property-details.tsx  # Single property detail
-│   ├── visits.tsx            # Visit listing
-│   ├── visit-details.tsx     # Single visit detail
-│   ├── payments.tsx          # Payment records
-│   ├── evaluations.tsx       # Property evaluations
-│   ├── escalations.tsx       # Escalation tracking
-│   ├── documents.tsx         # Document submissions
-│   ├── approvals.tsx         # Approval queue
-│   ├── users.tsx             # User management (admin)
-│   ├── settings.tsx          # App settings
-│   └── notifications.tsx     # Notification center
-├── components/
-│   └── ui/                   # Reusable UI (Card, Button, EmptyState, etc.)
-├── context/
-│   └── AuthContext.tsx        # Auth state + JWT login/logout
-├── hooks/
-│   ├── useApi.ts             # All React Query hooks (API calls)
-│   └── useAuth.ts            # Auth hook with navigation
-├── services/
-│   ├── api.ts                # Axios instance + 401 interceptor
-│   └── storage.ts            # AsyncStorage wrapper
-├── constants/
-│   ├── api.ts                # API endpoint URLs
-│   └── app.ts                # Colors, status colors, query keys
-├── types/
-│   └── index.ts              # TypeScript types (matches backend)
-├── utils/
-│   └── errorHandler.ts       # Error parsing + currency formatting
-├── .env                      # API base URL
-└── tailwind.config.js        # NativeWind config
-```
+- **Node.js 18+** with npm
+- **Expo Go** app installed on your phone ([iOS App Store](https://apps.apple.com/app/expo-go/id982107779) / [Google Play](https://play.google.com/store/apps/details?id=host.exp.exponent))
+- **Backend running** — the MyMane CRM API must be started first (see root README)
+- **Same WiFi network** — your phone and backend machine must be on the same network to communicate
 
-## App Flow
+## Setup
 
-### 1. Authentication
-
-```
-Login Screen → POST /api/Auth/login → JWT Token stored → Dashboard
-```
-
-- Credentials: email + password
-- Response: `{ token, userId, fullName, roleName }`
-- Token attached to all subsequent API requests via Axios interceptor
-- 401 response triggers automatic logout
-
-### 2. Dashboard
-
-```
-Dashboard → GET /api/Dashboard/summary → Stats cards
-         → GET /api/Leads?hasFollowUp=true → Follow-up list
-         → GET /api/Notifications/{userId} → Unread badge
-```
-
-Shows: total leads, active leads, today's visits, properties, revenue, follow-ups. Quick actions for creating leads, scheduling visits, and navigating to key screens.
-
-### 3. Lead Management
-
-```
-Leads List → GET /api/Leads → Filter by status, search by name
-          → Tap lead → GET /api/Leads/{id} → Lead Details
-
-Create Lead → POST /api/Leads → Refresh list
-```
-
-- Full CRUD for leads
-- Status transitions: New → Contacted → Site Visit → Negotiation → Converted / Lost
-- Follow-up tracking per lead
-
-### 4. Site Visits
-
-```
-Visits List → GET /api/SiteVisits → Filter by date/status
-           → Tap visit → GET /api/SiteVisits/{id} → Visit Details
-```
-
-- Schedule and track property visits
-- Link visits to leads and properties
-- Status: Scheduled → Completed → Cancelled
-
-### 5. Properties
-
-```
-Properties List → GET /api/Properties → Filter/type search
-               → Tap property → GET /api/Properties/{id} → Property Details
-```
-
-- Property listings with type, location, price
-- Linked evaluations and document status
-
-### 6. Payments
-
-```
-Payments → GET /api/Payments → List all payment records
-```
-
-- Track payment status per lead
-- Amount, method, date, reference
-
-### 7. Evaluations
-
-```
-Evaluations → GET /api/PropertyEvaluations → Property review recommendations
-```
-
-- Proceed / OnHold / Decline recommendations
-- Review notes from evaluators
-
-### 8. Escalations
-
-```
-Escalations → GET /api/Escalations → Track issues
-```
-
-- Flag and track issues requiring attention
-- Priority levels and status tracking
-
-### 9. Documents
-
-```
-Documents → GET /api/DocumentSubmissions → Track document collection
-```
-
-- Sale deed, khata certificate, tax receipts, other docs
-- Status: Pending → Collected → Verified / Rejected
-
-### 10. Approvals
-
-```
-Approvals → GET /api/Approvals → Pending approval items
-```
-
-- Admin-level approval workflow
-- Approve or reject pending items
-
-### 11. Users (Admin)
-
-```
-Users → GET /api/Users → User management
-```
-
-- View and manage CRM users
-- Role-based access control
-
-### 12. Notifications
-
-```
-Notifications → GET /api/Notifications/{userId} → List with unread badges
-             → PUT /api/Notifications/{id}/read → Mark as read
-```
-
-- System alerts, success messages, info notifications
-- Unread count badge on dashboard bell icon
-- Mark individual or all as read
-
-## Environment Setup
+### 1. Install dependencies
 
 ```bash
-# Install dependencies
+cd Mobile/MyManeFE
 npm install
-
-# Configure API URL in .env
-EXPO_PUBLIC_API_BASE_URL=http://<YOUR_IP>:5080/api
-
-# Start development server
-npx expo start
-
-# Run on specific platform
-npx expo start --android
-npx expo start --ios
 ```
 
-## API Endpoints
+### 2. Configure the API URL
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/Auth/login` | Authenticate user |
-| GET | `/api/Dashboard/summary` | Dashboard stats |
-| GET | `/api/Leads` | List leads |
-| GET | `/api/Leads/{id}` | Lead detail |
-| POST | `/api/Leads` | Create lead |
-| PUT | `/api/Leads/{id}` | Update lead |
-| DELETE | `/api/Leads/{id}` | Delete lead |
-| GET | `/api/SiteVisits` | List visits |
-| GET | `/api/SiteVisits/{id}` | Visit detail |
-| POST | `/api/SiteVisits` | Create visit |
-| PUT | `/api/SiteVisits/{id}` | Update visit |
-| GET | `/api/Properties` | List properties |
-| GET | `/api/Properties/{id}` | Property detail |
-| POST | `/api/Properties` | Create property |
-| PUT | `/api/Properties/{id}` | Update property |
-| GET | `/api/Payments` | List payments |
-| GET | `/api/PropertyEvaluations` | List evaluations |
-| GET | `/api/Escalations` | List escalations |
-| GET | `/api/DocumentSubmissions` | List documents |
-| GET | `/api/Approvals` | List approvals |
-| GET | `/api/Users` | List users |
-| GET | `/api/Notifications/{userId}` | User notifications |
-| PUT | `/api/Notifications/{id}/read` | Mark read |
-| DELETE | `/api/Notifications/{id}` | Delete notification |
+Open `.env.example`, copy it to `.env`, and set the correct URL for your setup:
 
-## Role-Based Access
+```bash
+cp .env.example .env
+```
 
-| Role | Access |
-|------|--------|
-| Admin | Full access — all screens, user management, approvals |
-| Manager | Leads, visits, properties, escalations, approvals |
-| Executive | Leads, visits, assigned tasks only |
+Edit the `EXPO_PUBLIC_API_URL` value:
+
+| Environment | Value |
+|------------|-------|
+| iOS Simulator | `http://localhost:5080` |
+| Android Emulator | `http://10.0.2.2:5080` |
+| Physical device | `http://<YOUR_MACHINE_LAN_IP>:5080` |
+
+### 3. Start Expo
+
+```bash
+npx expo start
+```
+
+### 4. Run on device
+
+Scan the QR code shown in the terminal with **Expo Go** (iOS) or the **Expo Go** app (Android).
+
+## Backend Configuration
+
+The API base URL is defined in **`app/_api.ts`** (line 8):
+
+```typescript
+const base = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.29.27:5080';
+```
+
+The app reads the `EXPO_PUBLIC_API_URL` environment variable first. If unset, it falls back to the hardcoded default. Set this variable in your `.env` file (see [Setup step 2](#2-configure-the-api-url)).
+
+**The backend must already be running** before you start the app. Run `dotnet run` from `Backend/MyMane.API` on your development machine.
+
+## Demo Accounts
+
+After seeding the backend with demo data, log in with any of these Field Associate accounts:
+
+| Name | Email | Password |
+|------|-------|----------|
+| Arun Kumar | arun.fa@company.com | Field@123 |
+| Priya Sharma | priya.fa@company.com | Field@123 |
+| Rahul Verma | rahul.fa@company.com | Field@123 |
+| Anjali Reddy | anjali.fa@company.com | Field@123 |
+| Vikram Singh | vikram.fa@company.com | Field@123 |
+
+## Folder Structure
+
+```
+Mobile/MyManeFE/
+├── app/                  # Expo Router pages (file-based routing)
+│   ├── _api.ts           # API client — all backend calls
+│   ├── _design.ts        # Design tokens (colors, fonts, spacing)
+│   ├── _components.tsx   # Shared UI components
+│   ├── _store.ts         # State management + AsyncStorage
+│   ├── _layout.tsx       # Root layout (nav bar, auth guard)
+│   ├── index.tsx         # Login + Account Activation screen
+│   ├── dashboard.tsx     # Main dashboard with visit stats
+│   ├── visits.tsx        # Assigned visits list
+│   ├── active-visit.tsx  # Active visit flow (start → complete)
+│   ├── outcome-report.tsx# Completed visit report
+│   ├── arrival-verification.tsx  # Arrival photo + check-in
+│   ├── property-feedback.tsx     # Customer/property feedback form
+│   ├── profile.tsx       # Account settings
+│   ├── settings.tsx      # App settings
+│   ├── activity.tsx      # Activity log
+│   ├── privacy.tsx       # Privacy policy
+│   ├── help.tsx          # Help & support
+│   ├── visit-detail/     # Visit detail route
+│   └── submitted-report/ # Submitted report route
+├── assets/               # Static assets (images, fonts)
+│   └── images/
+├── app.json              # Expo configuration
+├── package.json
+└── tsconfig.json
+```
+
+## Troubleshooting
+
+### Cannot connect to backend
+
+1. Confirm the backend is running — open `http://localhost:5080/health` in a browser on the backend machine. You should see `{"status":"ok","service":"MyMane.API"}`.
+2. Check the API URL in `.env` — physical devices need the **LAN IP** of the backend machine (not `localhost`).
+3. Verify both devices are on the same WiFi network.
+4. On macOS, check that the backend firewall allows inbound connections on port 5080.
+
+### Expo cache issues
+
+```bash
+npx expo start -c
+```
+
+The `-c` flag clears Metro bundler caches and often resolves stale-bundle problems.
+
+### QR code not working
+
+- Make sure your phone and development machine are on the same network.
+- Use the **Expo Go** app on the same network — if you see "Cannot connect", try switching Expo Go to **Tunnel** mode:
+  - Press `s` in the terminal after `npx expo start` to switch from LAN to Tunnel.
+
+### Login fails
+
+- Confirm the backend has seeded demo data (see root README's Seed Data section).
+- Verify the credentials match exactly (case-sensitive email).
+
+## Future Improvements
+
+- Image uploads will be migrated to Google Cloud Storage for persistent media storage.
+- Offline support with local data sync when connectivity is restored.
+- Push notifications for new visit assignments.
