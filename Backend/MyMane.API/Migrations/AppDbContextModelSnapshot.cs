@@ -678,8 +678,6 @@ namespace MyMane.API.Migrations
 
                     b.HasIndex("ProjectId");
 
-                    b.HasIndex("PropertyId");
-
                     b.ToTable("media");
                 });
 
@@ -1897,15 +1895,9 @@ namespace MyMane.API.Migrations
                         .WithMany()
                         .HasForeignKey("ProjectId");
 
-                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
-                        .WithMany()
-                        .HasForeignKey("PropertyId");
-
                     b.Navigation("Blog");
 
                     b.Navigation("Project");
-
-                    b.Navigation("Property");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Notification", b =>

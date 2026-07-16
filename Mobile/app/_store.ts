@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getToken, getSiteVisits, startVisit as apiStartVisit, completeVisit, logout as apiLogout, getActivityLogs } from "./_api";
+import { getToken, getSiteVisits, startVisit as apiStartVisit, completeVisit, logout as apiLogout, getActivityLogs, uploadMedia } from "./_api";
 import type { ApiActivityLog } from "./_api";
 
 /* ───────── TYPES ───────── */
@@ -55,6 +55,7 @@ export interface PropertyBrief {
 }
 
 export interface PropertyInfo extends PropertyBrief {
+  numericId?: number;
   size?: string;
   bedrooms?: number;
   floor?: string;
@@ -442,6 +443,7 @@ function mapApiVisitToPropertyInfo(apiVisit: any): PropertyInfo[] {
     const p = svp.property || {};
     return {
       name: p.propertyCode || `Property #${p.id}`,
+      numericId: p.id ?? undefined,
       type: p.type || "",
       price: p.price ? `₹${Number(p.price).toLocaleString("en-IN")}` : "",
       location: p.locality || "",
@@ -552,8 +554,37 @@ export async function syncOutcomeToBackend(visitId: string): Promise<void> {
   await completeVisit(token, numericId, { remarks });
   console.log(`[MyMane Mobile Log] completeVisit call succeeded.`);
 
-  // Image upload to backend is disabled until website image support is connected.
-  // Evidence is stored locally and can be uploaded in a future update.
+  const evidenceList = getVisitEvidence(visitId);
+  const properties = VISIT_PROPERTIES[visitId] || [];
+  console.log(`[MyMane Mobile Log] Found ${evidenceList.length} evidence items, ${properties.length} properties for upload.`);
+
+  for (const ev of evidenceList) {
+    if (ev.syncStatus === "synced") {
+      console.log(`[MyMane Mobile Log] Skipping already-synced evidence ${ev.id}`);
+      continue;
+    }
+    if (ev.type !== "property" || !ev.propertyId) {
+      console.log(`[MyMane Mobile Log] Skipping non-property or no-propertyId evidence ${ev.id} (type: ${ev.type})`);
+      continue;
+    }
+
+    const matchedProperty = properties.find((p) => p.name === ev.propertyId);
+    const propNumericId = matchedProperty?.numericId;
+    if (!propNumericId) {
+      console.log(`[MyMane Mobile Log] No numericId found for evidence ${ev.id} property "${ev.propertyId}". Skipping.`);
+      continue;
+    }
+
+    console.log(`[MyMane Mobile Log] Uploading evidence ${ev.id}: property="${ev.propertyId}", numericId=${propNumericId}, uri=${ev.localUri}`);
+    try {
+      await uploadMedia(token, ev.localUri, propNumericId, 1);
+      ev.syncStatus = "synced";
+      console.log(`[MyMane Mobile Log] Upload succeeded for evidence ${ev.id}`);
+    } catch (uploadErr: any) {
+      console.error(`[MyMane Mobile Log] Upload FAILED for evidence ${ev.id}: ${uploadErr.message || uploadErr}`);
+    }
+  }
+
   refreshActivities();
   persist();
   notify();

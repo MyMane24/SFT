@@ -176,7 +176,7 @@ export interface SiteVisit {
   meetingPoint: string | null;
   assignedById: number | null;
   assignedAt: string | null;
-  status: number;
+  status: number | string;
   remarks: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -332,12 +332,17 @@ export const PropertyTypeLabels: Record<string, string> = {
   apartment: "Apartment",
 };
 
-export const SiteVisitStatusLabels: Record<number, string> = {
+export const SiteVisitStatusLabels: Record<number | string, string> = {
   1: "Scheduled",
   2: "Assigned",
   3: "In Progress",
   4: "Completed",
   5: "Cancelled",
+  Scheduled: "Scheduled",
+  Assigned: "Assigned",
+  InProgress: "In Progress",
+  Completed: "Completed",
+  Cancelled: "Cancelled",
 };
 
 export const PaymentStatusLabels: Record<number, string> = {
