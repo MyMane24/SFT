@@ -50,6 +50,9 @@ builder.Services.AddHttpClient<WhatsAppApiService>();
 
 builder.Services.Configure<GoogleCloudSettings>(builder.Configuration.GetSection("GoogleCloud"));
 builder.Services.Configure<WhatsAppOTPSettings>(builder.Configuration.GetSection("WhatsAppOTP"));
+builder.Services.Configure<RazorpaySettings>(builder.Configuration.GetSection("Razorpay"));
+
+builder.Services.AddScoped<RazorpayService>();
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Key"] ?? throw new InvalidOperationException("Jwt:Key is missing.")));

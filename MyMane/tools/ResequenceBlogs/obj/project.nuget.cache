@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "dgSpecHash": "ZsaoxLnyxVk=",
+  "success": true,
+  "projectFilePath": "/Users/samikshayadav/Desktop/mymane2.0/MyMane_CRM/MyMane/tools/ResequenceBlogs/ResequenceBlogs.csproj",
+  "expectedPackageFiles": [
+    "/Users/samikshayadav/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/8.0.0/microsoft.extensions.dependencyinjection.abstractions.8.0.0.nupkg.sha512",
+    "/Users/samikshayadav/.nuget/packages/microsoft.extensions.logging.abstractions/8.0.0/microsoft.extensions.logging.abstractions.8.0.0.nupkg.sha512",
+    "/Users/samikshayadav/.nuget/packages/npgsql/8.0.7/npgsql.8.0.7.nupkg.sha512",
+    "/Users/samikshayadav/.nuget/packages/microsoft.netcore.app.ref/8.0.27/microsoft.netcore.app.ref.8.0.27.nupkg.sha512",
+    "/Users/samikshayadav/.nuget/packages/microsoft.aspnetcore.app.ref/8.0.27/microsoft.aspnetcore.app.ref.8.0.27.nupkg.sha512",
+    "/Users/samikshayadav/.nuget/packages/microsoft.netcore.app.host.osx-arm64/8.0.27/microsoft.netcore.app.host.osx-arm64.8.0.27.nupkg.sha512"
+  ],
+  "logs": []
+}

@@ -119,6 +119,16 @@ public sealed class LeadsController : ControllerBase
         dbContext.Leads.Add(lead);
         await dbContext.SaveChangesAsync(ct);
 
+        dbContext.Payments.Add(new Payment
+        {
+            LeadId = lead.Id,
+            Amount = 300m,
+            CreditsGranted = 0,
+            Status = PaymentStatus.Pending,
+            ExpiresAt = DateTime.UtcNow.AddDays(7)
+        });
+        await dbContext.SaveChangesAsync(ct);
+
         var userId = GetCurrentUserId();
         await activityLog.LogAsync(userId, $"Created lead '{lead.Name}'", "Lead", lead.Id.ToString(), ct);
 

@@ -116,9 +116,9 @@ public class MediaController : ControllerBase
 
         var media = new Media
         {
-            PropertyId = request.PropertyId,
-            BlogId = request.BlogId,
-            ProjectId = request.ProjectId,
+            PropertyId = request.PropertyId > 0 ? request.PropertyId : null,
+            BlogId = request.BlogId > 0 ? request.BlogId : null,
+            ProjectId = request.ProjectId > 0 ? request.ProjectId : null,
             Url = url,
             MediaType = request.MediaType,
             IsPrimary = false

@@ -10,12 +10,15 @@ namespace MyMane.API.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<bool>(
-                name: "IsRegistered",
-                table: "Users",
-                type: "boolean",
-                nullable: false,
-                defaultValue: false);
+            migrationBuilder.Sql(@"
+                DO $$
+                BEGIN
+                    ALTER TABLE ""Users"" ADD COLUMN ""IsRegistered"" boolean NOT NULL DEFAULT false;
+                EXCEPTION WHEN duplicate_column THEN
+                    NULL;
+                END;
+                $$;
+            ");
         }
 
         /// <inheritdoc />

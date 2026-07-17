@@ -276,6 +276,7 @@ public sealed class SiteVisitsController : ControllerBase
     [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate")]
     public async Task<ActionResult> GetOutcome(int id, CancellationToken ct)
     {
+        Console.WriteLine($"[MyMane Backend Log] GetOutcome called for visitId: {id}");
         try
         {
             var visit = await dbContext.SiteVisits
@@ -287,12 +288,18 @@ public sealed class SiteVisitsController : ControllerBase
                 .AsNoTracking()
                 .FirstOrDefaultAsync(v => v.Id == id, ct);
 
-            if (visit is null) return NotFound();
+            if (visit is null)
+            {
+                Console.WriteLine($"[MyMane Backend Log] GetOutcome: Visit {id} not found.");
+                return NotFound();
+            }
 
             var propertyIds = visit.SiteVisitProperties
                 .Select(svp => svp.PropertyId)
                 .Where(pid => pid > 0)
                 .ToList();
+
+            Console.WriteLine($"[MyMane Backend Log] GetOutcome: Visit {id} has {propertyIds.Count} CRM property IDs: [{string.Join(", ", propertyIds)}]");
 
             List<Media> media = [];
             if (propertyIds.Count > 0)
@@ -302,14 +309,18 @@ public sealed class SiteVisitsController : ControllerBase
                     .OrderByDescending(m => m.IsPrimary)
                     .ThenByDescending(m => m.UploadedAt)
                     .ToListAsync(ct);
+                Console.WriteLine($"[MyMane Backend Log] GetOutcome: Found {allMedia.Count} total media records for visit {id}");
                 media = allMedia.Where(m => m.MediaType == MediaType.Image).ToList();
+                Console.WriteLine($"[MyMane Backend Log] GetOutcome: {media.Count} image media records after filtering");
             }
 
             var result = new { visit, media };
+            Console.WriteLine($"[MyMane Backend Log] GetOutcome: Returning visit {id} with {media.Count} media items.");
             return Ok(result);
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[MyMane Backend Log] GetOutcome error for visit {id}: {ex.Message}");
             return StatusCode(500, new { error = ex.Message, type = ex.GetType().Name });
         }
     }

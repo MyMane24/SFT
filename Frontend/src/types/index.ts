@@ -176,7 +176,7 @@ export interface SiteVisit {
   meetingPoint: string | null;
   assignedById: number | null;
   assignedAt: string | null;
-  status: number;
+  status: number | string;
   remarks: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -206,6 +206,11 @@ export interface Payment {
   expiresAt: string | null;
   createdAt: string;
   lead?: Lead;
+  razorpayPaymentLinkId: string | null;
+  razorpayPaymentId: string | null;
+  razorpayPaymentLinkUrl: string | null;
+  razorpayQrCodeUrl: string | null;
+  paidAt: string | null;
 }
 
 export interface PaymentRequest {
@@ -215,6 +220,39 @@ export interface PaymentRequest {
   creditsGranted: number;
   expiresAt?: string;
   status: number;
+}
+
+export interface PendingPaymentLead {
+  leadId: number;
+  leadNumber: string;
+  name: string;
+  mobileNumber: string;
+  feeAmount: number;
+  hasActivePaymentLink: boolean;
+  existingPaymentId: number | null;
+}
+
+export interface GeneratePaymentLinkResponse {
+  paymentId: number;
+  leadId: number;
+  leadName: string;
+  leadMobile: string;
+  amount: number;
+  razorpayPaymentLinkId: string;
+  paymentLinkUrl: string;
+  qrCodeUrl: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface VerifyPaymentResponse {
+  paymentId: number;
+  leadId: number;
+  amount: number;
+  status: number;
+  razorpayPaymentLinkId: string | null;
+  razorpayPaymentId: string | null;
+  paidAt: string | null;
 }
 
 export interface DashboardSummary {
@@ -294,12 +332,17 @@ export const PropertyTypeLabels: Record<string, string> = {
   apartment: "Apartment",
 };
 
-export const SiteVisitStatusLabels: Record<number, string> = {
+export const SiteVisitStatusLabels: Record<number | string, string> = {
   1: "Scheduled",
   2: "Assigned",
   3: "In Progress",
   4: "Completed",
   5: "Cancelled",
+  Scheduled: "Scheduled",
+  Assigned: "Assigned",
+  InProgress: "In Progress",
+  Completed: "Completed",
+  Cancelled: "Cancelled",
 };
 
 export const PaymentStatusLabels: Record<number, string> = {

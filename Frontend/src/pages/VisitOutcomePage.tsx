@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { apiService } from '../services/api';
 import {
   ArrowLeft, CheckCircle, Clock, User, Home, MapPin, Camera, FileText,
   Building2, Calendar, ThumbsUp, MessageSquare, ShieldCheck, Star,
-  XCircle, HelpCircle, ChevronRight,
+  XCircle, HelpCircle, ChevronRight, X, ChevronLeft,
 } from 'lucide-react';
 
 /* ───────── Structured remark parser ───────── */
@@ -178,6 +178,7 @@ export default function VisitOutcomePage() {
   const [data, setData] = useState<{ visit: any; media: any[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (!token || !id) return;
@@ -481,7 +482,7 @@ export default function VisitOutcomePage() {
           </div>
 
           {media.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-4">No photos captured during this visit</p>
+            <p className="text-sm text-gray-400 text-center py-4">No property photos uploaded.</p>
           ) : (
             <>
               {/* Arrival Photo (media without propertyId) */}
@@ -489,19 +490,20 @@ export default function VisitOutcomePage() {
                 <div className="mb-5">
                   <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Arrival Photo</p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {mediaNoProperty.map((m: any) => (
-                      <a
-                        key={m.id}
-                        href={m.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group block rounded-xl overflow-hidden bg-gray-50 border border-gray-200 hover:border-orange-300 hover:shadow-md transition-all"
-                      >
-                        <div className="aspect-[4/3]">
-                          <img src={m.url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-                        </div>
-                      </a>
-                    ))}
+                    {mediaNoProperty.map((m: any) => {
+                      const flatIdx = media.indexOf(m);
+                      return (
+                        <button
+                          key={m.id}
+                          onClick={() => setLightboxIndex(flatIdx)}
+                          className="group block rounded-xl overflow-hidden bg-gray-50 border border-gray-200 hover:border-orange-300 hover:shadow-md transition-all"
+                        >
+                          <div className="aspect-[4/3]">
+                            <img src={m.url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -521,19 +523,20 @@ export default function VisitOutcomePage() {
                           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{propName}</p>
                         )}
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                          {photos.map((m: any) => (
-                            <a
-                              key={m.id}
-                              href={m.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="group block rounded-xl overflow-hidden bg-gray-50 border border-gray-200 hover:border-orange-300 hover:shadow-md transition-all"
-                            >
-                              <div className="aspect-[4/3]">
-                                <img src={m.url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-                              </div>
-                            </a>
-                          ))}
+                          {photos.map((m: any) => {
+                            const flatIdx = media.indexOf(m);
+                            return (
+                              <button
+                                key={m.id}
+                                onClick={() => setLightboxIndex(flatIdx)}
+                                className="group block rounded-xl overflow-hidden bg-gray-50 border border-gray-200 hover:border-orange-300 hover:shadow-md transition-all"
+                              >
+                                <div className="aspect-[4/3]">
+                                  <img src={m.url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     );
@@ -542,6 +545,47 @@ export default function VisitOutcomePage() {
               )}
             </>
           )}
+        </div>
+      )}
+
+      {/* ─── Photo Lightbox ─── */}
+      {lightboxIndex !== null && media[lightboxIndex] && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
+          onClick={() => setLightboxIndex(null)}
+        >
+          <button
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-50"
+            onClick={() => setLightboxIndex(null)}
+          >
+            <X size={24} />
+          </button>
+          {lightboxIndex > 0 && (
+            <button
+              className="absolute left-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-50"
+              onClick={(e) => { e.stopPropagation(); setLightboxIndex(lightboxIndex - 1); }}
+            >
+              <ChevronLeft size={24} />
+            </button>
+          )}
+          {lightboxIndex < media.length - 1 && (
+            <button
+              className="absolute right-12 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-50"
+              onClick={(e) => { e.stopPropagation(); setLightboxIndex(lightboxIndex + 1); }}
+            >
+              <ChevronRight size={24} />
+            </button>
+          )}
+          <div className="max-w-[90vw] max-h-[85vh]" onClick={(e) => e.stopPropagation()}>
+            <img
+              src={media[lightboxIndex].url}
+              alt=""
+              className="max-w-full max-h-[85vh] object-contain rounded-lg"
+            />
+            <p className="text-center text-white/70 text-sm mt-3">
+              {lightboxIndex + 1} / {media.length}
+            </p>
+          </div>
         </div>
       )}
 

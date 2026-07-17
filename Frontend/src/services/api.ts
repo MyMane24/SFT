@@ -313,6 +313,23 @@ export const apiService = {
   getWhatsAppPendingLeads: (token: string) =>
     request("/api/whatsapp/pending-leads", { token }),
 
+  // Razorpay Payment Links
+  getPendingPaymentLeads: (token: string) =>
+    request("/api/razorpay-payment-links/pending-leads", { token }),
+  generateRazorpayPaymentLink: (token: string, leadId: number) =>
+    request(`/api/razorpay-payment-links/generate/${leadId}`, {
+      method: "POST",
+      token,
+    }),
+  verifyRazorpayPayment: (token: string, razorpayPaymentLinkId: string) =>
+    request("/api/razorpay-payment-links/verify", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ razorpayPaymentLinkId }),
+    }),
+  getRazorpayPayments: (token: string) =>
+    request("/api/razorpay-payment-links/payments", { token }),
+
   // WhatsApp Chat
   getWhatsAppConversations: (token: string) =>
     request("/api/whatsapp/conversations", { token }),

@@ -29,12 +29,17 @@ const TAB_STATUSES: Record<TabValue, number> = {
   cancelled: 5,
 };
 
-const STATUS_STYLES: Record<number, { bg: string; dot: string }> = {
+const STATUS_STYLES: Record<number | string, { bg: string; dot: string }> = {
   1: { bg: 'bg-amber-50 text-amber-700 ring-amber-600/20', dot: 'bg-amber-500' },
   2: { bg: 'bg-blue-50 text-blue-700 ring-blue-600/20', dot: 'bg-blue-500' },
   3: { bg: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20', dot: 'bg-indigo-500' },
   4: { bg: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20', dot: 'bg-emerald-500' },
   5: { bg: 'bg-red-50 text-red-700 ring-red-600/20', dot: 'bg-red-500' },
+  Assigned: { bg: 'bg-blue-50 text-blue-700 ring-blue-600/20', dot: 'bg-blue-500' },
+  Scheduled: { bg: 'bg-amber-50 text-amber-700 ring-amber-600/20', dot: 'bg-amber-500' },
+  InProgress: { bg: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20', dot: 'bg-indigo-500' },
+  Completed: { bg: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20', dot: 'bg-emerald-500' },
+  Cancelled: { bg: 'bg-red-50 text-red-700 ring-red-600/20', dot: 'bg-red-500' },
 };
 
 function fmtDate(iso: string) {
@@ -270,21 +275,21 @@ export default function SiteVisitsPage() {
                                 className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
                                 <Eye size={15} className="text-gray-400" /> View Details
                               </button>
-                              {isFA && v.status === 2 && (
+                              {isFA && (v.status === 'Assigned' || v.status === 2) && (
                                 <button onClick={() => handleStart(v.id)}
                                   className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                   disabled={actionLoading === v.id}>
                                   <Play size={15} className="text-indigo-500" /> Start Visit
                                 </button>
                               )}
-                              {isFA && v.status === 3 && (
+                              {isFA && (v.status === 'InProgress' || v.status === 3) && (
                                 <button onClick={() => handleComplete(v)}
                                   className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                   disabled={actionLoading === v.id}>
                                   <CheckCircle size={15} className="text-emerald-500" /> Complete Visit
                                 </button>
                               )}
-                              {v.status === 4 && (
+                              {(v.status === 'Completed' || v.status === 4) && (
                                 <Link to={`/sitevisits/${v.id}/outcome`}
                                   className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
                                   <FileText size={15} className="text-blue-500" /> View Report
@@ -422,17 +427,17 @@ export default function SiteVisitsPage() {
               </div>
 
               <div className="flex gap-2 pt-2">
-                {isFA && detailVisit.status === 2 && (
+                {isFA && (detailVisit.status === 'Assigned' || detailVisit.status === 2) && (
                   <Button className="flex-1" onClick={() => { handleStart(detailVisit.id); setDetailVisit(null); }} isLoading={actionLoading === detailVisit.id}>
                     <Play size={14} /> Start Visit
                   </Button>
                 )}
-                {isFA && detailVisit.status === 3 && (
+                {isFA && (detailVisit.status === 'InProgress' || detailVisit.status === 3) && (
                   <Button className="flex-1" variant="primary" onClick={() => handleComplete(detailVisit)} isLoading={actionLoading === detailVisit.id}>
                     <CheckCircle size={14} /> Complete Visit
                   </Button>
                 )}
-                {(detailVisit.status === 4) && (
+                {(detailVisit.status === 'Completed' || detailVisit.status === 4) && (
                   <Link to={`/sitevisits/${detailVisit.id}/outcome`} className="flex-1"
                     onClick={() => setDetailVisit(null)}>
                     <Button className="w-full"><FileText size={14} /> View Report</Button>
