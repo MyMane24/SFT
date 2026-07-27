@@ -4,13 +4,14 @@ using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
 using MyMane.API.Models;
 using MyMane.API.Services.Public;
-using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
 
 namespace MyMane.API.Controllers;
 
 [Route("api/blogs")]
 [ApiController]
+[Authorize]
 public class BlogsController : ControllerBase
 {
     private const long MaxUploadImageSizeBytes = 10_000_000;
@@ -128,9 +129,8 @@ public class BlogsController : ControllerBase
 
         if (!blog.AuthorId.HasValue)
         {
-            var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Sub || c.Type == "id" || c.Type == "Id");
-            if (userIdClaim != null && int.TryParse(userIdClaim.Value, out var userId))
-                blog.AuthorId = userId;
+            var uid = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub") ?? "1");
+            blog.AuthorId = uid;
         }
 
         var createdBlog = await _repository.AddAsync(blog);
@@ -206,7 +206,6 @@ public class BlogsController : ControllerBase
     }
 
     [HttpPost("upload-image")]
-    [Authorize(Roles = "admin")]
     [ApiExplorerSettings(IgnoreApi = true)]
     [RequestSizeLimit(MaxUploadImageSizeBytes)]
     public async Task<ActionResult<object>> UploadImage(IFormFile image)

@@ -49,3 +49,104 @@ public sealed record PropertyListingFeeRequest(decimal ListingFee);
 public sealed record PropertyFeePaymentRequest(DateTime PaymentDate);
 
 public sealed record CrystalClearTitleRequest(bool IsCrystalClearTitle);
+
+// ─── Public-facing DTOs ──────────────────────────────────────────
+
+public sealed record PropertyWithPricingDto(
+    int? OwnerId,
+    int PropertyTypeId,
+    int ListingTypeId,
+    string? OwnerName,
+    string? OwnerMobile,
+    string? Type,
+    string? Locality,
+    decimal? Price,
+    decimal? Rent,
+    decimal? Deposit,
+    decimal? LeaseAmount,
+    int? LeaseDuration,
+    decimal? SalePrice,
+    bool IsNegotiable);
+
+public sealed record PropertyPublicCreateDto(
+    int? OwnerId,
+    int PropertyTypeId,
+    int ListingTypeId,
+    string? OwnerName,
+    string? OwnerMobile,
+    string? Type,
+    string? Locality,
+    decimal? Price,
+    string? Description);
+
+public sealed record PropertyPublicUpdateDto(
+    int? OwnerId,
+    int? PropertyTypeId,
+    int? ListingTypeId,
+    string? OwnerName,
+    string? OwnerMobile,
+    string? Type,
+    string? Locality,
+    decimal? Price,
+    string? Description,
+    PropertyStatus? Status,
+    bool? IsFeatured,
+    DateTime? CreatedAt);
+
+public sealed record PropertySearchRequestDto(
+    string? Q,
+    string[]? Locations,
+    int[]? PropertyTypes,
+    int[]? ListingTypes,
+    string[]? BhkTypes,
+    bool NegotiableOnly,
+    decimal? MinPrice,
+    decimal? MaxPrice,
+    int Page = 1,
+    int PageSize = 12);
+
+public sealed record PropertySearchResponseDto
+{
+    public List<PropertySearchItemDto> Items { get; init; } = new();
+    public int Page { get; init; }
+    public int PageSize { get; init; }
+    public int TotalCount { get; init; }
+    public List<string> Locations { get; init; } = new();
+    public PriceRangeDto PriceRange { get; init; } = new();
+}
+
+public sealed record PriceRangeDto
+{
+    public decimal Min { get; init; }
+    public decimal Max { get; init; }
+}
+
+public sealed record PropertySearchItemDto
+{
+    public int Id { get; init; }
+    public int? PropertyTypeId { get; init; }
+    public int? ListingTypeId { get; init; }
+    public string? Title { get; init; }
+    public string? AddressLine2 { get; init; }
+    public string? City { get; init; }
+    public string? State { get; init; }
+    public string? LocationLabel { get; init; }
+    public string? Config { get; init; }
+    public string? BhkLabel { get; init; }
+    public decimal? BuiltUpArea { get; init; }
+    public decimal? Area { get; init; }
+    public decimal? Rent { get; init; }
+    public decimal? LeaseAmount { get; init; }
+    public decimal? SalePrice { get; init; }
+    public bool IsNegotiable { get; init; }
+    public string? Image { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? SearchText { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public decimal SortPrice { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DateTime CreatedAt { get; set; }
+}

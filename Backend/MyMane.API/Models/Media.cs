@@ -9,6 +9,7 @@ public sealed class Media
     public int Id { get; set; }
 
     public int? PropertyId { get; set; }
+    public Property? Property { get; set; }
 
     public int? BlogId { get; set; }
     public Blog? Blog { get; set; }

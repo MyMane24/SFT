@@ -1,12 +1,4 @@
 import React from 'react';
-import { Card } from '../ui/Card';
-
-interface StatCardProps {
-  icon: React.ReactNode;
-  label: string;
-  value: number | string;
-  color: string;
-}
 
 interface ActionCardProps {
   icon: React.ReactNode;
@@ -14,20 +6,6 @@ interface ActionCardProps {
   desc: string;
   color: string;
   onClick: () => void;
-}
-
-export function StatCard({ icon, label, value, color }: StatCardProps) {
-  return (
-    <Card>
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-gray-600">{label}</p>
-          <p className="text-3xl font-bold text-gray-900 mt-1">{value}</p>
-        </div>
-        <div className={`p-3 rounded-lg ${color}`}>{icon}</div>
-      </div>
-    </Card>
-  );
 }
 
 export function ActionCard({ icon, label, desc, color, onClick }: ActionCardProps) {

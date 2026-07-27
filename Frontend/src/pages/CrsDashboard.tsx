@@ -3,13 +3,15 @@ import { useNavigate } from "react-router-dom";
 import {
   Users, Clock, CheckCircle, TrendingUp,
   Globe, MessageCircle, Phone, Share2,
-  CalendarCheck, MapPin, Flame, Sun, Home,
+  CalendarCheck, Flame, Sun, Home, ChevronRight, FileText, BarChart3, Loader2,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { ActionCard } from "../components/dashboard/DashboardCards";
+import { DraftsSection } from "../components/dashboard/DraftsSection";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
 import { normalizeStatus } from "../utils/normalizeStatus";
+import { generateReport } from "../utils/generateReport";
 
 const STAGE_LABELS: Record<number, string> = {
   1: "New Lead", 2: "Contacted", 3: "Interested", 4: "Site Visit Scheduled",
@@ -65,10 +67,27 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [data, setData] = useState({ total: 0, pending: 0, completed: 0, newToday: 0, followUps: 0, siteVisits: 0, hotLeads: 0, warmLeads: 0, sources: { website: 0, whatsapp: 0, telephony: 0, social: 0 } });
+  const [followUpLeads, setFollowUpLeads] = useState<{ id: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; status: number }[]>([]);
+  const [reportLoading, setReportLoading] = useState<string | null>(null);
+
+  const handleGenerateReport = async (period: "today" | "weekly" | "monthly") => {
+    if (!token) return;
+    setReportLoading(period);
+    try {
+      const [leads, siteVisits] = await Promise.all([
+        apiService.getLeads(token) as Promise<any[]>,
+        apiService.getSiteVisits(token) as Promise<any[]>,
+      ]);
+      await generateReport({ period, leads: Array.isArray(leads) ? leads : [], siteVisits: Array.isArray(siteVisits) ? siteVisits : [] });
+    } catch { /* ignore */ }
+    setReportLoading(null);
+  };
 
   useEffect(() => {
     if (!token) return;
-    apiService.getLeads(token).then((leads: any[]) => {
+    const controller = new AbortController();
+    apiService.getLeads(token, undefined, { signal: controller.signal }).then((leads: any[]) => {
+      if (controller.signal.aborted) return;
       const arr = Array.isArray(leads) ? leads : [];
       const total = arr.length;
       const pending = arr.filter(l => normalizeStatus(l.status) < 8).length;
@@ -82,6 +101,21 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       });
       setData({ total, pending, completed, newToday: newToday || 0, followUps: arr.filter(l => l.followUpDate).length, siteVisits: arr.filter(l => { const s = normalizeStatus(l.status); return s === 4 || s === 5; }).length, hotLeads: arr.filter(l => normalizeStatus(l.quality) === 3).length, warmLeads: arr.filter(l => normalizeStatus(l.quality) === 2).length, sources });
     }).catch(() => {});
+    return () => controller.abort();
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    const base = import.meta.env.VITE_API_URL ?? "http://localhost:5080";
+    fetch(`${base}/api/Dashboard/summary`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    }).then(r => r.json()).then((d: any) => {
+      if (controller.signal.aborted) return;
+      setFollowUpLeads(d.followUpLeads ?? []);
+    }).catch(() => {});
+    return () => controller.abort();
   }, [token]);
 
   return (
@@ -96,6 +130,7 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
         <KpiCard icon={<CheckCircle className="w-6 h-6 text-green-600" />} title="Completed Leads" value={data.completed} description="Successfully processed" color="bg-green-100" onClick={() => navigate("/completed-leads")} />
         <KpiCard icon={<TrendingUp className="w-6 h-6 text-purple-600" />} title="New Today" value={data.newToday} description="New enquiries today" color="bg-purple-100" onClick={() => navigate("/pending-leads")} />
       </div>
+      <DraftsSection />
       <Card title="Lead Sources">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <SourceCard icon={<Globe className="w-5 h-5 text-blue-600" />} name="Website" count={data.sources.website} color="bg-blue-50" onClick={() => navigate("/pending-leads")} />
@@ -105,19 +140,81 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
         </div>
       </Card>
       <Card title="Today's Work">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <WorkWidget icon={<CalendarCheck className="w-5 h-5 text-blue-600" />} label="Follow Ups Today" value={data.followUps} color="bg-blue-100" onClick={() => navigate("/pending-leads")} />
-          <WorkWidget icon={<MapPin className="w-5 h-5 text-orange-600" />} label="Site Visits" value={data.siteVisits} color="bg-orange-100" onClick={() => navigate("/sitevisits")} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          <WorkWidget icon={<CalendarCheck className="w-5 h-5 text-blue-600" />} label="Follow Ups Today" value={followUpLeads.length} color="bg-blue-100" onClick={() => navigate("/pending-leads")} />
           <WorkWidget icon={<Flame className="w-5 h-5 text-red-600" />} label="Hot Leads" value={data.hotLeads} color="bg-red-100" onClick={() => navigate("/pending-leads")} />
           <WorkWidget icon={<Sun className="w-5 h-5 text-yellow-600" />} label="Warm Leads" value={data.warmLeads} color="bg-yellow-100" onClick={() => navigate("/pending-leads")} />
         </div>
+        {followUpLeads.length > 0 && (
+          <div>
+            <h4 className="text-sm font-semibold text-gray-700 mb-3">Follow Ups Due</h4>
+            <div className="space-y-2">
+              {followUpLeads.map((lead) => (
+                <div key={lead.id} onClick={() => navigate(`/lead/${lead.id}`)}
+                  className="flex items-center justify-between p-3 rounded-lg bg-orange-50 border border-orange-200 cursor-pointer hover:bg-orange-100 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center text-[13px] font-bold text-orange-700">
+                      {lead.name?.charAt(0)?.toUpperCase() || "?"}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{lead.name}</p>
+                      <p className="text-xs text-gray-500">{lead.leadNumber} · {lead.mobileNumber}</p>
+                    </div>
+                  </div>
+                  <ChevronRight size={16} className="text-gray-400" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </Card>
       <Card title="Quick Actions">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <ActionCard icon={<Clock />} label="Pending Leads" desc="View pending leads" color="blue" onClick={() => navigate("/pending-leads")} />
           <ActionCard icon={<CheckCircle />} label="Completed Leads" desc="View completed leads" color="green" onClick={() => navigate("/completed-leads")} />
-          <ActionCard icon={<Home />} label="Properties" desc="Browse properties" color="orange" onClick={() => navigate("/properties")} />
-          <ActionCard icon={<MessageCircle />} label="WhatsApp Chat" desc="View WhatsApp chats" color="green" onClick={() => navigate("/whatsapp-chat")} />
+        </div>
+      </Card>
+      <Card title="Reports">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <button
+            onClick={() => handleGenerateReport("today")}
+            disabled={reportLoading !== null}
+            className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 text-left group disabled:opacity-50"
+          >
+            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform">
+              {reportLoading === "today" ? <Loader2 size={18} className="animate-spin" /> : <CalendarCheck size={18} />}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-gray-800">Today's Report</p>
+              <p className="text-xs text-gray-500">Leads, follow-ups & visits</p>
+            </div>
+          </button>
+          <button
+            onClick={() => handleGenerateReport("weekly")}
+            disabled={reportLoading !== null}
+            className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:bg-orange-50 hover:border-orange-200 transition-all duration-200 text-left group disabled:opacity-50"
+          >
+            <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600 group-hover:scale-105 transition-transform">
+              {reportLoading === "weekly" ? <Loader2 size={18} className="animate-spin" /> : <BarChart3 size={18} />}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-gray-800">Weekly Report</p>
+              <p className="text-xs text-gray-500">Full week activity</p>
+            </div>
+          </button>
+          <button
+            onClick={() => handleGenerateReport("monthly")}
+            disabled={reportLoading !== null}
+            className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:bg-emerald-50 hover:border-emerald-200 transition-all duration-200 text-left group disabled:opacity-50"
+          >
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition-transform">
+              {reportLoading === "monthly" ? <Loader2 size={18} className="animate-spin" /> : <FileText size={18} />}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-gray-800">Monthly Report</p>
+              <p className="text-xs text-gray-500">Full month activity</p>
+            </div>
+          </button>
         </div>
       </Card>
     </div>

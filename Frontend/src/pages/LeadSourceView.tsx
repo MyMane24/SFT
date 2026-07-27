@@ -38,14 +38,14 @@ export default function LeadSourceView() {
   const [viewReq, setViewReq] = useState<any>(null);
   const [viewWa, setViewWa] = useState<any>(null);
 
-  const loadLeads = useCallback(async () => {
+  const loadLeads = useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
     setLoading(true);
     try {
       const [leadsData, reqData, waData] = await Promise.all([
-        apiService.getLeads(token).catch(() => []),
-        source === "website" ? apiService.getPropertyRequirements(token).catch(() => []) : Promise.resolve([]),
-        source === "whatsapp" ? apiService.getWhatsAppPendingLeads(token).catch(() => []) : Promise.resolve([]),
+        apiService.getLeads(token, undefined, { signal }).catch(() => []),
+        source === "website" ? apiService.getPropertyRequirements(token, { signal }).catch(() => []) : Promise.resolve([]),
+        source === "whatsapp" ? apiService.getWhatsAppPendingLeads(token, { signal }).catch(() => []) : Promise.resolve([]),
       ]);
       const mapped = (Array.isArray(leadsData) ? leadsData : []).map(l => ({
         id: l.id,
@@ -95,7 +95,11 @@ export default function LeadSourceView() {
     finally { setLoading(false); }
   }, [token, source]);
 
-  useEffect(() => { loadLeads(); }, [loadLeads]);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadLeads(controller.signal);
+    return () => controller.abort();
+  }, [loadLeads]);
 
   const showToast = useCallback(() => {
     setToast("Lead stage updated.");

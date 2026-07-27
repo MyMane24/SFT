@@ -4,24 +4,17 @@ import { useAuth } from "../hooks/useAuth";
 import {
   LayoutDashboard,
   Users,
-  Home,
-  CalendarCheck,
-  Banknote,
-  ClipboardCheck,
-  ShieldCheck,
-  FileText,
-  AlertTriangle,
   UserCog,
   LogOut,
   Menu,
   X,
   ChevronRight,
-  PhoneCall,
-  BarChart3,
+  MessageCircle,
+  PlusCircle,
   Clock,
   CheckCircle,
-  PlusCircle,
-  MessageCircle,
+  CalendarDays,
+  Building2,
 } from "lucide-react";
 
 interface NavItem {
@@ -60,61 +53,25 @@ const allNavItems: NavItem[] = [
     label: "Leads",
     path: "/leads",
     icon: <Users size={20} />,
-    roles: ["OpsHead", "Founder"],
-  },
-  {
-    label: "Properties",
-    path: "/properties",
-    icon: <Home size={20} />,
-    roles: ["OpsHead", "Founder", "CoreTeam", "DocExecutive", "CRS"],
+    roles: ["Founder"],
   },
   {
     label: "Site Visits",
-    path: "/sitevisits",
-    icon: <CalendarCheck size={20} />,
-    roles: ["OpsHead", "Founder", "CRS"],
-  },
-  {
-    label: "Payments",
-    path: "/payments",
-    icon: <Banknote size={20} />,
-    roles: ["OpsHead", "Founder", "CRS"],
-  },
-  {
-    label: "Evaluations",
-    path: "/evaluations",
-    icon: <ClipboardCheck size={20} />,
-    roles: ["CoreTeam", "OpsHead", "Founder"],
-  },
-  {
-    label: "Approvals",
-    path: "/approvals",
-    icon: <ShieldCheck size={20} />,
-    roles: ["OpsHead", "Founder"],
-  },
-  {
-    label: "Documents",
-    path: "/documents",
-    icon: <FileText size={20} />,
-    roles: ["DocExecutive", "OpsHead", "Founder"],
-  },
-  {
-    label: "Escalations",
-    path: "/escalations",
-    icon: <AlertTriangle size={20} />,
-    roles: ["*"],
+    path: "/site-visits",
+    icon: <CalendarDays size={20} />,
+    roles: ["Founder", "CRS"],
   },
   {
     label: "Users",
     path: "/users",
     icon: <UserCog size={20} />,
-    roles: ["OpsHead", "Founder"],
+    roles: ["Founder"],
   },
   {
-    label: "WhatsApp Chat",
-    path: "/whatsapp-chat",
-    icon: <MessageCircle size={20} />,
-    roles: ["CRS", "OpsHead", "Founder"],
+    label: "Inventory",
+    path: "/inventory",
+    icon: <Building2 size={20} />,
+    roles: ["Founder", "CRS"],
   },
 ];
 
@@ -132,13 +89,10 @@ export function SiteLayout() {
   const role = user?.roleName ?? "";
   const navItems = getFilteredNav(role);
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + "/");
 
   const roleDisplayName: Record<string, string> = {
-    OpsHead: "Ops Head",
-    DocTeamHead: "Doc Team Head",
-    CoreTeam: "Core Team",
-    CRS: "CRS / CRP",
+    CRS: "CRS",
     Founder: "Founder / CEO",
   };
 
@@ -157,7 +111,7 @@ export function SiteLayout() {
         className={`
         fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 
         transform transition-transform duration-200 ease-in-out
-        lg:translate-x-0 lg:static lg:z-auto
+        lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:z-auto
         ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
         flex flex-col
       `}
@@ -166,10 +120,11 @@ export function SiteLayout() {
         <div className="h-16 flex items-center gap-2 px-6 border-b border-gray-100">
           <Link
             to="/dashboard"
-            className="flex items-center gap-1.5 text-xl font-bold tracking-tight"
+            className="flex items-center gap-1.5"
           >
-            <span className="text-blue-600">my</span>
-            <span className="text-orange-500">mane</span>
+            <img src="/Asset1120.png" alt="MyMane" className="h-7 w-auto mt-3" />
+            <span className="text-gray-300 text-lg font-light">&</span>
+            <img src="/SFT.png" alt="SF Towers" className="h-7 w-auto" />
           </Link>
           <span className="text-[10px] font-medium text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded uppercase tracking-wider mt-1">
             CRM
@@ -179,12 +134,12 @@ export function SiteLayout() {
         {/* User role badge */}
         <div className="px-6 py-3 border-b border-gray-100 bg-gray-50/50">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
               <span className="text-sm font-bold text-orange-600">
                 {user?.fullName?.charAt(0)?.toUpperCase() || "?"}
               </span>
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-gray-900 truncate">
                 {user?.fullName || "User"}
               </p>
@@ -231,7 +186,7 @@ export function SiteLayout() {
           <button
             onClick={() => {
               logout();
-              nav("/login");
+              nav("/login", { replace: true });
             }}
             className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-gray-600 hover:bg-red-50 hover:text-red-700 transition-colors"
           >

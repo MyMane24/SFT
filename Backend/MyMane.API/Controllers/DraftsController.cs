@@ -137,15 +137,24 @@ public class DraftsController : ControllerBase
 
         try
         {
-            var property = new PublicProperty
+            var property = new Property
             {
+                PropertyCode = $"P-{DateTime.UtcNow:yyyyMMddHHmmssfff}",
                 OwnerId = draft.OwnerId,
                 PropertyTypeId = propertyType.Id,
                 ListingTypeId = listingType.Id,
-                Status = PublicPropertyStatus.Pending,
-                CreatedAt = DateTime.UtcNow
+                OwnerName = string.Empty,
+                OwnerMobile = string.Empty,
+                Type = propertyTypeName.ToString(),
+                Locality = data.City ?? string.Empty,
+                Price = data.SalePrice ?? data.Rent ?? 0,
+                Description = data.Description,
+                Status = PropertyStatus.Draft,
+                IsPublished = false,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
-            _db.PublicProperties.Add(property);
+            _db.Properties.Add(property);
             await _db.SaveChangesAsync();
 
             _db.PublicPropertyPricings.Add(new PublicPropertyPricing

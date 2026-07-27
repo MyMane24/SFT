@@ -155,8 +155,10 @@ namespace MyMane.API.Services.Public
                 ?? throw new InvalidOperationException("WhatsApp:AccessToken is not configured.");
             var phoneNumberId = _config["WhatsApp:PhoneNumberId"]
                 ?? throw new InvalidOperationException("WhatsApp:PhoneNumberId is not configured.");
+            var pluginId = _config["WhatsApp:PluginId"]
+                ?? throw new InvalidOperationException("WhatsApp:PluginId is not configured.");
 
-            var url = $"https://graph.facebook.com/v19.0/{phoneNumberId}/messages";
+            var url = $"https://api.chakrahq.com/v1/ext/plugin/whatsapp/{pluginId}/api/v22.0/{phoneNumberId}/messages";
 
             var request = new HttpRequestMessage(HttpMethod.Post, url);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -172,7 +174,14 @@ namespace MyMane.API.Services.Public
                 throw new Exception($"WhatsApp API error [{response.StatusCode}]: {json}");
 
             using var doc = JsonDocument.Parse(json);
-            return doc.RootElement
+            var root = doc.RootElement;
+
+            // Chakra wraps in {"_data":{"whatsappMessageId":"..."}}
+            if (root.TryGetProperty("_data", out var data) && data.TryGetProperty("whatsappMessageId", out var waMsgId))
+                return waMsgId.GetString() ?? string.Empty;
+
+            // Meta format: {"messages":[{"id":"..."}]}
+            return root
                 .GetProperty("messages")[0]
                 .GetProperty("id")
                 .GetString() ?? string.Empty;

@@ -19,8 +19,9 @@ namespace MyMane.API.Services.Public
         {
             var token = _config["WhatsApp:AccessToken"];
             var phoneNumberId = _config["WhatsApp:PhoneNumberId"];
+            var pluginId = _config["WhatsApp:PluginId"];
 
-            var url = $"https://graph.facebook.com/v19.0/{phoneNumberId}/messages";
+            var url = $"https://api.chakrahq.com/v1/ext/plugin/whatsapp/{pluginId}/api/v22.0/{phoneNumberId}/messages";
 
             var payload = new
             {

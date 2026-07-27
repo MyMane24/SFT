@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { CRSWizard } from "../../components/crsWizard/CRSWizard";
 import { useLeadWizard } from "../../contexts/LeadWizardContext";
 import { DraftSavedIndicator, useDraftIndicator } from "../../components/form/DraftIndicator";
@@ -7,27 +7,111 @@ import { useAuth } from "../../hooks/useAuth";
 import { apiService } from "../../services/api";
 import { mapWizardToLeadRequest } from "../../utils/mapWizardToLead";
 
+const DRAFT_STORAGE_KEY = "crm_current_draft_id";
+
 export default function AddLeadBuyer() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { token } = useAuth();
   const { updateField, reset } = useLeadWizard();
   const { show: draftVisible, notify: notifyDraft } = useDraftIndicator();
   const [error, setError] = useState<string | null>(null);
+  const [initialValues, setInitialValues] = useState<Record<string, any>>({});
+  const [initialStep, setInitialStep] = useState(1);
+  const [loaded, setLoaded] = useState(false);
+  const [createdLeadId, setCreatedLeadId] = useState<number | null>(null);
+  const [showDraftDialog, setShowDraftDialog] = useState(false);
+  const [draftInfo, setDraftInfo] = useState<{ name: string; mobile: string } | null>(null);
+  const [wizardKey, setWizardKey] = useState(0);
+  const draftIdRef = useRef<number | null>(null);
 
-  function handleSaveDraft(values: Record<string, any>) {
-    for (const [key, value] of Object.entries(values)) {
-      updateField(key, value);
-    }
-    notifyDraft();
+  const draftParam = searchParams.get("draft");
+
+  useEffect(() => {
+    if (!token || loaded) return;
+
+    const idToLoad = draftParam ? parseInt(draftParam, 10) : parseInt(localStorage.getItem(DRAFT_STORAGE_KEY) || "", 10);
+
+    if (!idToLoad || isNaN(idToLoad)) { setLoaded(true); return; }
+
+    apiService.getLeadDraft(token, idToLoad).then((data: any) => {
+      if (data && data.data) {
+        if (draftParam) {
+          setInitialValues(data.data);
+          setInitialStep(data.currentStep || 1);
+          draftIdRef.current = data.draftId ?? idToLoad;
+          localStorage.setItem(DRAFT_STORAGE_KEY, String(draftIdRef.current));
+          setLoaded(true);
+        } else {
+          setDraftInfo({ name: data.data.fullName || data.name || "Unnamed", mobile: data.data.contactNumber || data.mobileNumber || "" });
+          draftIdRef.current = data.draftId ?? idToLoad;
+          setInitialValues(data.data);
+          setInitialStep(data.currentStep || 1);
+          setShowDraftDialog(true);
+          setLoaded(true);
+        }
+      } else {
+        setLoaded(true);
+      }
+    }).catch(() => {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      setLoaded(true);
+    });
+  }, [token, draftParam, loaded]);
+
+  function handleContinueDraft() {
+    setShowDraftDialog(false);
   }
 
-  async function handleComplete(values: Record<string, any>) {
+  function handleStartNew() {
+    setShowDraftDialog(false);
+    setInitialValues({});
+    setInitialStep(1);
+    draftIdRef.current = null;
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
+    setWizardKey((k) => k + 1);
+  }
+
+  const handleSaveDraft = useCallback((values: Record<string, any>, currentStep: number) => {
     if (!token) return;
+    const name = values.fullName || "";
+    const mobile = values.contactNumber || "";
+
+    if (!name.trim() && !mobile.trim()) return;
+
+    apiService.saveLeadDraft(token, {
+      draftId: draftIdRef.current ?? undefined,
+      name: name.trim() || "Unnamed",
+      mobileNumber: mobile.trim() || "0000000000",
+      currentStep,
+      data: values,
+    }).then((res: any) => {
+      if (res?.draftId) {
+        draftIdRef.current = res.draftId;
+        localStorage.setItem(DRAFT_STORAGE_KEY, String(res.draftId));
+      }
+      notifyDraft();
+    }).catch(() => {});
+  }, [token, notifyDraft]);
+
+  async function handleComplete(values: Record<string, any>): Promise<number | null> {
+    if (!token) return null;
     setError(null);
     try {
-      const payload = mapWizardToLeadRequest(values, 2); // LeadType.Buyer = 2
-      await apiService.createLead(token, payload);
+      const payload = mapWizardToLeadRequest(values, 2);
+      const res = await apiService.createLead(token, payload);
+      const leadId = (res as any)?.id ?? (res as any)?.data?.id;
+      if (leadId) setCreatedLeadId(leadId);
+
+      // Always clear draft — both backend and localStorage
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      if (draftIdRef.current) {
+        apiService.deleteLeadDraft(token, draftIdRef.current).catch(() => {});
+        draftIdRef.current = null;
+      }
+
       reset();
+      return leadId || null;
     } catch (err: any) {
       const msg = String(err?.message ?? err);
       if (msg.includes("409") || msg.includes("duplicate")) {
@@ -35,12 +119,37 @@ export default function AddLeadBuyer() {
       } else {
         setError("Failed to create lead. Please try again.");
       }
+      return null;
     }
   }
 
   return (
     <div className="space-y-4">
       <DraftSavedIndicator visible={draftVisible} />
+
+      {showDraftDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 p-6 w-[380px] max-w-[90vw]">
+            <h3 className="text-lg font-semibold text-gray-900 mb-1">Draft Found</h3>
+            <p className="text-sm text-gray-500 mb-1">
+              You have a saved draft for <span className="font-medium text-gray-700">{draftInfo?.name || "Unnamed"}</span>
+              {draftInfo?.mobile && <span className="text-gray-400"> ({draftInfo.mobile})</span>}
+            </p>
+            <p className="text-sm text-gray-400 mb-5">Would you like to continue where you left off?</p>
+            <div className="flex gap-3">
+              <button onClick={handleStartNew}
+                className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">
+                Add New
+              </button>
+              <button onClick={handleContinueDraft}
+                className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors">
+                Continue Draft
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
           {error}
@@ -53,18 +162,23 @@ export default function AddLeadBuyer() {
         <button onClick={() => navigate("/add-lead")} className="hover:text-orange-600 transition-colors">Add Lead</button>
         <span>&gt;</span>
         <span className="text-gray-900 font-medium">Buyer Lead</span>
+        {draftParam && (
+          <>
+            <span>&gt;</span>
+            <span className="text-orange-600 font-medium">Resuming Draft</span>
+          </>
+        )}
       </nav>
 
       <CRSWizard
+        key={wizardKey}
         title="Buyer Lead"
         onComplete={handleComplete}
         onSaveDraft={handleSaveDraft}
-        fieldOptionsOverrides={{
-          requirementType: [
-            { value: "buy", label: "Buy" },
-            { value: "rent", label: "Rent" },
-          ],
-        }}
+        initialValues={initialValues}
+        initialStep={initialStep}
+        createdLeadId={createdLeadId}
+        fieldOptionsOverrides={{}}
       />
     </div>
   );

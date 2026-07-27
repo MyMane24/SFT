@@ -1,11 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MyMane.API.Models;
 
+[Table("properties")]
 public sealed class Property
 {
     public int Id { get; set; }
 
+    // ─── CRM Fields ──────────────────────────────────────────────
     [Required, MaxLength(30)]
     public string PropertyCode { get; set; } = string.Empty;
 
@@ -61,4 +64,26 @@ public sealed class Property
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<SiteVisitProperty> SiteVisitProperties { get; set; } = new List<SiteVisitProperty>();
+
+    // ─── Public Website Fields ───────────────────────────────────
+    public int? OwnerId { get; set; }
+    public AppUser? Owner { get; set; }
+
+    public int? PropertyTypeId { get; set; }
+    public PublicPropertyType? PropertyType { get; set; }
+
+    public int? ListingTypeId { get; set; }
+    public PublicListingType? ListingType { get; set; }
+
+    public bool IsFeatured { get; set; }
+
+    // ─── Public Detail Navigation Properties ─────────────────────
+    public HouseFlatDetail? HouseFlatDetail { get; set; }
+    public ShopDetail? ShopDetail { get; set; }
+    public CommercialLandDetail? CommercialLandDetail { get; set; }
+    public PgDetail? PgDetail { get; set; }
+    public PublicPropertyPricing? Pricing { get; set; }
+
+    public ICollection<PropertyAmenity> PropertyAmenities { get; set; } = new List<PropertyAmenity>();
+    public ICollection<PropertyPreference>? PropertyPreferences { get; set; }
 }

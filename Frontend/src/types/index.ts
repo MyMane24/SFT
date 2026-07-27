@@ -14,6 +14,7 @@ export interface AuthContext {
   isLoading: boolean;
   login: (mobile: string, password: string) => Promise<void>;
   logout: () => void;
+  switchRole?: (roleName: string) => void;
 }
 
 export interface Lead {
@@ -24,6 +25,7 @@ export interface Lead {
   email: string | null;
   city: string | null;
   budget: number | null;
+  apartmentType: string | null;
   requirementType: number;
   leadType: number;
   quality: number | null;
@@ -45,6 +47,7 @@ export interface LeadRequest {
   email?: string;
   city?: string;
   budget?: number;
+  apartmentType?: string;
   requirementType: number;
   leadType: number;
   quality?: number;
@@ -173,6 +176,7 @@ export interface SiteVisit {
   leadId: number | null;
   fieldAssociateId: number | null;
   scheduledAt: string;
+  durationMinutes: number;
   meetingPoint: string | null;
   assignedById: number | null;
   assignedAt: string | null;
@@ -181,6 +185,9 @@ export interface SiteVisit {
   latitude: number | null;
   longitude: number | null;
   completedAt: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  rescheduledFromId: number | null;
   siteVisitProperties: SiteVisitProperty[];
   lead?: Lead;
   fieldAssociate?: User;
@@ -196,72 +203,10 @@ export interface SiteVisitAssignRequest {
   remarks?: string;
 }
 
-export interface Payment {
-  id: number;
-  leadId: number;
-  amount: number;
-  gatewayReference: string | null;
-  status: number;
-  creditsGranted: number;
-  expiresAt: string | null;
-  createdAt: string;
-  lead?: Lead;
-  razorpayPaymentLinkId: string | null;
-  razorpayPaymentId: string | null;
-  razorpayPaymentLinkUrl: string | null;
-  razorpayQrCodeUrl: string | null;
-  paidAt: string | null;
-}
-
-export interface PaymentRequest {
-  leadId: number;
-  amount: number;
-  gatewayReference?: string;
-  creditsGranted: number;
-  expiresAt?: string;
-  status: number;
-}
-
-export interface PendingPaymentLead {
-  leadId: number;
-  leadNumber: string;
-  name: string;
-  mobileNumber: string;
-  feeAmount: number;
-  hasActivePaymentLink: boolean;
-  existingPaymentId: number | null;
-}
-
-export interface GeneratePaymentLinkResponse {
-  paymentId: number;
-  leadId: number;
-  leadName: string;
-  leadMobile: string;
-  amount: number;
-  razorpayPaymentLinkId: string;
-  paymentLinkUrl: string;
-  qrCodeUrl: string | null;
-  status: string;
-  createdAt: string;
-}
-
-export interface VerifyPaymentResponse {
-  paymentId: number;
-  leadId: number;
-  amount: number;
-  status: number;
-  razorpayPaymentLinkId: string | null;
-  razorpayPaymentId: string | null;
-  paidAt: string | null;
-}
-
 export interface DashboardSummary {
   totalLeads: number;
   activeLeads: number;
   newLeadsToday: number;
-  totalProperties: number;
-  publishedProperties: number;
-  paidLeads: number;
   closedLeads: number;
   lostLeads: number;
   activeVisits: number;
@@ -345,21 +290,8 @@ export const SiteVisitStatusLabels: Record<number | string, string> = {
   Cancelled: "Cancelled",
 };
 
-export const PaymentStatusLabels: Record<number, string> = {
-  1: "Pending",
-  2: "Paid",
-  3: "Failed",
-  4: "Expired",
-};
-
 export const RoleLabels: Record<string, string> = {
-  OpsHead: "Ops Head",
-  SalesAssociate: "Sales Associate",
-  DocumentationTeam: "Documentation Team",
-  FieldAssociate: "Field Associate",
   CRS: "CRS",
-  CoreTeam: "CORE TEAM",
-  DocExecutive: "Doc Executive",
   Founder: "Founder / CEO",
 };
 
@@ -374,17 +306,4 @@ export const DocumentStatusLabels: Record<number, string> = {
   2: "Collected",
   3: "Verified",
   4: "Rejected",
-};
-
-export const EscalationPriorityLabels: Record<number, string> = {
-  1: "Normal",
-  2: "High",
-  3: "Critical",
-};
-
-export const EscalationStatusLabels: Record<number, string> = {
-  1: "Open",
-  2: "In Progress",
-  3: "Resolved",
-  4: "Closed",
 };

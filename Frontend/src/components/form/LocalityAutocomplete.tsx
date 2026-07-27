@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { Search, MapPin, Plus } from "lucide-react";
+import { Search, MapPin, Plus, Pencil } from "lucide-react";
 import { LOCALITY_DATA, CITIES, findCityForLocality } from "../../data/localities";
 
 interface LocalityAutocompleteProps {
@@ -20,6 +20,8 @@ export function LocalityAutocomplete({
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState(value);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
+  const [isCustomCity, setIsCustomCity] = useState(false);
+  const [customCityName, setCustomCityName] = useState("");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,27 +41,30 @@ export function LocalityAutocomplete({
   }, []);
 
   const filteredLocalities = useMemo(() => {
+    if (isCustomCity) return [];
     const pool = selectedCity
       ? LOCALITY_DATA[selectedCity] ?? []
       : Object.values(LOCALITY_DATA).flat();
     const q = input.toLowerCase();
     return pool.filter((l) => l.toLowerCase().includes(q));
-  }, [selectedCity, input]);
+  }, [selectedCity, input, isCustomCity]);
 
-  const showCustom = input.trim().length > 0 && !filteredLocalities.some((l) => l.toLowerCase() === input.toLowerCase());
+  const showCustom = !isCustomCity && input.trim().length > 0 && !filteredLocalities.some((l) => l.toLowerCase() === input.toLowerCase());
 
   return (
     <div className="flex flex-col gap-2" ref={ref}>
       {label && <span className="text-[15px] font-medium text-gray-900">{label}</span>}
 
       {/* City selector */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {CITIES.map((city) => (
           <button
             key={city}
             type="button"
             onClick={() => {
               setSelectedCity(selectedCity === city ? null : city);
+              setIsCustomCity(false);
+              setCustomCityName("");
               setInput("");
               onChange?.("");
             }}
@@ -73,11 +78,45 @@ export function LocalityAutocomplete({
             {city}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => {
+            setIsCustomCity(!isCustomCity);
+            setSelectedCity(null);
+            setInput("");
+            setCustomCityName("");
+            onChange?.("");
+          }}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-medium border transition-all min-h-[38px] ${
+            isCustomCity
+              ? "bg-orange-50 text-orange-700 border-orange-300"
+              : "bg-white text-gray-500 border-gray-200 hover:border-orange-300 hover:text-orange-600"
+          }`}
+        >
+          <Pencil size={14} aria-hidden="true" />
+          Custom
+        </button>
         {selectedCity && (
           <button
             type="button"
             onClick={() => {
               setSelectedCity(null);
+              setIsCustomCity(false);
+              setCustomCityName("");
+              setInput("");
+              onChange?.("");
+            }}
+            className="text-xs text-gray-400 hover:text-gray-600 px-2"
+          >
+            Clear
+          </button>
+        )}
+        {isCustomCity && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsCustomCity(false);
+              setCustomCityName("");
               setInput("");
               onChange?.("");
             }}
@@ -88,25 +127,50 @@ export function LocalityAutocomplete({
         )}
       </div>
 
-      {/* Search input */}
-      <div className="relative">
-        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => {
-            setInput(e.target.value);
-            setOpen(true);
-            onChange?.(e.target.value);
-          }}
-          onFocus={() => setOpen(true)}
-          placeholder={selectedCity ? `Search in ${selectedCity}...` : placeholder}
-          className="w-full pl-11 pr-4 py-3 text-base border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-gray-900 placeholder:text-[15px] placeholder-gray-400 min-h-[52px]"
-        />
-      </div>
+      {/* Custom city input */}
+      {isCustomCity && (
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={customCityName}
+            onChange={(e) => setCustomCityName(e.target.value)}
+            placeholder="Enter city name..."
+            className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
+          />
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              onChange?.(customCityName ? `${customCityName} - ${e.target.value}` : e.target.value);
+            }}
+            placeholder="Enter locality..."
+            className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
+          />
+        </div>
+      )}
+
+      {/* Search input (only for predefined cities) */}
+      {!isCustomCity && (
+        <div className="relative">
+          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setOpen(true);
+              onChange?.(e.target.value);
+            }}
+            onFocus={() => setOpen(true)}
+            placeholder={selectedCity ? `Search in ${selectedCity}...` : placeholder}
+            className="w-full pl-11 pr-4 py-3 text-base border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-gray-900 placeholder:text-[15px] placeholder-gray-400 min-h-[52px]"
+          />
+        </div>
+      )}
 
       {/* Dropdown */}
-      {open && (filteredLocalities.length > 0 || showCustom) && (
+      {open && !isCustomCity && (filteredLocalities.length > 0 || showCustom) && (
         <div className="relative z-50">
           <div className="absolute mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
             {filteredLocalities.map((loc) => (

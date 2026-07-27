@@ -8,7 +8,7 @@ public sealed class PublicPropertyPricing
 {
     [Key, ForeignKey(nameof(Property))]
     public int PropertyId { get; set; }
-    public PublicProperty? Property { get; set; }
+    public Property? Property { get; set; }
 
     public decimal? Rent { get; set; }
     public decimal? Deposit { get; set; }

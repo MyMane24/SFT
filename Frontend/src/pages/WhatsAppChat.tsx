@@ -276,11 +276,12 @@ export default function WhatsAppChat() {
   const [messages, setMessages] = useState<Message[]>([]);
 
   /* Load conversation list */
-  const loadChats = useCallback(async () => {
+  const loadChats = useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
     try {
       setLoadingChats(true);
-      const data = await apiService.getWhatsAppConversations(token);
+      const data = await apiService.getWhatsAppConversations(token, { signal });
+      if (signal?.aborted) return;
       setChats(Array.isArray(data) ? data : []);
     } catch {
       setChats([]);
@@ -291,10 +292,11 @@ export default function WhatsAppChat() {
 
   /* Load messages for a phone */
   const loadMessages = useCallback(
-    async (phone: string) => {
+    async (phone: string, signal?: AbortSignal) => {
       if (!token || !phone) return;
       try {
-        const data = await apiService.getWhatsAppChat(token, phone);
+        const data = await apiService.getWhatsAppChat(token, phone, { signal });
+        if (signal?.aborted) return;
         setMessages(Array.isArray(data) ? data : []);
 
         // Update last message + clear unread
@@ -319,7 +321,9 @@ export default function WhatsAppChat() {
   );
 
   useEffect(() => {
-    loadChats();
+    const controller = new AbortController();
+    loadChats(controller.signal);
+    return () => controller.abort();
   }, [loadChats]);
 
   useEffect(() => {
@@ -329,7 +333,9 @@ export default function WhatsAppChat() {
       return;
     }
     setMessages([]);
-    loadMessages(activePhone);
+    const controller = new AbortController();
+    loadMessages(activePhone, controller.signal);
+    return () => controller.abort();
   }, [activePhone, loadMessages]);
 
   useEffect(() => {

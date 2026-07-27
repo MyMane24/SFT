@@ -4,21 +4,20 @@ using Microsoft.EntityFrameworkCore;
 using MyMane.API.Contracts;
 using MyMane.API.Data;
 using MyMane.API.Models;
-using MyMane.API.Security;
-using System.IdentityModel.Tokens.Jwt;
 using MyMane.API.Services;
+using System.Security.Claims;
 
 namespace MyMane.API.Controllers;
 
 [ApiController]
-[Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate")]
+[Authorize]
 [Route("api/[controller]")]
 public sealed class UsersController : ControllerBase
 {
     private readonly AppDbContext dbContext;
     private readonly ActivityLogService activityLog;
 
-    public UsersController(AppDbContext dbContext, PasswordHasherService passwordHasher, ActivityLogService activityLog)
+    public UsersController(AppDbContext dbContext, ActivityLogService activityLog)
     {
         this.dbContext = dbContext;
         this.activityLog = activityLog;
@@ -106,8 +105,6 @@ public sealed class UsersController : ControllerBase
         return Ok(roles);
     }
 
-    private const string ApprovedEmailDomain = "mymane.com";
-
     [HttpPost]
     public async Task<ActionResult<UserResponse>> Create(CreateEmployeeRequest request, CancellationToken ct)
     {
@@ -136,54 +133,6 @@ public sealed class UsersController : ControllerBase
         await activityLog.LogAsync(GetCurrentUserId(), $"Created user '{user.FullName}'", "User", user.Id.ToString(), ct);
 
         return Ok(new UserResponse(user.Id, user.FullName, user.MobileNumber, user.Email, role.Name, true, false, user.CreatedAt));
-    }
-
-    [HttpPost("provision-field-associate")]
-    [Authorize(Roles = "OpsHead")]
-    public async Task<ActionResult<UserResponse>> ProvisionFieldAssociate(
-        ProvisionFieldAssociateRequest request,
-        CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(request.FullName))
-            return BadRequest("Full name is required.");
-
-        if (string.IsNullOrWhiteSpace(request.Email))
-            return BadRequest("Email is required.");
-
-        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
-        var domain = normalizedEmail.Contains('@') ? normalizedEmail.Split('@')[1] : string.Empty;
-        if (domain != ApprovedEmailDomain)
-            return BadRequest($"Email must be a @{ApprovedEmailDomain} company address.");
-
-        if (await dbContext.Users.AnyAsync(u => u.Email == normalizedEmail, ct))
-            return Conflict("A user with this email already exists.");
-
-        if (!string.IsNullOrWhiteSpace(request.MobileNumber)
-            && await dbContext.Users.AnyAsync(u => u.MobileNumber == request.MobileNumber, ct))
-            return Conflict("A user with this mobile number already exists.");
-
-        var role = await dbContext.Roles.FirstOrDefaultAsync(r => r.Name == "FieldAssociate", ct);
-        if (role is null)
-            return BadRequest("FieldAssociate role not found in the system.");
-
-        var user = new AppUser
-        {
-            FullName = request.FullName.Trim(),
-            MobileNumber = string.IsNullOrWhiteSpace(request.MobileNumber) ? null : request.MobileNumber.Trim(),
-            Email = normalizedEmail,
-            PasswordHash = string.Empty,
-            RoleId = role.Id,
-            IsActive = true,
-            IsVerified = false,
-            IsRegistered = false
-        };
-
-        dbContext.Users.Add(user);
-        await dbContext.SaveChangesAsync(ct);
-
-        await activityLog.LogAsync(GetCurrentUserId(), $"Provisioned Field Associate '{user.FullName}'", "User", user.Id.ToString(), ct);
-
-        return Ok(new UserResponse(user.Id, user.FullName, user.MobileNumber, user.Email, "FieldAssociate", true, false, user.CreatedAt));
     }
 
     [HttpPatch("{id:int}/assign-role")]
@@ -216,5 +165,7 @@ public sealed class UsersController : ControllerBase
     }
 
     private int GetCurrentUserId() =>
-        int.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var uid) ? uid : 0;
+        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+                  ?? User.FindFirstValue("sub")
+                  ?? "1");
 }

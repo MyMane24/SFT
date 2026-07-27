@@ -1,49 +1,23 @@
 import { useParams, useLocation, useNavigate, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import {
-  ArrowLeft, BookOpen, Flag, CheckCircle, PhoneCall, MessageCircle,
-  PlusCircle, AlertTriangle, Activity, Clock, CalendarCheck, MapPin, Users, X,
+  ArrowLeft, CheckCircle, PhoneCall, MessageCircle,
+  AlertTriangle, Clock, CalendarCheck, MapPin, X, BookOpen,
+  User, Home, Briefcase, Calendar,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { StatusBadge } from "../components/leads/StatusBadge";
 import { CompleteLeadModal } from "../components/leads/CompleteLeadModal";
+import { ScheduleSiteVisitModal } from "../components/leads/ScheduleSiteVisitModal";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
 
-function TimelineItem({ icon, title, time, isLast }: { icon: React.ReactNode; title: string; time: string; isLast?: boolean }) {
-  return (
-    <div className="flex gap-4">
-      <div className="flex flex-col items-center">
-        <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">{icon}</div>
-        {!isLast && <div className="w-0.5 flex-1 bg-gray-200 mt-1" />}
-      </div>
-      <div className="pb-6">
-        <p className="text-sm font-medium text-gray-900">{title}</p>
-        <p className="text-xs text-gray-500 mt-0.5">{time}</p>
-      </div>
-    </div>
-  );
-}
-
 function FieldRow({ label, value }: { label: string; value: string }) {
+  if (!value || value === "—") return null;
   return (
-    <div className="space-y-1">
-      <p className="text-xs text-gray-500 uppercase tracking-wider">{label}</p>
-      <p className="text-sm text-gray-900">{value}</p>
-    </div>
-  );
-}
-
-function ActionButton({ icon, label }: { icon: React.ReactNode; label: string }) {
-  return (
-    <div className="relative group">
-      <button disabled
-        className="w-full p-4 border-2 border-gray-200 rounded-lg text-left cursor-not-allowed opacity-60 hover:border-gray-300 transition-colors">
-        <p className="font-semibold text-gray-900 flex items-center gap-2">
-          <span className="text-gray-500">{icon}</span>{label}
-        </p>
-      </button>
-      <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">Coming Soon</div>
+    <div className="flex items-center justify-between py-2.5 border-b border-gray-50 last:border-0">
+      <span className="text-sm text-gray-500">{label}</span>
+      <span className="text-sm font-medium text-gray-900">{value}</span>
     </div>
   );
 }
@@ -56,6 +30,63 @@ const STAGE_LABELS: Record<number, string> = {
 
 const statusMap: Record<string, number> = { Paid: 8, Closed: 9, Lost: 10 };
 
+const LABEL_MAP: Record<string, string> = {
+  fullName: "Full Name",
+  contactNumber: "Contact Number",
+  whatsappNumber: "WhatsApp Number",
+  emailAddress: "Email Address",
+  currentResidenceArea: "Current Residence Area",
+  enquiryChannel: "Enquiry Channel",
+  dateOfEnquiry: "Date of Enquiry",
+  leadCategory: "Lead Category",
+  propertyCategory: "Property Category",
+  bhkConfiguration: "Configuration",
+  floorPreference: "Floor Preference",
+  facingPreference: "Facing Preference",
+  parkingRequired: "Parking Required",
+  occupationType: "Occupation Type",
+  expectedMoveInDate: "Expected Move-In Date",
+  visitStatus: "Visit Status",
+  postVisitFeedback: "Post-Visit Feedback",
+  dealStatus: "Deal Status",
+  remarks: "Remarks",
+};
+
+function parseWizardData(wizardData: string | null): Record<string, any> | null {
+  if (!wizardData) return null;
+  try {
+    const parsed = JSON.parse(wizardData);
+    // Remove internal wizard keys like _sectionIndex, _stepIndex
+    const cleaned: Record<string, any> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (k.startsWith("_")) continue;
+      cleaned[k] = v;
+    }
+    return cleaned;
+  } catch {
+    return null;
+  }
+}
+
+function WizardFieldRow({ fieldKey, value }: { fieldKey: string; value: any }) {
+  const label = LABEL_MAP[fieldKey] || fieldKey.replace(/([A-Z])/g, " $1").replace(/^./, (s: string) => s.toUpperCase());
+  if (value === null || value === undefined || value === "") return null;
+
+  let displayValue = String(value);
+  if (fieldKey === "budget" || fieldKey === "monthlyIncome" || fieldKey === "depositAmount" || fieldKey === "budgetSale" || fieldKey === "budgetMonthlyRent") {
+    displayValue = `₹${Number(value).toLocaleString("en-IN")}`;
+  } else if (fieldKey === "cibilScore") {
+    displayValue = String(value);
+  }
+
+  return (
+    <div className="flex items-center justify-between py-2.5 border-b border-gray-50 last:border-0">
+      <span className="text-sm text-gray-500">{label}</span>
+      <span className="text-sm font-medium text-gray-900">{displayValue}</span>
+    </div>
+  );
+}
+
 export default function LeadDetails() {
   const { token } = useAuth();
   const { leadId } = useParams<{ leadId: string }>();
@@ -64,47 +95,72 @@ export default function LeadDetails() {
   const [lead, setLead] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [fieldAssociates, setFieldAssociates] = useState<any[]>([]);
-  const [showAssign, setShowAssign] = useState(false);
   const [noteText, setNoteText] = useState("");
   const [savingNote, setSavingNote] = useState(false);
+  const [sendingDoc, setSendingDoc] = useState<string | null>(null);
+  const [showCallModal, setShowCallModal] = useState(false);
 
-  const state = location.state as { status?: string; source?: string } | undefined;
-  const status = state?.status || "pending";
+  const state = location.state as { status?: string; source?: string; openSchedule?: boolean } | undefined;
   const source = state?.source || "website";
   const sourceLabels: Record<string, string> = { website: "Website", whatsapp: "WhatsApp", telephony: "Phone Calls", social: "Social Media" };
   const sourceLabel = sourceLabels[source] || "Website";
-  const statusLabel = status === "pending" ? "Pending Leads" : "Completed Leads";
-  const basePath = status === "pending" ? "/pending-leads" : "/completed-leads";
+  const basePath = state?.status === "completed" ? "/completed-leads" : "/pending-leads";
 
   useEffect(() => {
     if (!token || !leadId) return;
+    const controller = new AbortController();
     setLoading(true);
     Promise.all([
       apiService.getLead(token, parseInt(leadId)),
-      apiService.getUsers(token).catch(() => []),
-    ]).then(([l, users]) => {
+    ]).then(([l]) => {
+      if (controller.signal.aborted) return;
       setLead(l);
-      setFieldAssociates((Array.isArray(users) ? users : []).filter((u: any) => u.roleName === "FieldAssociate" && u.isActive));
+      if (state?.openSchedule) {
+        setScheduleModalOpen(true);
+      }
     }).catch(() => setLead(null)).finally(() => setLoading(false));
+    return () => controller.abort();
   }, [token, leadId]);
 
-  const handleComplete = async (completionStage: string, notes: string) => {
+  const handleComplete = async (completionStage: string) => {
     if (!token || !lead) return;
     const stageVal = statusMap[completionStage];
     if (stageVal) {
       try {
         await apiService.updateLeadStatus(token, lead.id, stageVal);
         setModalOpen(false);
-        setToast("Lead moved to Completed Leads");
+        setToast("Lead updated successfully");
         setTimeout(() => {
           setToast(null);
-          navigate(`/completed-leads/${source}`, { replace: true });
+          setLead({ ...lead, status: stageVal });
         }, 1500);
       } catch { /* ignore */ }
     }
   };
+
+  function addNote() {
+    if (!noteText.trim() || !token || !lead) return;
+    setSavingNote(true);
+    apiService.addLeadNote(token, lead.id, noteText.trim()).then(() => {
+      setLead({ ...lead, notes: `[${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}] ${noteText.trim()}${lead.notes ? "\n---\n" + lead.notes : ""}` });
+      setNoteText("");
+      setToast("Note added");
+      setTimeout(() => setToast(null), 2000);
+    }).finally(() => setSavingNote(false));
+  }
+
+  async function sendDocument(type: string) {
+    if (!token || !lead) return;
+    setSendingDoc(type);
+    try {
+      await apiService.sendDocumentToLead(token, lead.id, type);
+      setToast(`${type.replace("_", " ")} sent via WhatsApp!`);
+    } catch { setToast("Failed to send."); }
+    setSendingDoc(null);
+    setTimeout(() => setToast(null), 2000);
+  }
 
   if (loading) {
     return (
@@ -119,9 +175,9 @@ export default function LeadDetails() {
       <div className="flex flex-col items-center justify-center py-20">
         <AlertTriangle size={48} className="text-gray-300 mb-4" />
         <h2 className="text-xl font-semibold text-gray-900">Lead Not Found</h2>
-        <p className="text-gray-500 mt-1">The lead you are looking for does not exist.</p>
-        <button onClick={() => navigate(basePath)} className="mt-4 px-4 py-2 text-sm font-medium text-orange-600 border border-orange-300 rounded-lg hover:bg-orange-50 transition-colors">
-          Back to {statusLabel}
+        <p className="text-gray-500 mt-1">This lead doesn't exist or was removed.</p>
+        <button onClick={() => navigate("/dashboard")} className="mt-4 px-4 py-2 text-sm font-medium text-orange-600 border border-orange-300 rounded-lg hover:bg-orange-50 transition-colors">
+          Back to Dashboard
         </button>
       </div>
     );
@@ -129,80 +185,189 @@ export default function LeadDetails() {
 
   const stageStr = STAGE_LABELS[lead.status] || `Status ${lead.status}`;
   const isCompleted = lead.status >= 8;
-  const createdDate = lead.createdAt ? new Date(lead.createdAt).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+  const createdDate = lead.createdAt ? new Date(lead.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+
+  const wizardData = parseWizardData(lead.wizardData);
+
+  // Categorize wizard fields into sections
+  const contactFields = ["fullName", "contactNumber", "whatsappNumber", "emailAddress", "currentResidenceArea", "enquiryChannel", "dateOfEnquiry", "leadCategory"];
+  const propertyFields = ["propertyCategory", "bhkConfiguration", "floorPreference", "facingPreference", "parkingRequired"];
+  const lifestyleFields = ["occupationType"];
+  const timelineFields = ["expectedMoveInDate", "visitStatus", "postVisitFeedback", "dealStatus", "remarks"];
+
+  const renderSection = (icon: React.ReactNode, title: string, keys: string[]) => {
+    if (!wizardData) return null;
+    const hasAny = keys.some((k) => wizardData[k] !== null && wizardData[k] !== undefined && wizardData[k] !== "");
+    if (!hasAny) return null;
+    return (
+      <Card title={title}>
+        <div className="space-y-0">
+          {keys.map((k) => wizardData[k] !== null && wizardData[k] !== undefined && wizardData[k] !== "" ? (
+            <WizardFieldRow key={k} fieldKey={k} value={wizardData[k]} />
+          ) : null)}
+        </div>
+      </Card>
+    );
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 max-w-4xl">
       {toast && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-green-600 text-white px-4 py-3 rounded-lg shadow-lg animate-in slide-in-from-right">
+        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-green-600 text-white px-4 py-3 rounded-lg shadow-lg">
           <CheckCircle size={18} />
           <span className="text-sm font-medium">{toast}</span>
           <button onClick={() => setToast(null)} className="ml-2 hover:text-green-200"><X size={16} /></button>
         </div>
       )}
+      {showCallModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShowCallModal(false)}>
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-center" style={{ boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }} onClick={(e) => e.stopPropagation()}>
+            <div className="w-14 h-14 rounded-full bg-orange-100 flex items-center justify-center mx-auto mb-4">
+              <PhoneCall size={28} className="text-orange-500" />
+            </div>
+            <p className="text-sm text-gray-500 mb-1">Call</p>
+            <a href={`tel:${lead.mobileNumber}`} className="text-3xl font-bold text-gray-900 tracking-wide block mb-2">
+              {lead.mobileNumber}
+            </a>
+            <p className="text-xs text-gray-400 mb-5">Follow-up Call</p>
+            <div className="flex gap-2">
+              <button
+                onClick={async () => {
+                  if (token && lead) {
+                    const now = new Date().toISOString();
+                    apiService.setLeadFollowUp(token, lead.id, now).catch(() => {});
+                    apiService.addLeadNote(token, lead.id, `[Follow-up call initiated]`).then(() => {
+                      setLead({ ...lead, followUpDate: now, notes: `[${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}] Follow-up call initiated${lead.notes ? "\n---\n" + lead.notes : ""}` });
+                    }).catch(() => {});
+                  }
+                  window.open(`tel:${lead.mobileNumber}`, "_self");
+                  setShowCallModal(false);
+                }}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
+              >
+                <PhoneCall size={16} /> Call Now
+              </button>
+              <button
+                onClick={() => setShowCallModal(false)}
+                className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <CompleteLeadModal open={modalOpen} onClose={() => setModalOpen(false)} onConfirm={handleComplete} />
+      <ScheduleSiteVisitModal
+        open={scheduleModalOpen}
+        onClose={() => setScheduleModalOpen(false)}
+        leadId={lead.id}
+        leadName={lead.name}
+        assignedToUserId={lead.assignedToUserId}
+        onScheduled={() => { setToast("Site visit scheduled!"); setTimeout(() => setToast(null), 2000); }}
+      />
+
       <nav className="flex items-center gap-2 text-sm text-gray-500">
         <Link to="/dashboard" className="hover:text-orange-600 transition-colors">Dashboard</Link>
         <span>&gt;</span>
-        <Link to={basePath} className="hover:text-orange-600 transition-colors">{statusLabel}</Link>
+        <Link to={basePath} className="hover:text-orange-600 transition-colors">Leads</Link>
         <span>&gt;</span>
         <span className="text-gray-900 font-medium">Lead Details</span>
       </nav>
+
       <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)}
-          className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-orange-600 hover:-translate-x-0.5 transition-all duration-200">
+        <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-orange-600 transition-colors">
           <ArrowLeft size={16} /> Back
         </button>
+        {!isCompleted && (
+          <button onClick={() => setModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors">
+            <CheckCircle size={16} /> Complete Lead
+          </button>
+        )}
       </div>
-      <div className="flex items-start justify-between">
+
+      <div className="flex items-start gap-4">
+        <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+          <span className="text-lg font-bold text-orange-600">{lead.name?.charAt(0)?.toUpperCase()}</span>
+        </div>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{lead.name}</h1>
           <div className="flex flex-wrap items-center gap-2 mt-2">
             <StatusBadge stage={stageStr} />
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">{sourceLabel} Lead</span>
-            <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
-              <Clock size={12} /> Created {createdDate}
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">{sourceLabel}</span>
+            {lead.quality && (
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                lead.quality === 3 ? "bg-red-50 text-red-700" :
+                lead.quality === 2 ? "bg-amber-50 text-amber-700" :
+                "bg-gray-100 text-gray-600"
+              }`}>
+                {lead.quality === 3 ? "HOT" : lead.quality === 2 ? "WARM" : "COLD"}
+              </span>
+            )}
+            <span className="flex items-center gap-1 text-xs text-gray-400">
+              <Clock size={12} /> {createdDate}
             </span>
           </div>
         </div>
-        {isCompleted ? (
-          <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-100 text-green-700 text-sm font-medium">
-            <CheckCircle size={16} /> Lead Completed
-          </span>
-        ) : (
-          <button onClick={() => setModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
-            <CheckCircle size={18} /> Complete Lead
+      </div>
+
+      <Card title="Quick Actions">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <button onClick={() => setScheduleModalOpen(true)} className="p-3 border border-gray-200 rounded-lg text-left hover:border-orange-300 hover:bg-orange-50 transition-colors">
+            <p className="text-sm font-medium text-gray-900 flex items-center gap-2"><CalendarCheck size={16} className="text-orange-500" /> Site Visit</p>
           </button>
-        )}
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card title="Customer Information">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FieldRow label="Customer Name" value={lead.name} />
-            <FieldRow label="Phone Number" value={lead.mobileNumber || "—"} />
-            <FieldRow label="Email Address" value={lead.email || "—"} />
-            <FieldRow label="Lead Source" value={sourceLabel} />
-            <FieldRow label="Budget" value={lead.budget ? `₹${Number(lead.budget).toLocaleString("en-IN")}` : "—"} />
-            <FieldRow label="Location" value={lead.city || "—"} />
-            <FieldRow label="Assigned To" value={lead.assignedToUser?.fullName || "—"} />
-          </div>
-        </Card>
-        <Card title="Lead Information">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FieldRow label="Lead Number" value={lead.leadNumber || "—"} />
-            <FieldRow label="Status" value={stageStr} />
-            <FieldRow label="Lead Type" value={lead.leadType === 1 ? "Owner" : lead.leadType === 2 ? "Buyer" : lead.leadType === 3 ? "Tenant" : "—"} />
-            <FieldRow label="Source Channel" value={sourceLabel} />
-          </div>
-        </Card>
-      </div>
-      <Card title="Lead Timeline">
-        <div className="pt-2">
-          <TimelineItem icon={<CheckCircle size={16} />} title="Lead Created" time={`Created on ${createdDate}`} />
-          <TimelineItem icon={<Flag size={16} />} title="Current Status" time={stageStr} isLast />
+          <button onClick={() => sendDocument("brochure")} disabled={sendingDoc === "brochure"} className="p-3 border border-gray-200 rounded-lg text-left hover:border-green-300 hover:bg-green-50 transition-colors disabled:opacity-50">
+            <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
+              {sendingDoc === "brochure" ? <div className="w-4 h-4 border-2 border-gray-300 border-t-green-600 rounded-full animate-spin" /> : <MessageCircle size={16} className="text-green-600" />}
+              Send Brochure
+            </p>
+          </button>
+          <button onClick={() => sendDocument("site_location")} disabled={sendingDoc === "site_location"} className="p-3 border border-gray-200 rounded-lg text-left hover:border-blue-300 hover:bg-blue-50 transition-colors disabled:opacity-50">
+            <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
+              {sendingDoc === "site_location" ? <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" /> : <MapPin size={16} className="text-blue-600" />}
+              Send Location
+            </p>
+          </button>
+          <button onClick={() => sendDocument("rera")} disabled={sendingDoc === "rera"} className="p-3 border border-gray-200 rounded-lg text-left hover:border-purple-300 hover:bg-purple-50 transition-colors disabled:opacity-50">
+            <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
+              {sendingDoc === "rera" ? <div className="w-4 h-4 border-2 border-gray-300 border-t-purple-600 rounded-full animate-spin" /> : <BookOpen size={16} className="text-purple-600" />}
+              Send RERA
+            </p>
+          </button>
+          <button onClick={() => setShowCallModal(true)} className="p-3 border border-gray-200 rounded-lg text-left hover:border-gray-300 hover:bg-gray-50 transition-colors">
+            <p className="text-sm font-medium text-gray-900 flex items-center gap-2"><PhoneCall size={16} className="text-gray-400" /> Call Customer</p>
+          </button>
         </div>
       </Card>
+
+      {wizardData ? (
+        <div className="space-y-5">
+          {renderSection(<User size={16} />, "Personal & Contact Details", contactFields)}
+          {renderSection(<Home size={16} />, "Property Requirement", propertyFields)}
+          {renderSection(<Briefcase size={16} />, "Lifestyle & Occupancy", lifestyleFields)}
+          {renderSection(<Calendar size={16} />, "Timeline & Status", timelineFields)}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <Card title="Contact Details">
+            <div className="space-y-0">
+              <FieldRow label="Phone" value={lead.mobileNumber || "—"} />
+              <FieldRow label="Email" value={lead.email || "—"} />
+              <FieldRow label="City" value={lead.city || "—"} />
+              <FieldRow label="Assigned To" value={lead.assignedToUser?.fullName || "—"} />
+            </div>
+          </Card>
+          <Card title="Lead Details">
+            <div className="space-y-0">
+              <FieldRow label="Lead Number" value={lead.leadNumber || "—"} />
+              <FieldRow label="Status" value={stageStr} />
+              <FieldRow label="Type" value={lead.leadType === 2 ? "Buyer" : lead.leadType === 1 ? "Owner" : "—"} />
+              <FieldRow label="Budget" value={lead.budget ? `₹${Number(lead.budget).toLocaleString("en-IN")}` : "—"} />
+            </div>
+          </Card>
+        </div>
+      )}
+
       <Card title="Notes">
         {lead.notes && (
           <div className="bg-gray-50 rounded-lg p-3 mb-3 max-h-40 overflow-y-auto">
@@ -213,96 +378,13 @@ export default function LeadDetails() {
           <input
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && noteText.trim()) {
-                setSavingNote(true);
-                apiService.addLeadNote(token!, lead.id, noteText.trim()).then(() => {
-                  setLead({ ...lead, notes: `[${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}] ${noteText.trim()}${lead.notes ? "\n---\n" + lead.notes : ""}` });
-                  setNoteText("");
-                  setToast("Note added");
-                  setTimeout(() => setToast(null), 2000);
-                }).finally(() => setSavingNote(false));
-              }
-            }}
-            placeholder="Add a note or call summary..."
+            onKeyDown={(e) => { if (e.key === "Enter") addNote(); }}
+            placeholder="Add a note..."
             className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
           />
-          <button
-            onClick={() => {
-              if (!noteText.trim()) return;
-              setSavingNote(true);
-              apiService.addLeadNote(token!, lead.id, noteText.trim()).then(() => {
-                setLead({ ...lead, notes: `[${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}] ${noteText.trim()}${lead.notes ? "\n---\n" + lead.notes : ""}` });
-                setNoteText("");
-                setToast("Note added");
-                setTimeout(() => setToast(null), 2000);
-              }).finally(() => setSavingNote(false));
-            }}
-            disabled={!noteText.trim() || savingNote}
-            className="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            Add
+          <button onClick={addNote} disabled={!noteText.trim() || savingNote} className="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 disabled:opacity-50 transition-colors">
+            {savingNote ? "Saving..." : "Add Note"}
           </button>
-        </div>
-        <p className="text-xs text-gray-400 mt-1">Press Enter or click Add to save. Notes are timestamped.</p>
-      </Card>
-      <div>
-        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Quick Actions</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="relative">
-            <button onClick={() => setShowAssign(!showAssign)}
-              className="w-full p-4 border-2 border-gray-200 rounded-lg text-left hover:border-orange-300 hover:bg-orange-50 transition-colors">
-              <p className="font-semibold text-gray-900 flex items-center gap-2">
-                <span className="text-gray-500"><Users size={20} /></span>Assign Field Executive
-              </p>
-              {lead.assignedToUser && (
-                <p className="text-xs text-green-600 mt-1">Currently: {lead.assignedToUser.fullName}</p>
-              )}
-            </button>
-            {showAssign && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
-                {lead.assignedToUserId && (
-                  <button onClick={async () => {
-                    if (!token) return;
-                    await apiService.assignLead(token, lead.id, null);
-                    setLead({ ...lead, assignedToUserId: null, assignedToUser: null });
-                    setShowAssign(false);
-                    setToast("Unassigned");
-                    setTimeout(() => setToast(null), 2000);
-                  }} className="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 border-b border-gray-100">
-                    Unassign
-                  </button>
-                )}
-                {fieldAssociates.map((fa: any) => (
-                  <button key={fa.id} onClick={async () => {
-                    if (!token) return;
-                    await apiService.assignLead(token, lead.id, fa.id);
-                    setLead({ ...lead, assignedToUserId: fa.id, assignedToUser: { fullName: fa.fullName } });
-                    setShowAssign(false);
-                    setToast(`Assigned to ${fa.fullName}`);
-                    setTimeout(() => setToast(null), 2000);
-                  }} className="w-full text-left px-3 py-2 text-xs hover:bg-orange-50 flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-medium">{fa.fullName.charAt(0)}</span>
-                    {fa.fullName}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <ActionButton icon={<CalendarCheck size={20} />} label="Schedule Site Visit" />
-          <ActionButton icon={<PhoneCall size={20} />} label="Call Customer" />
-          <ActionButton icon={<MessageCircle size={20} />} label="WhatsApp Customer" />
-          <ActionButton icon={<PlusCircle size={20} />} label="Add Note" />
-          <ActionButton icon={<AlertTriangle size={20} />} label="Escalate" />
-        </div>
-        <p className="text-xs text-gray-400 text-center mt-3">Some actions are currently disabled.</p>
-      </div>
-      <Card title="Activity">
-        <div className="flex items-center justify-center py-10">
-          <div className="flex flex-col items-center">
-            <Activity size={36} className="text-gray-300 mb-3" />
-            <p className="text-gray-400 text-sm">No recent activity for this lead.</p>
-          </div>
         </div>
       </Card>
     </div>

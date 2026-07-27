@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
@@ -7,7 +6,6 @@ using MyMane.API.Models;
 namespace MyMane.API.Controllers;
 
 [Route("api/admin/users")]
-[Authorize]
 [ApiController]
 public class AdminUsersController : ControllerBase
 {

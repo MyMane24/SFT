@@ -12,12 +12,12 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       ref={ref}
       className={`
         bg-white rounded-lg border border-gray-200 shadow-sm
-        overflow-hidden ${className}
+        ${className}
       `}
       {...props}
     >
       {(title || description) && (
-        <div className="px-7 py-5 border-b border-gray-200">
+        <div className="px-7 py-5 border-b border-gray-200 rounded-t-lg">
           {title && <h3 className="text-[28px] font-semibold text-gray-900 leading-tight">{title}</h3>}
           {description && <p className="text-base text-gray-500 mt-1">{description}</p>}
         </div>

@@ -13,7 +13,7 @@ public sealed class SavedItem
 
     public int PropertyId { get; set; }
     [ForeignKey(nameof(PropertyId))]
-    public PublicProperty? Property { get; set; }
+    public Property? Property { get; set; }
 
     public int? BlogId { get; set; }
     [ForeignKey(nameof(BlogId))]

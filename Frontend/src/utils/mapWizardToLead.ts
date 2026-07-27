@@ -17,6 +17,7 @@ export function mapWizardToLeadRequest(values: Record<string, any>, leadType: nu
     email: values.emailAddress || null,
     city: values.currentResidenceArea || values.preferredLocalities || null,
     budget: values.budgetRange ? Number(String(values.budgetRange).replace(/[^0-9]/g, "")) || null : null,
+    apartmentType: values.apartmentType || values.bhkConfiguration || null,
     requirementType: REQUIREMENT_MAP[values.requirementType] ?? 2,
     leadType,
     quality: values.leadCategory ? QUALITY_MAP[values.leadCategory] ?? null : null,
@@ -35,5 +36,6 @@ export function mapWizardToLeadRequest(values: Record<string, any>, leadType: nu
       values.postVisitFeedback ? `Feedback: ${values.postVisitFeedback}` : "",
       values.additionalNotes || "",
     ].filter(Boolean).join("\n") || null,
+    wizardData: JSON.stringify(values),
   };
 }

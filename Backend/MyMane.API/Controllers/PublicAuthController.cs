@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
 using MyMane.API.Models;
-using MyMane.API.Services;
 using MyMane.API.Services.Public;
 using System.IdentityModel.Tokens.Jwt;
 using System.Text.RegularExpressions;
@@ -16,32 +15,23 @@ public class PublicAuthController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly TokenService _tokenService;
-    private readonly IActivityLogger _activityLogger;
     private readonly IWebHostEnvironment _env;
     private readonly IConfiguration _config;
-    private readonly ExternalAuthService _externalAuthService;
-    private readonly WhatsAppOTPService _otpService;
 
     public PublicAuthController(
         AppDbContext db,
         TokenService tokenService,
-        IActivityLogger activityLogger,
         IWebHostEnvironment env,
-        IConfiguration config,
-        ExternalAuthService externalAuthService,
-        WhatsAppOTPService otpService)
+        IConfiguration config)
     {
         _db = db;
         _tokenService = tokenService;
-        _activityLogger = activityLogger;
         _env = env;
         _config = config;
-        _externalAuthService = externalAuthService;
-        _otpService = otpService;
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginRequest request)
+    public async Task<IActionResult> Login([FromBody] PublicLoginRequest request)
     {
         var user = await FindUserByPhoneAsync(request.MobileNumber);
 
@@ -83,7 +73,7 @@ public class PublicAuthController : ControllerBase
     }
 
     [HttpPost("admin/login")]
-    public async Task<IActionResult> AdminLogin([FromBody] LoginRequest request)
+    public async Task<IActionResult> AdminLogin([FromBody] PublicLoginRequest request)
     {
         var user = await FindUserByPhoneAsync(request.MobileNumber);
 
@@ -125,119 +115,6 @@ public class PublicAuthController : ControllerBase
         return await SignInUserAsync(user);
     }
 
-    [HttpPost("social/google")]
-    public async Task<IActionResult> GoogleLogin([FromBody] SocialAuthRequest request)
-    {
-        try
-        {
-            var profile = await _externalAuthService.VerifyGoogleTokenAsync(request.Token);
-            return await HandleSocialLoginAsync(profile);
-        }
-        catch (Exception ex)
-        {
-            return Unauthorized(new { message = ex.Message });
-        }
-    }
-
-    [HttpPost("social/facebook")]
-    public async Task<IActionResult> FacebookLogin([FromBody] SocialAuthRequest request)
-    {
-        try
-        {
-            var profile = await _externalAuthService.VerifyFacebookTokenAsync(request.Token);
-            return await HandleSocialLoginAsync(profile);
-        }
-        catch (Exception ex)
-        {
-            return Unauthorized(new { message = ex.Message });
-        }
-    }
-
-    [HttpPost("social/complete-phone")]
-    public async Task<IActionResult> CompleteSocialSignup([FromBody] CompleteSocialSignupRequest request)
-    {
-        SocialSignupTokenPayload payload;
-        try
-        {
-            payload = _tokenService.ValidateSocialSignupToken(request.SignupToken);
-        }
-        catch
-        {
-            return Unauthorized(new { message = "Invalid or expired signup token" });
-        }
-
-        if (!_otpService.VerifyOtp(request.Phone, request.Otp))
-            return BadRequest(new { message = "Invalid OTP" });
-
-        var normalizedPhone = NormalizePhone(request.Phone);
-        var localPhone = normalizedPhone.Length > 10
-            ? normalizedPhone.Substring(normalizedPhone.Length - 10)
-            : normalizedPhone;
-
-        AppUser? user = null;
-        if (payload.ExistingUserId.HasValue)
-            user = await _db.Users.FirstOrDefaultAsync(u => u.Id == payload.ExistingUserId.Value);
-
-        var existingPhoneUser = await FindUserByPhoneAsync(localPhone);
-        if (existingPhoneUser != null)
-        {
-            if (!CanLinkSocialIdentity(existingPhoneUser, payload))
-                return Conflict(new { message = "This phone number is already linked to a different social account" });
-
-            user = existingPhoneUser;
-        }
-        else if (user != null && !CanLinkSocialIdentity(user, payload))
-        {
-            return Conflict(new { message = "This account is already linked to a different social account" });
-        }
-
-        var createdNewUser = false;
-        if (user == null)
-        {
-            var userRole = await _db.Roles.FirstAsync(r => r.Name == "User");
-            user = new AppUser
-            {
-                FullName = $"{payload.Firstname} {payload.Lastname}".Trim(),
-                Email = payload.Email,
-                MobileNumber = localPhone,
-                PasswordHash = "SOCIAL_AUTH",
-                RoleId = userRole.Id,
-                IsVerified = true,
-                SocialProvider = payload.Provider,
-                SocialProviderId = payload.ProviderUserId,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            _db.Users.Add(user);
-            createdNewUser = true;
-        }
-        else
-        {
-            user.MobileNumber = localPhone;
-            user.IsVerified = true;
-            user.SocialProvider = payload.Provider;
-            user.SocialProviderId = payload.ProviderUserId;
-
-            if (string.IsNullOrWhiteSpace(user.Email))
-                user.Email = payload.Email;
-        }
-
-        await _db.SaveChangesAsync();
-
-        try
-        {
-            var userLabel = string.IsNullOrWhiteSpace(user.FullName)
-                ? user.MobileNumber ?? $"User #{user.Id}"
-                : user.FullName;
-
-            if (createdNewUser)
-                await _activityLogger.LogAsync("User", $"New User registered via {payload.Provider}: {userLabel}", user.Id);
-        }
-        catch { }
-
-        return await SignInUserAsync(user, createdNewUser ? "Signup successful" : "Login successful");
-    }
-
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh()
     {
@@ -270,7 +147,6 @@ public class PublicAuthController : ControllerBase
         }
         catch
         {
-            // If token save fails, continue — cookies are still set
         }
 
         SetTokenCookie("accessToken", newAccessToken, 15);
@@ -328,55 +204,6 @@ public class PublicAuthController : ControllerBase
         return users.FirstOrDefault(u => NormalizePhone(u.MobileNumber) == normalized);
     }
 
-    private async Task<IActionResult> HandleSocialLoginAsync(ExternalUserProfile profile)
-    {
-        var user = await _db.Users.FirstOrDefaultAsync(u =>
-            u.SocialProvider == profile.Provider &&
-            u.SocialProviderId == profile.ProviderUserId);
-
-        if (user == null && !string.IsNullOrWhiteSpace(profile.Email))
-        {
-            user = await _db.Users.FirstOrDefaultAsync(u => u.Email == profile.Email);
-            if (user != null)
-            {
-                user.SocialProvider = profile.Provider;
-                user.SocialProviderId = profile.ProviderUserId;
-
-                if (string.IsNullOrWhiteSpace(user.FullName))
-                    user.FullName = $"{profile.Firstname} {profile.Lastname}".Trim();
-
-                await _db.SaveChangesAsync();
-            }
-        }
-
-        if (user != null && !string.IsNullOrWhiteSpace(user.MobileNumber))
-            return await SignInUserAsync(user);
-
-        var signupToken = _tokenService.GenerateSocialSignupToken(new SocialSignupTokenPayload
-        {
-            Provider = profile.Provider,
-            ProviderUserId = profile.ProviderUserId,
-            Firstname = profile.Firstname,
-            Lastname = profile.Lastname,
-            Email = profile.Email,
-            ExistingUserId = user?.Id
-        });
-
-        return Ok(new
-        {
-            requiresPhone = true,
-            signupToken,
-            profile = new
-            {
-                profile.Provider,
-                profile.Email,
-                profile.Firstname,
-                profile.Lastname,
-                userId = user?.Id
-            }
-        });
-    }
-
     private async Task<IActionResult> SignInUserAsync(AppUser user, string message = "Login successful")
     {
         var accessToken = _tokenService.GenerateAccessToken(user);
@@ -402,7 +229,6 @@ public class PublicAuthController : ControllerBase
         }
         catch
         {
-            // If token save fails (e.g. identity column issue), login still succeeds
         }
 
         SetTokenCookie("accessToken", accessToken, 15);
@@ -429,15 +255,6 @@ public class PublicAuthController : ControllerBase
             return string.Empty;
 
         return Regex.Replace(phone, @"\D", "");
-    }
-
-    private static bool CanLinkSocialIdentity(AppUser user, SocialSignupTokenPayload payload)
-    {
-        if (string.IsNullOrWhiteSpace(user.SocialProvider) && string.IsNullOrWhiteSpace(user.SocialProviderId))
-            return true;
-
-        return string.Equals(user.SocialProvider, payload.Provider, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(user.SocialProviderId, payload.ProviderUserId, StringComparison.Ordinal);
     }
 
     private void SetTokenCookie(string key, string value, int minutes)
@@ -471,20 +288,8 @@ public class PublicAuthController : ControllerBase
     }
 }
 
-public class LoginRequest
+public class PublicLoginRequest
 {
     public string MobileNumber { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
-}
-
-public class SocialAuthRequest
-{
-    public string Token { get; set; } = string.Empty;
-}
-
-public class CompleteSocialSignupRequest
-{
-    public string SignupToken { get; set; } = string.Empty;
-    public string Phone { get; set; } = string.Empty;
-    public string Otp { get; set; } = string.Empty;
 }

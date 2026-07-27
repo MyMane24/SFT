@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MyMane.API.Data;
 using MyMane.API.Hubs;
-using MyMane.API.Security;
 using MyMane.API.Models;
+using MyMane.API.Security;
 using MyMane.API.Services;
 using MyMane.API.Services.Public;
 using System.Text;
@@ -13,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
+    options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
     options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
     options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
 });
@@ -29,53 +30,44 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString);
 });
 
-// ─── CRM internal services ───────────────────────────────────────
-builder.Services.AddScoped<JwtTokenService>();
-builder.Services.AddScoped<PasswordHasherService>();
-builder.Services.AddScoped<ActivityLogService>();
-builder.Services.AddScoped<IActivityLogger>(sp => sp.GetRequiredService<ActivityLogService>());
+// ─── Authentication ──────────────────────────────────────────────
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Jwt:Key is missing from configuration.");
 
-// ─── Public / website-facing services ────────────────────────────
-builder.Services.AddScoped<TokenService>();
-builder.Services.AddScoped<ActivityLogger>();
-builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-builder.Services.AddScoped<NotificationService>();
-builder.Services.AddScoped<ExternalAuthService>();
-builder.Services.AddScoped<WhatsAppSignatureValidator>();
-builder.Services.AddScoped<WhatsAppOTPService>();
-builder.Services.AddScoped<GcsService>();
-
-builder.Services.AddHttpClient<WhatsAppService>();
-builder.Services.AddHttpClient<WhatsAppApiService>();
-
-builder.Services.Configure<GoogleCloudSettings>(builder.Configuration.GetSection("GoogleCloud"));
-builder.Services.Configure<WhatsAppOTPSettings>(builder.Configuration.GetSection("WhatsAppOTP"));
-builder.Services.Configure<RazorpaySettings>(builder.Configuration.GetSection("Razorpay"));
-
-builder.Services.AddScoped<RazorpayService>();
-
-var jwtSettings = builder.Configuration.GetSection("Jwt");
-var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Key"] ?? throw new InvalidOperationException("Jwt:Key is missing.")));
-
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtSettings["Issuer"],
-            ValidAudience = jwtSettings["Audience"],
-            IssuerSigningKey = signingKey,
-            ClockSkew = TimeSpan.FromMinutes(1)
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
     });
 
 builder.Services.AddAuthorization();
+
+// ─── CRM internal services ───────────────────────────────────────
+builder.Services.AddScoped<ActivityLogService>();
+builder.Services.AddScoped<IActivityLogger>(sp => sp.GetRequiredService<ActivityLogService>());
+builder.Services.AddScoped<PasswordHasherService>();
+builder.Services.AddScoped<JwtTokenService>();
+
+// ─── Public / website-facing services ────────────────────────────
+builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<WhatsAppSignatureValidator>();
+builder.Services.AddScoped<GcsService>();
+builder.Services.AddScoped<TokenService>();
+
+builder.Services.AddHttpClient<WhatsAppService>();
+builder.Services.AddHttpClient<WhatsAppApiService>();
+
+builder.Services.Configure<GoogleCloudSettings>(builder.Configuration.GetSection("GoogleCloud"));
 
 builder.Services.AddCors(options =>
 {
@@ -96,6 +88,8 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+app.UseStaticFiles();
 
 if (app.Environment.IsDevelopment())
 {
@@ -118,14 +112,10 @@ using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var db = services.GetRequiredService<AppDbContext>();
-    var hasher = services.GetRequiredService<PasswordHasherService>();
     try
     {
-        // Apply pending migrations (creates DB if needed).
-        // Migrations 2 (AddIsRegistered) and 4 (AddUniqueIndexOnUserEmail) are idempotent
-        // via IF NOT EXISTS / EXCEPTION blocks, so this works on both fresh and existing DBs.
         await db.Database.MigrateAsync();
-        await SeedData.InitializeAsync(db, hasher, CancellationToken.None);
+        await SeedData.InitializeAsync(db, CancellationToken.None);
     }
     catch (Exception ex)
     {

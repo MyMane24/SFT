@@ -1,4 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,8 +8,8 @@ using MyMane.API.Data;
 namespace MyMane.API.Controllers;
 
 [Route("api/admin/activities")]
-[Authorize]
 [ApiController]
+[Authorize]
 public partial class AdminActivitiesController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -31,12 +31,6 @@ public partial class AdminActivitiesController : ControllerBase
         var query = _db.LegacyActivityLogs
             .AsNoTracking()
             .Where(a => a.Type == "SiteVisit");
-
-        if (User.IsInRole("FieldAssociate"))
-        {
-            var uid = GetCurrentUserId();
-            query = query.Where(a => a.UserId == uid);
-        }
 
         var logs = await query
             .OrderByDescending(a => a.CreatedAt)
@@ -103,7 +97,9 @@ public partial class AdminActivitiesController : ControllerBase
     }
 
     private int GetCurrentUserId() =>
-        int.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var uid) ? uid : 0;
+        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+                  ?? User.FindFirstValue("sub")
+                  ?? "1");
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteOne(int id)

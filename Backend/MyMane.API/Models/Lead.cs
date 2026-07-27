@@ -23,6 +23,9 @@ public sealed class Lead
 
     public decimal? Budget { get; set; }
 
+    [MaxLength(10)]
+    public string? ApartmentType { get; set; }
+
     public RequirementType RequirementType { get; set; }
 
     public LeadType LeadType { get; set; } = LeadType.Buyer;
@@ -50,6 +53,9 @@ public sealed class Lead
 
     [MaxLength(2000)]
     public string? Notes { get; set; }
+
+    [MaxLength(8000)]
+    public string? WizardData { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

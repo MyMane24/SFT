@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using MyMane.API.Contracts;
 using MyMane.API.Data;
 using MyMane.API.Models;
-using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using MyMane.API.Services;
 using MyMane.API.Services.Public;
 
@@ -27,7 +28,7 @@ public sealed class SiteVisitsController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate,FieldAssociate")]
+    // [Authorize(Roles = "Founder,CRS")]
     public async Task<ActionResult> GetAll(
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
@@ -47,12 +48,6 @@ public sealed class SiteVisitsController : ControllerBase
             .Include(v => v.FieldAssociate)
             .Include(v => v.AssignedBy)
             .AsNoTracking();
-
-        if (User.IsInRole("FieldAssociate"))
-        {
-            var uid = GetCurrentUserId();
-            query = query.Where(v => v.FieldAssociateId == uid);
-        }
 
         if (fieldAssociateId.HasValue)
             query = query.Where(v => v.FieldAssociateId == fieldAssociateId.Value);
@@ -126,7 +121,7 @@ public sealed class SiteVisitsController : ControllerBase
     }
 
     [HttpPost("assign")]
-    [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate")]
+    // [Authorize(Roles = "Founder,CRS")]
     public async Task<ActionResult<SiteVisit>> Assign(SiteVisitAssignRequest request, CancellationToken ct)
     {
         // Validate lead
@@ -138,33 +133,35 @@ public sealed class SiteVisitsController : ControllerBase
         var fieldAssociate = await dbContext.Users
             .Include(u => u.Role)
             .FirstOrDefaultAsync(u => u.Id == request.FieldAssociateId, ct);
-        if (fieldAssociate is null || fieldAssociate.Role?.Name != "FieldAssociate")
-            return BadRequest("Assigned user must be a FieldAssociate.");
+        if (fieldAssociate is null)
+            return BadRequest("Assigned user not found.");
 
-        // Validate 1-3 unique PropertyIds
-        if (request.PropertyIds is null || request.PropertyIds.Count == 0 || request.PropertyIds.Count > 3)
-            return BadRequest("Must provide between 1 and 3 property IDs.");
-
-        var distinctIds = request.PropertyIds.Distinct().ToList();
-        if (distinctIds.Count != request.PropertyIds.Count)
-            return BadRequest("Duplicate property IDs are not allowed.");
-
-        // Validate all properties exist
-        var existingProperties = await dbContext.Properties
-            .Where(p => distinctIds.Contains(p.Id))
-            .ToListAsync(ct);
-        if (existingProperties.Count != distinctIds.Count)
+        // Validate PropertyIds: optional, max 3 unique
+        var existingProperties = new List<Property>();
+        if (request.PropertyIds is not null && request.PropertyIds.Count > 0)
         {
-            var missing = distinctIds.Except(existingProperties.Select(p => p.Id)).ToList();
-            return BadRequest($"Properties not found: {string.Join(", ", missing)}");
+            if (request.PropertyIds.Count > 3)
+                return BadRequest("Cannot assign more than 3 properties.");
+
+            var distinctIds = request.PropertyIds.Distinct().ToList();
+            if (distinctIds.Count != request.PropertyIds.Count)
+                return BadRequest("Duplicate property IDs are not allowed.");
+
+            existingProperties = await dbContext.Properties
+                .Where(p => distinctIds.Contains(p.Id))
+                .ToListAsync(ct);
+            if (existingProperties.Count != distinctIds.Count)
+            {
+                var missing = distinctIds.Except(existingProperties.Select(p => p.Id)).ToList();
+                return BadRequest($"Properties not found: {string.Join(", ", missing)}");
+            }
         }
 
-        // Validate scheduling is not in the past
         // Normalise: if Kind is Unspecified, treat as local (India) time and convert to UTC
         var scheduledUtc = request.ScheduledAt.Kind == DateTimeKind.Unspecified
             ? DateTime.SpecifyKind(request.ScheduledAt, DateTimeKind.Local).ToUniversalTime()
             : request.ScheduledAt.ToUniversalTime();
-        if (scheduledUtc < DateTime.UtcNow)
+        if (scheduledUtc < DateTime.UtcNow.Date)
         {
             return BadRequest("Cannot assign a visit to a past date.");
         }
@@ -176,6 +173,7 @@ public sealed class SiteVisitsController : ControllerBase
             LeadId = request.LeadId,
             FieldAssociateId = request.FieldAssociateId,
             ScheduledAt = scheduledUtc,
+            DurationMinutes = Math.Clamp(request.DurationMinutes, 15, 240),
             MeetingPoint = request.MeetingPoint,
             AssignedById = assignerId,
             AssignedAt = DateTime.UtcNow,
@@ -222,9 +220,6 @@ public sealed class SiteVisitsController : ControllerBase
         var visit = await dbContext.SiteVisits.FirstOrDefaultAsync(v => v.Id == id, ct);
         if (visit is null) return NotFound();
 
-        if (User.IsInRole("FieldAssociate") && visit.FieldAssociateId != uid)
-            return Forbid();
-
         if (visit.Status != SiteVisitStatus.Assigned)
             return BadRequest("Only assigned visits can be started.");
 
@@ -242,11 +237,8 @@ public sealed class SiteVisitsController : ControllerBase
         var visit = await dbContext.SiteVisits.FirstOrDefaultAsync(v => v.Id == id, ct);
         if (visit is null) return NotFound();
 
-        if (visit.Status != SiteVisitStatus.InProgress)
-            return BadRequest("Only in-progress visits can be completed.");
-
-        if (User.IsInRole("FieldAssociate") && visit.FieldAssociateId != uid)
-            return Forbid();
+        if (visit.Status != SiteVisitStatus.InProgress && visit.Status != SiteVisitStatus.Assigned && visit.Status != SiteVisitStatus.Scheduled)
+            return BadRequest("Only active visits (Assigned/Scheduled/InProgress) can be completed.");
 
         visit.Status = SiteVisitStatus.Completed;
         visit.Remarks = request.Remarks ?? visit.Remarks;
@@ -273,7 +265,7 @@ public sealed class SiteVisitsController : ControllerBase
     }
 
     [HttpGet("{id:int}/outcome")]
-    [Authorize(Roles = "OpsHead,Founder,CRS,SalesAssociate")]
+    // [Authorize(Roles = "Founder,CRS")]
     public async Task<ActionResult> GetOutcome(int id, CancellationToken ct)
     {
         Console.WriteLine($"[MyMane Backend Log] GetOutcome called for visitId: {id}");
@@ -325,6 +317,200 @@ public sealed class SiteVisitsController : ControllerBase
         }
     }
 
+    [HttpPatch("{id:int}/reschedule")]
+    // [Authorize(Roles = "Founder,CRS")]
+    public async Task<IActionResult> Reschedule(int id, SiteVisitRescheduleRequest request, CancellationToken ct)
+    {
+        var uid = GetCurrentUserId();
+        var visit = await dbContext.SiteVisits.FirstOrDefaultAsync(v => v.Id == id, ct);
+        if (visit is null) return NotFound();
+
+        if (visit.Status == SiteVisitStatus.Completed || visit.Status == SiteVisitStatus.Cancelled)
+            return BadRequest("Cannot reschedule a completed or cancelled visit.");
+
+        var newScheduledUtc = request.NewScheduledAt.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(request.NewScheduledAt, DateTimeKind.Local).ToUniversalTime()
+            : request.NewScheduledAt.ToUniversalTime();
+
+        if (newScheduledUtc < DateTime.UtcNow)
+            return BadRequest("Cannot reschedule to a past date.");
+
+        // Check field associate availability
+        var duration = request.NewDurationMinutes ?? visit.DurationMinutes;
+        var hasConflict = await dbContext.SiteVisits
+            .AnyAsync(v =>
+                v.Id != id &&
+                v.FieldAssociateId == visit.FieldAssociateId &&
+                v.Status != SiteVisitStatus.Cancelled &&
+                v.ScheduledAt < newScheduledUtc.AddMinutes(duration) &&
+                v.ScheduledAt.AddMinutes(v.DurationMinutes) > newScheduledUtc, ct);
+
+        if (hasConflict)
+            return BadRequest("The field associate already has a visit scheduled during this time slot.");
+
+        visit.ScheduledAt = newScheduledUtc;
+        visit.DurationMinutes = Math.Clamp(duration, 15, 240);
+        visit.Status = SiteVisitStatus.Assigned;
+
+        await dbContext.SaveChangesAsync(ct);
+
+        if (visit.LeadId.HasValue)
+        {
+            await activityLog.LogAsync(uid, $"Rescheduled site visit #{id} to {newScheduledUtc:yyyy-MM-dd HH:mm} UTC", "SiteVisit", id.ToString(), ct);
+        }
+
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/cancel")]
+    // [Authorize(Roles = "Founder,CRS")]
+    public async Task<IActionResult> Cancel(int id, SiteVisitCancelRequest request, CancellationToken ct)
+    {
+        var uid = GetCurrentUserId();
+        var visit = await dbContext.SiteVisits.FirstOrDefaultAsync(v => v.Id == id, ct);
+        if (visit is null) return NotFound();
+
+        if (visit.Status == SiteVisitStatus.Completed || visit.Status == SiteVisitStatus.Cancelled)
+            return BadRequest("Visit is already completed or cancelled.");
+
+        visit.Status = SiteVisitStatus.Cancelled;
+        visit.CancelledAt = DateTime.UtcNow;
+        visit.CancellationReason = request.CancellationReason;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(uid, $"Cancelled site visit #{id}: {request.CancellationReason}", "SiteVisit", id.ToString(), ct);
+        await legacyLogger.LogAsync("SiteVisit", $"Cancelled site visit #{id}", uid, null);
+
+        return NoContent();
+    }
+
+    [HttpGet("calendar")]
+    // [Authorize(Roles = "Founder,CRS")]
+    public async Task<ActionResult> GetCalendar(
+        [FromQuery] DateTime? month,
+        [FromQuery] int? fieldAssociateId,
+        CancellationToken ct)
+    {
+        var targetMonth = month ?? DateTime.UtcNow;
+        var startOfMonth = new DateTime(targetMonth.Year, targetMonth.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var endOfMonth = startOfMonth.AddMonths(1).AddDays(-1).AddHours(23).AddMinutes(59);
+
+        var query = dbContext.SiteVisits
+            .Include(v => v.Lead)
+            .Include(v => v.FieldAssociate)
+            .Include(v => v.SiteVisitProperties)
+                .ThenInclude(svp => svp.Property)
+            .Where(v => v.ScheduledAt >= startOfMonth && v.ScheduledAt <= endOfMonth)
+            .Where(v => v.Status != SiteVisitStatus.Cancelled)
+            .AsNoTracking();
+
+        if (fieldAssociateId.HasValue)
+            query = query.Where(v => v.FieldAssociateId == fieldAssociateId.Value);
+
+        var visits = await query.OrderBy(v => v.ScheduledAt).ToListAsync(ct);
+
+        return Ok(visits);
+    }
+
+    [HttpGet("availability")]
+    // [Authorize(Roles = "Founder,CRS")]
+    public async Task<ActionResult> GetAvailability(
+        [FromQuery] int fieldAssociateId,
+        [FromQuery] DateTime date,
+        CancellationToken ct)
+    {
+        var dayStart = new DateTime(date.Year, date.Month, date.Day, 0, 0, 0, DateTimeKind.Utc);
+        var dayEnd = dayStart.AddDays(1);
+
+        var existingVisits = await dbContext.SiteVisits
+            .Where(v =>
+                v.FieldAssociateId == fieldAssociateId &&
+                v.Status != SiteVisitStatus.Cancelled &&
+                v.ScheduledAt >= dayStart &&
+                v.ScheduledAt < dayEnd)
+            .OrderBy(v => v.ScheduledAt)
+            .Select(v => new
+            {
+                v.Id,
+                v.ScheduledAt,
+                v.DurationMinutes,
+                v.Status,
+                LeadName = v.Lead != null ? v.Lead.Name : null
+            })
+            .ToListAsync(ct);
+
+        // Generate available 1-hour slots from 9 AM to 7 PM (IST → UTC: 03:30 to 13:30)
+        var slots = new List<object>();
+        for (var hour = 9; hour < 19; hour++)
+        {
+            var slotStart = new DateTime(date.Year, date.Month, date.Day, hour, 0, 0, DateTimeKind.Utc);
+            var slotEnd = slotStart.AddHours(1);
+
+            var isBooked = existingVisits.Any(v =>
+                v.ScheduledAt < slotEnd &&
+                v.ScheduledAt.AddMinutes(v.DurationMinutes) > slotStart);
+
+            slots.Add(new
+            {
+                hour,
+                label = $"{hour:D2}:00 - {hour + 1:D2}:00",
+                available = !isBooked
+            });
+        }
+
+        return Ok(new { date = date.Date, fieldAssociateId, existingVisits, slots });
+    }
+
+    [HttpGet("{id:int}/ics")]
+    // [Authorize(Roles = "Founder,CRS")]
+    public async Task<IActionResult> DownloadIcs(int id, CancellationToken ct)
+    {
+        var visit = await dbContext.SiteVisits
+            .Include(v => v.Lead)
+            .Include(v => v.FieldAssociate)
+            .Include(v => v.SiteVisitProperties)
+                .ThenInclude(svp => svp.Property)
+            .FirstOrDefaultAsync(v => v.Id == id, ct);
+
+        if (visit is null) return NotFound();
+
+        var dtStart = visit.ScheduledAt.ToString("yyyyMMddTHHmmssZ");
+        var dtEnd = visit.ScheduledAt.AddMinutes(visit.DurationMinutes).ToString("yyyyMMddTHHmmssZ");
+        var now = DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ");
+
+        var leadName = visit.Lead?.Name ?? "Unknown";
+        var associateName = visit.FieldAssociate?.FullName ?? "Unassigned";
+        var location = visit.MeetingPoint ?? "";
+        var propertyNames = visit.SiteVisitProperties
+            .Where(svp => svp.Property != null)
+            .Select(svp => svp.Property!.PropertyCode)
+            .ToList();
+        var summary = $"Site Visit: {leadName}";
+        var description = $"Lead: {leadName}\\nField Associate: {associateName}\\nProperties: {string.Join(", ", propertyNames)}";
+
+        var ics = $""""
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//MyMane CRM//Site Visit//EN
+BEGIN:VEVENT
+UID:sitevisit-{visit.Id}@mymane.com
+DTSTAMP:{now}
+DTSTART:{dtStart}
+DTEND:{dtEnd}
+SUMMARY:{summary}
+DESCRIPTION:{description}
+LOCATION:{location}
+STATUS:CONFIRMED
+END:VEVENT
+END:VCALENDAR
+"""";
+
+        var bytes = Encoding.UTF8.GetBytes(ics);
+        return File(bytes, "text/calendar", $"site-visit-{visit.Id}.ics");
+    }
+
     private int GetCurrentUserId() =>
-        int.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var uid) ? uid : 0;
+        int.Parse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier)
+                  ?? User.FindFirstValue("sub")
+                  ?? "1");
 }

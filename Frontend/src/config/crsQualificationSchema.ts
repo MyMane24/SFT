@@ -18,8 +18,8 @@ export const ENQUIRY_CONTACT_FIELDS: CrsFieldConfig[] = [
   { key: "fullName", label: "Full Name", type: "text", required: true, priority: "mandatory" },
   { key: "contactNumber", label: "Contact Number", type: "text", required: true, priority: "mandatory" },
   { key: "whatsappNumber", label: "WhatsApp Number", type: "text", required: true, priority: "mandatory" },
-  { key: "emailAddress", label: "Email Address", type: "text", priority: "high" },
-  { key: "currentResidenceArea", label: "Current Residence Area", type: "text", priority: "high" },
+  { key: "emailAddress", label: "Email Address", type: "text", required: true, priority: "high" },
+  { key: "currentResidenceArea", label: "Current Residence Area", type: "text", required: true, priority: "high" },
   {
     key: "enquiryChannel", label: "Enquiry Channel", type: "select", required: true, priority: "mandatory",
     options: [
@@ -43,47 +43,24 @@ export const ENQUIRY_CONTACT_FIELDS: CrsFieldConfig[] = [
 
 export const PROPERTY_REQUIREMENT_FIELDS: CrsFieldConfig[] = [
   {
-    key: "requirementType", label: "Requirement Type", type: "select", required: true, priority: "mandatory",
+    key: "propertyCategory", label: "Property Category", type: "select", required: true, priority: "mandatory",
     options: [
-      { value: "buy", label: "Buy" },
-      { value: "rent", label: "Rent" },
-      { value: "lease", label: "Lease" },
-    ],
-  },
-  {
-    key: "propertyType", label: "Property Type", type: "select", required: true, priority: "mandatory",
-    options: [
-      { value: "apartment", label: "Apartment" },
-      { value: "house", label: "House" },
-      { value: "villa", label: "Villa" },
-      { value: "plot", label: "Plot" },
+      { value: "residential", label: "Residential" },
       { value: "commercial", label: "Commercial" },
-      { value: "pg", label: "PG" },
     ],
   },
   {
-    key: "bhkConfiguration", label: "BHK Configuration", type: "select", required: true, priority: "mandatory",
-    options: [
-      { value: "1bhk", label: "1BHK" },
-      { value: "2bhk", label: "2BHK" },
-      { value: "3bhk", label: "3BHK" },
-      { value: "4bhk_plus", label: "4BHK+" },
-      { value: "studio", label: "Studio" },
-    ],
-  },
-  { key: "preferredLocalities", label: "Preferred Locality / Area", type: "text", required: true, placeholder: "List up to 3 preferred areas", priority: "mandatory" },
-  {
-    key: "floorPreference", label: "Floor Preference", type: "select", priority: "high",
-    options: [
-      { value: "ground", label: "Ground" },
-      { value: "low", label: "Low" },
-      { value: "mid", label: "Mid" },
-      { value: "high", label: "High" },
-      { value: "any", label: "Any" },
-    ],
+    key: "bhkConfiguration", label: "Configuration", type: "select", required: true, priority: "mandatory",
+    visibleIf: (v) => !!v.propertyCategory,
+    options: [],
   },
   {
-    key: "facingPreference", label: "Facing Preference", type: "select", priority: "low",
+    key: "floorPreference", label: "Floor Preference", type: "select", required: true, priority: "high",
+    visibleIf: (v) => !!v.propertyCategory,
+    options: [],
+  },
+  {
+    key: "facingPreference", label: "Facing Preference", type: "select", required: true, priority: "low",
     options: [
       { value: "north", label: "North" },
       { value: "south", label: "South" },
@@ -93,37 +70,25 @@ export const PROPERTY_REQUIREMENT_FIELDS: CrsFieldConfig[] = [
     ],
   },
   {
-    key: "furnishingPreference", label: "Furnishing Preference", type: "select", required: true, priority: "mandatory",
+    key: "requiredTower", label: "Required Tower", type: "chips", required: true, priority: "mandatory",
+    visibleIf: (v) => !!v.propertyCategory,
     options: [
-      { value: "unfurnished", label: "Unfurnished" },
-      { value: "semi_furnished", label: "Semi-Furnished" },
-      { value: "fully_furnished", label: "Fully Furnished" },
+      { value: "A", label: "A" },
+      { value: "B", label: "B" },
+      { value: "C", label: "C" },
+      { value: "D", label: "D" },
+      { value: "E", label: "E" },
       { value: "any", label: "Any" },
     ],
   },
   {
-    key: "parkingRequired", label: "Parking Required", type: "select", priority: "high",
+    key: "parkingRequired", label: "Parking Required", type: "select", required: true, priority: "high",
     options: [
       { value: "none", label: "None" },
-      { value: "2wheeler", label: "2-Wheeler" },
-      { value: "4wheeler", label: "4-Wheeler" },
-      { value: "both", label: "Both" },
-    ],
-  },
-  {
-    key: "liftRequired", label: "Lift Required", type: "select", priority: "high",
-    options: [
-      { value: "yes", label: "Yes" },
-      { value: "no", label: "No" },
-      { value: "preferred", label: "Preferred" },
-    ],
-  },
-  {
-    key: "gatedCommunityPreference", label: "Gated Community Preference", type: "select", priority: "low",
-    options: [
-      { value: "yes", label: "Yes" },
-      { value: "no", label: "No" },
-      { value: "no_preference", label: "No Preference" },
+      { value: "1slot", label: "1 Slot" },
+      { value: "2slot", label: "2 Slot" },
+      { value: "3slot", label: "3 Slot" },
+      { value: "custom", label: "Custom" },
     ],
   },
 ];
@@ -170,47 +135,13 @@ export const BUDGET_FINANCIAL_FIELDS: CrsFieldConfig[] = [
 
 export const LIFESTYLE_PERSONAL_FIELDS: CrsFieldConfig[] = [
   {
-    key: "foodPreference", label: "Food Preference", type: "select", required: true, priority: "mandatory", visibleIf: (v) => !v.requirementType || v.requirementType === "rent" || v.requirementType === "lease",
+    key: "occupationType", label: "Occupation Type", type: "select", required: true, priority: "mandatory", allowUndisclosed: true,
     options: [
-      { value: "pure_veg", label: "Pure Veg" },
-      { value: "non_veg", label: "Non-Veg" },
-    ],
-  },
-  { key: "numberOfOccupants", label: "Number of Occupants", type: "text", required: true, placeholder: "Adults + Children (e.g. 2+1)", priority: "mandatory", allowUndisclosed: true, visibleIf: (v) => !v.requirementType || v.requirementType === "rent" || v.requirementType === "lease" },
-  {
-    key: "pets", label: "Pets", type: "select", required: true, priority: "mandatory", visibleIf: (v) => !v.requirementType || v.requirementType === "rent" || v.requirementType === "lease",
-    options: [
-      { value: "none", label: "None" },
-      { value: "dog", label: "Dog" },
-      { value: "cat", label: "Cat" },
-      { value: "other", label: "Other" },
-    ],
-  },
-  {
-    key: "smokerInHousehold", label: "Smoker in household", type: "select", priority: "high", visibleIf: (v) => !v.requirementType || v.requirementType === "rent" || v.requirementType === "lease",
-    options: [
-      { value: "yes", label: "Yes" },
-      { value: "no", label: "No" },
-    ],
-  },
-  {
-    key: "maritalStatus", label: "Marital Status", type: "select", required: true, priority: "mandatory", allowUndisclosed: true, visibleIf: (v) => !v.requirementType || v.requirementType === "rent" || v.requirementType === "lease",
-    options: [
-      { value: "single", label: "Single" },
-      { value: "married", label: "Married" },
-      { value: "family", label: "Family" },
-    ],
-  },
-  {
-    key: "occupationType", label: "Occupation Type", type: "select", required: true, priority: "mandatory", allowUndisclosed: true, visibleIf: (v) => !v.requirementType || v.requirementType === "rent" || v.requirementType === "lease",
-    options: [
-      { value: "student", label: "Student" },
       { value: "working_professional", label: "Working Professional" },
       { value: "family", label: "Family" },
       { value: "business", label: "Business" },
     ],
   },
-  { key: "workLocation", label: "Work Location / Office Area", type: "text", priority: "high", visibleIf: (v) => !v.requirementType || v.requirementType === "rent" || v.requirementType === "lease" },
 ];
 
 export const VISIT_DEAL_FIELDS: CrsFieldConfig[] = [
@@ -223,22 +154,12 @@ export const VISIT_DEAL_FIELDS: CrsFieldConfig[] = [
       { value: "3plus_months", label: "3+ months" },
     ],
   },
-  { key: "propertiesShown", label: "Properties Shown (CRM IDs)", type: "text", required: true, placeholder: "List property IDs shared", priority: "mandatory" },
   {
     key: "visitStatus", label: "Visit Status", type: "select", required: true, priority: "mandatory",
     options: [
-      { value: "pending", label: "Pending" },
-      { value: "scheduled", label: "Scheduled" },
-      { value: "completed", label: "Completed" },
-      { value: "cancelled", label: "Cancelled" },
-    ],
-  },
-  {
-    key: "postVisitFeedback", label: "Post-Visit Feedback", type: "select", required: true, priority: "mandatory",
-    options: [
-      { value: "interested", label: "Interested" },
-      { value: "not_interested", label: "Not Interested" },
-      { value: "need_more_options", label: "Need more options" },
+      { value: "scheduled", label: "Schedule" },
+      { value: "visit", label: "Site Visit" },
+      { value: "not_required", label: "Not Required" },
     ],
   },
   {
@@ -250,7 +171,7 @@ export const VISIT_DEAL_FIELDS: CrsFieldConfig[] = [
       { value: "on_hold", label: "On Hold" },
     ],
   },
-  { key: "remarks", label: "Remarks / Notes", type: "textarea", placeholder: "Any specific conditions or CRS observations", priority: "high" },
+  { key: "remarks", label: "Remarks / Notes", type: "textarea", required: true, placeholder: "Any specific conditions or CRS observations", priority: "high" },
 ];
 
 export const CRS_SECTION_SCHEMAS: CrsSectionSchema[] = [

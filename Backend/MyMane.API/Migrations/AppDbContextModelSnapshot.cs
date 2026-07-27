@@ -483,6 +483,10 @@ namespace MyMane.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("ApartmentType")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<int?>("AssignedToUserId")
                         .HasColumnType("integer");
 
@@ -549,6 +553,10 @@ namespace MyMane.API.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("character varying(400)");
 
+                    b.Property<string>("WizardData")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AssignedToUserId");
@@ -556,6 +564,42 @@ namespace MyMane.API.Migrations
                     b.HasIndex("MobileNumber");
 
                     b.ToTable("Leads");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.LeadDraft", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CurrentStep")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DraftData")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MobileNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("lead_drafts");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.LegacyActivityLog", b =>
@@ -677,6 +721,8 @@ namespace MyMane.API.Migrations
                     b.HasIndex("BlogId");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("PropertyId");
 
                     b.ToTable("media");
                 });
@@ -969,6 +1015,9 @@ namespace MyMane.API.Migrations
                     b.Property<bool>("IsCrystalClearTitle")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsPublished")
                         .HasColumnType("boolean");
 
@@ -981,6 +1030,9 @@ namespace MyMane.API.Migrations
                     b.Property<bool>("ListingFeePaid")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("ListingTypeId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Locality")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -988,6 +1040,9 @@ namespace MyMane.API.Migrations
 
                     b.Property<decimal?>("Longitude")
                         .HasColumnType("numeric");
+
+                    b.Property<int?>("OwnerId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("OwnerMobile")
                         .IsRequired()
@@ -1008,10 +1063,16 @@ namespace MyMane.API.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("numeric");
 
+                    b.Property<int?>("PricingPropertyId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PropertyCode")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<int?>("PropertyTypeId")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -1035,12 +1096,20 @@ namespace MyMane.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ListingTypeId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("PricingPropertyId");
+
                     b.HasIndex("PropertyCode")
                         .IsUnique();
 
+                    b.HasIndex("PropertyTypeId");
+
                     b.HasIndex("VerifiedById");
 
-                    b.ToTable("Properties");
+                    b.ToTable("properties");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PropertyAmenity", b =>
@@ -1320,43 +1389,6 @@ namespace MyMane.API.Migrations
                     b.ToTable("listing_types");
                 });
 
-            modelBuilder.Entity("MyMane.API.Models.PublicProperty", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsFeatured")
-                        .HasColumnType("boolean");
-
-                    b.Property<int?>("ListingTypeId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("OwnerId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("PropertyTypeId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ListingTypeId");
-
-                    b.HasIndex("OwnerId");
-
-                    b.HasIndex("PropertyTypeId");
-
-                    b.ToTable("properties");
-                });
-
             modelBuilder.Entity("MyMane.API.Models.PublicPropertyPricing", b =>
                 {
                     b.Property<int>("PropertyId")
@@ -1562,8 +1594,18 @@ namespace MyMane.API.Migrations
                     b.Property<int?>("AssignedById")
                         .HasColumnType("integer");
 
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("FieldAssociateId")
                         .HasColumnType("integer");
@@ -1585,6 +1627,9 @@ namespace MyMane.API.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<int?>("RescheduledFromId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("ScheduledAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1598,6 +1643,8 @@ namespace MyMane.API.Migrations
                     b.HasIndex("FieldAssociateId");
 
                     b.HasIndex("LeadId");
+
+                    b.HasIndex("RescheduledFromId");
 
                     b.ToTable("SiteVisits");
                 });
@@ -1805,9 +1852,9 @@ namespace MyMane.API.Migrations
                         .WithMany()
                         .HasForeignKey("LocationId");
 
-                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
-                        .WithMany()
-                        .HasForeignKey("PropertyId")
+                    b.HasOne("MyMane.API.Models.Property", "Property")
+                        .WithOne("CommercialLandDetail")
+                        .HasForeignKey("MyMane.API.Models.CommercialLandDetail", "PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1865,9 +1912,9 @@ namespace MyMane.API.Migrations
                         .WithMany()
                         .HasForeignKey("LocationId");
 
-                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
-                        .WithMany()
-                        .HasForeignKey("PropertyId")
+                    b.HasOne("MyMane.API.Models.Property", "Property")
+                        .WithOne("HouseFlatDetail")
+                        .HasForeignKey("MyMane.API.Models.HouseFlatDetail", "PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1895,9 +1942,15 @@ namespace MyMane.API.Migrations
                         .WithMany()
                         .HasForeignKey("ProjectId");
 
+                    b.HasOne("MyMane.API.Models.Property", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId");
+
                     b.Navigation("Blog");
 
                     b.Navigation("Project");
+
+                    b.Navigation("Property");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.Notification", b =>
@@ -1928,9 +1981,9 @@ namespace MyMane.API.Migrations
                         .WithMany()
                         .HasForeignKey("LocationId");
 
-                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
-                        .WithMany()
-                        .HasForeignKey("PropertyId")
+                    b.HasOne("MyMane.API.Models.Property", "Property")
+                        .WithOne("PgDetail")
+                        .HasForeignKey("MyMane.API.Models.PgDetail", "PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1980,10 +2033,34 @@ namespace MyMane.API.Migrations
 
             modelBuilder.Entity("MyMane.API.Models.Property", b =>
                 {
+                    b.HasOne("MyMane.API.Models.PublicListingType", "ListingType")
+                        .WithMany("Properties")
+                        .HasForeignKey("ListingTypeId");
+
+                    b.HasOne("MyMane.API.Models.AppUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId");
+
+                    b.HasOne("MyMane.API.Models.PublicPropertyPricing", "Pricing")
+                        .WithMany()
+                        .HasForeignKey("PricingPropertyId");
+
+                    b.HasOne("MyMane.API.Models.PublicPropertyType", "PropertyType")
+                        .WithMany("Properties")
+                        .HasForeignKey("PropertyTypeId");
+
                     b.HasOne("MyMane.API.Models.AppUser", "VerifiedBy")
                         .WithMany()
                         .HasForeignKey("VerifiedById")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ListingType");
+
+                    b.Navigation("Owner");
+
+                    b.Navigation("Pricing");
+
+                    b.Navigation("PropertyType");
 
                     b.Navigation("VerifiedBy");
                 });
@@ -1996,7 +2073,7 @@ namespace MyMane.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                    b.HasOne("MyMane.API.Models.Property", "Property")
                         .WithMany("PropertyAmenities")
                         .HasForeignKey("PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2041,7 +2118,7 @@ namespace MyMane.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                    b.HasOne("MyMane.API.Models.Property", "Property")
                         .WithMany("PropertyPreferences")
                         .HasForeignKey("PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2061,30 +2138,9 @@ namespace MyMane.API.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("MyMane.API.Models.PublicProperty", b =>
-                {
-                    b.HasOne("MyMane.API.Models.PublicListingType", "ListingType")
-                        .WithMany("Properties")
-                        .HasForeignKey("ListingTypeId");
-
-                    b.HasOne("MyMane.API.Models.AppUser", "Owner")
-                        .WithMany()
-                        .HasForeignKey("OwnerId");
-
-                    b.HasOne("MyMane.API.Models.PublicPropertyType", "PropertyType")
-                        .WithMany("Properties")
-                        .HasForeignKey("PropertyTypeId");
-
-                    b.Navigation("ListingType");
-
-                    b.Navigation("Owner");
-
-                    b.Navigation("PropertyType");
-                });
-
             modelBuilder.Entity("MyMane.API.Models.PublicPropertyPricing", b =>
                 {
-                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                    b.HasOne("MyMane.API.Models.Property", "Property")
                         .WithOne()
                         .HasForeignKey("MyMane.API.Models.PublicPropertyPricing", "PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2099,7 +2155,7 @@ namespace MyMane.API.Migrations
                         .WithMany()
                         .HasForeignKey("ProjectId");
 
-                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                    b.HasOne("MyMane.API.Models.Property", "Property")
                         .WithMany()
                         .HasForeignKey("PropertyId");
 
@@ -2126,7 +2182,7 @@ namespace MyMane.API.Migrations
                         .WithMany()
                         .HasForeignKey("ProjectId");
 
-                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
+                    b.HasOne("MyMane.API.Models.Property", "Property")
                         .WithMany()
                         .HasForeignKey("PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2153,9 +2209,9 @@ namespace MyMane.API.Migrations
                         .WithMany()
                         .HasForeignKey("LocationId");
 
-                    b.HasOne("MyMane.API.Models.PublicProperty", "Property")
-                        .WithMany()
-                        .HasForeignKey("PropertyId")
+                    b.HasOne("MyMane.API.Models.Property", "Property")
+                        .WithOne("ShopDetail")
+                        .HasForeignKey("MyMane.API.Models.ShopDetail", "PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -2181,11 +2237,17 @@ namespace MyMane.API.Migrations
                         .HasForeignKey("LeadId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("MyMane.API.Models.SiteVisit", "RescheduledFrom")
+                        .WithMany()
+                        .HasForeignKey("RescheduledFromId");
+
                     b.Navigation("AssignedBy");
 
                     b.Navigation("FieldAssociate");
 
                     b.Navigation("Lead");
+
+                    b.Navigation("RescheduledFrom");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.SiteVisitProperty", b =>
@@ -2237,9 +2299,21 @@ namespace MyMane.API.Migrations
 
             modelBuilder.Entity("MyMane.API.Models.Property", b =>
                 {
+                    b.Navigation("CommercialLandDetail");
+
                     b.Navigation("DocumentSubmission");
 
                     b.Navigation("Evaluations");
+
+                    b.Navigation("HouseFlatDetail");
+
+                    b.Navigation("PgDetail");
+
+                    b.Navigation("PropertyAmenities");
+
+                    b.Navigation("PropertyPreferences");
+
+                    b.Navigation("ShopDetail");
 
                     b.Navigation("SiteVisitProperties");
                 });
@@ -2247,13 +2321,6 @@ namespace MyMane.API.Migrations
             modelBuilder.Entity("MyMane.API.Models.PublicListingType", b =>
                 {
                     b.Navigation("Properties");
-                });
-
-            modelBuilder.Entity("MyMane.API.Models.PublicProperty", b =>
-                {
-                    b.Navigation("PropertyAmenities");
-
-                    b.Navigation("PropertyPreferences");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PublicPropertyType", b =>

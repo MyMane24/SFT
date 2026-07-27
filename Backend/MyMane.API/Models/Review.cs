@@ -9,7 +9,7 @@ public sealed class Review
     public int Id { get; set; }
 
     public int? PropertyId { get; set; }
-    public PublicProperty? Property { get; set; }
+    public Property? Property { get; set; }
 
     public int? ProjectId { get; set; }
     public Project? Project { get; set; }

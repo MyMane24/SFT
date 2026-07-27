@@ -11,5 +11,5 @@ public sealed class PublicPropertyType
     [Required]
     public PropertyTypeName Name { get; set; }
 
-    public ICollection<PublicProperty> Properties { get; set; } = new List<PublicProperty>();
+    public ICollection<Property> Properties { get; set; } = new List<Property>();
 }

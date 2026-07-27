@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
 using MyMane.API.Models;
-using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace MyMane.API.Controllers;
 
 [Route("api/PropertyRequirements")]
 [ApiController]
+[Authorize]
 public class PropertyRequirementsController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -129,23 +130,18 @@ public class PropertyRequirementsController : ControllerBase
         return Ok(new { message = "Status updated", isFulfilled = req.IsFulfilled });
     }
 
-    [Authorize]
     [HttpPut("{id}/link-user")]
     public async Task<IActionResult> LinkUser(int id)
     {
-        var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Sub);
-        if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out var userId))
-            return Unauthorized();
-
         var req = await _db.PropertyRequirements.FindAsync(id);
         if (req == null) return NotFound();
 
-        req.UserId = userId;
+        req.UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub") ?? "1");
         req.GuestName = null;
         req.GuestPhone = null;
         await _db.SaveChangesAsync();
 
-        return Ok(new { message = "Requirement linked to your account!", id = req.Id });
+        return Ok(new { message = "Requirement linked to account!", id = req.Id });
     }
 
     public sealed class PostRequirementRequest

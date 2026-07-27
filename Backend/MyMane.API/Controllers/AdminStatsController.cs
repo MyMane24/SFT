@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
@@ -7,7 +6,6 @@ using MyMane.API.Models;
 namespace MyMane.API.Controllers;
 
 [Route("api/admin/stats")]
-[Authorize]
 [ApiController]
 public class AdminStatsController : ControllerBase
 {
@@ -47,44 +45,39 @@ public class AdminStatsController : ControllerBase
     [HttpGet("overview")]
     public async Task<IActionResult> GetOverview()
     {
-        var properties = await _db.PublicProperties.ToListAsync();
-        var users = await _db.Users.Include(u => u.Role).ToListAsync();
-        var drafts = await _db.PropertyDrafts.ToListAsync();
+        var now = DateTime.UtcNow;
+        var thirtyDaysAgo = now.AddDays(-30);
+
+        var totalProperties = await _db.Properties.CountAsync();
+        var approvedProperties = await _db.Properties.CountAsync(p => p.Status == PropertyStatus.Verified);
+        var pendingProperties = await _db.Properties.CountAsync(p => p.Status == PropertyStatus.Draft || p.Status == PropertyStatus.VerificationPending);
+        var rejectedProperties = await _db.Properties.CountAsync(p => p.Status == PropertyStatus.Archived);
+        var soldProperties = await _db.Properties.CountAsync(p => p.Status == PropertyStatus.SoldRented);
+        var draftProperties = await _db.PropertyDrafts.CountAsync();
+        var totalUsers = await _db.Users.CountAsync();
+        var newListingsLast30Days = await _db.Properties.CountAsync(p => p.CreatedAt >= thirtyDaysAgo);
 
         return Ok(new
         {
-            TotalProperties = properties.Count,
-            ApprovedProperties = properties.Count(p => p.Status == PublicPropertyStatus.Approved),
-            PendingProperties = properties.Count(p => p.Status == PublicPropertyStatus.Pending),
-            RejectedProperties = properties.Count(p => p.Status == PublicPropertyStatus.Rejected),
-            SoldProperties = properties.Count(p => p.Status == PublicPropertyStatus.Sold),
-            DraftProperties = drafts.Count,
-            TotalUsers = users.Count,
-            NewListingsLast30Days = properties.Count(p => p.CreatedAt >= DateTime.UtcNow.AddDays(-30))
+            TotalProperties = totalProperties,
+            ApprovedProperties = approvedProperties,
+            PendingProperties = pendingProperties,
+            RejectedProperties = rejectedProperties,
+            SoldProperties = soldProperties,
+            DraftProperties = draftProperties,
+            TotalUsers = totalUsers,
+            NewListingsLast30Days = newListingsLast30Days
         });
     }
 
     [HttpGet("overview-trends")]
     public async Task<IActionResult> GetOverviewTrends()
     {
-        var properties = await _db.PublicProperties.ToListAsync();
-        var users = await _db.Users.ToListAsync();
-        var drafts = await _db.PropertyDrafts.ToListAsync();
-
         var now = DateTime.UtcNow;
         var currentStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
         var currentEnd = currentStart.AddMonths(1);
         var previousStart = currentStart.AddMonths(-1);
         var previousEnd = currentStart;
-
-        static int CountInRange<T>(IEnumerable<T> items, Func<T, DateTime> selector, DateTime start, DateTime end)
-        {
-            return items.Count(item =>
-            {
-                var value = selector(item);
-                return value >= start && value < end;
-            });
-        }
 
         static TrendMetric BuildTrend(int current, int previous)
         {
@@ -103,26 +96,26 @@ public class AdminStatsController : ControllerBase
             };
         }
 
-        var totalPropertiesCurrent = CountInRange(properties, p => p.CreatedAt, currentStart, currentEnd);
-        var totalPropertiesPrevious = CountInRange(properties, p => p.CreatedAt, previousStart, previousEnd);
+        var totalPropertiesCurrent = await _db.Properties.CountAsync(p => p.CreatedAt >= currentStart && p.CreatedAt < currentEnd);
+        var totalPropertiesPrevious = await _db.Properties.CountAsync(p => p.CreatedAt >= previousStart && p.CreatedAt < previousEnd);
 
-        var pendingCurrent = CountInRange(properties.Where(p => p.Status == PublicPropertyStatus.Pending), p => p.CreatedAt, currentStart, currentEnd);
-        var pendingPrevious = CountInRange(properties.Where(p => p.Status == PublicPropertyStatus.Pending), p => p.CreatedAt, previousStart, previousEnd);
+        var pendingCurrent = await _db.Properties.CountAsync(p => (p.Status == PropertyStatus.Draft || p.Status == PropertyStatus.VerificationPending) && p.CreatedAt >= currentStart && p.CreatedAt < currentEnd);
+        var pendingPrevious = await _db.Properties.CountAsync(p => (p.Status == PropertyStatus.Draft || p.Status == PropertyStatus.VerificationPending) && p.CreatedAt >= previousStart && p.CreatedAt < previousEnd);
 
-        var approvedCurrent = CountInRange(properties.Where(p => p.Status == PublicPropertyStatus.Approved), p => p.CreatedAt, currentStart, currentEnd);
-        var approvedPrevious = CountInRange(properties.Where(p => p.Status == PublicPropertyStatus.Approved), p => p.CreatedAt, previousStart, previousEnd);
+        var approvedCurrent = await _db.Properties.CountAsync(p => p.Status == PropertyStatus.Verified && p.CreatedAt >= currentStart && p.CreatedAt < currentEnd);
+        var approvedPrevious = await _db.Properties.CountAsync(p => p.Status == PropertyStatus.Verified && p.CreatedAt >= previousStart && p.CreatedAt < previousEnd);
 
-        var rejectedCurrent = CountInRange(properties.Where(p => p.Status == PublicPropertyStatus.Rejected), p => p.CreatedAt, currentStart, currentEnd);
-        var rejectedPrevious = CountInRange(properties.Where(p => p.Status == PublicPropertyStatus.Rejected), p => p.CreatedAt, previousStart, previousEnd);
+        var rejectedCurrent = await _db.Properties.CountAsync(p => p.Status == PropertyStatus.Archived && p.CreatedAt >= currentStart && p.CreatedAt < currentEnd);
+        var rejectedPrevious = await _db.Properties.CountAsync(p => p.Status == PropertyStatus.Archived && p.CreatedAt >= previousStart && p.CreatedAt < previousEnd);
 
-        var soldCurrent = CountInRange(properties.Where(p => p.Status == PublicPropertyStatus.Sold), p => p.CreatedAt, currentStart, currentEnd);
-        var soldPrevious = CountInRange(properties.Where(p => p.Status == PublicPropertyStatus.Sold), p => p.CreatedAt, previousStart, previousEnd);
+        var soldCurrent = await _db.Properties.CountAsync(p => p.Status == PropertyStatus.SoldRented && p.CreatedAt >= currentStart && p.CreatedAt < currentEnd);
+        var soldPrevious = await _db.Properties.CountAsync(p => p.Status == PropertyStatus.SoldRented && p.CreatedAt >= previousStart && p.CreatedAt < previousEnd);
 
-        var totalUsersCurrent = CountInRange(users, u => u.CreatedAt, currentStart, currentEnd);
-        var totalUsersPrevious = CountInRange(users, u => u.CreatedAt, previousStart, previousEnd);
+        var totalUsersCurrent = await _db.Users.CountAsync(u => u.CreatedAt >= currentStart && u.CreatedAt < currentEnd);
+        var totalUsersPrevious = await _db.Users.CountAsync(u => u.CreatedAt >= previousStart && u.CreatedAt < previousEnd);
 
-        var draftsCurrent = CountInRange(drafts, d => d.UpdatedAt, currentStart, currentEnd);
-        var draftsPrevious = CountInRange(drafts, d => d.UpdatedAt, previousStart, previousEnd);
+        var draftsCurrent = await _db.PropertyDrafts.CountAsync(d => d.UpdatedAt >= currentStart && d.UpdatedAt < currentEnd);
+        var draftsPrevious = await _db.PropertyDrafts.CountAsync(d => d.UpdatedAt >= previousStart && d.UpdatedAt < previousEnd);
 
         return Ok(new
         {
@@ -143,7 +136,7 @@ public class AdminStatsController : ControllerBase
     [HttpGet("listings-by-type")]
     public async Task<IActionResult> GetListingsByType()
     {
-        var data = await _db.PublicProperties
+        var data = await _db.Properties
             .Where(p => p.PropertyTypeId != null)
             .Include(p => p.PropertyType)
             .GroupBy(p => p.PropertyType!.Name)
@@ -160,8 +153,8 @@ public class AdminStatsController : ControllerBase
     [HttpGet("approved/property-types")]
     public async Task<IActionResult> GetApprovedPropertyTypes()
     {
-        var data = await _db.PublicProperties
-            .Where(p => p.Status == PublicPropertyStatus.Approved && p.PropertyTypeId != null)
+        var data = await _db.Properties
+            .Where(p => p.Status == PropertyStatus.Verified && p.PropertyTypeId != null)
             .Include(p => p.PropertyType)
             .GroupBy(p => p.PropertyType!.Name)
             .Select(g => new ChartData
@@ -177,8 +170,8 @@ public class AdminStatsController : ControllerBase
     [HttpGet("approved/listing-types")]
     public async Task<IActionResult> GetApprovedListingTypes()
     {
-        var data = await _db.PublicProperties
-            .Where(p => p.Status == PublicPropertyStatus.Approved && p.ListingTypeId != null)
+        var data = await _db.Properties
+            .Where(p => p.Status == PropertyStatus.Verified && p.ListingTypeId != null)
             .Include(p => p.ListingType)
             .GroupBy(p => p.ListingType!.Name)
             .Select(g => new ChartData
@@ -252,7 +245,7 @@ public class AdminStatsController : ControllerBase
     [HttpGet("listings-by-status")]
     public async Task<IActionResult> GetListingsByStatus()
     {
-        var grouped = await _db.PublicProperties
+        var grouped = await _db.Properties
             .GroupBy(p => p.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync();
@@ -267,7 +260,7 @@ public class AdminStatsController : ControllerBase
     [HttpGet("listings-by-listing-type")]
     public async Task<IActionResult> GetListingsByListingType()
     {
-        var grouped = await _db.PublicProperties
+        var grouped = await _db.Properties
             .Where(p => p.ListingTypeId != null)
             .Join(_db.PublicListingTypes, p => p.ListingTypeId, lt => lt.Id, (p, lt) => lt.Name)
             .GroupBy(name => name)

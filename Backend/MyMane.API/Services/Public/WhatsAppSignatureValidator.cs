@@ -25,12 +25,10 @@ namespace MyMane.API.Services.Public
             var receivedHash = parts[1];
 
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(_appSecret));
-            var hashBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(payload));
-            var computedHash = BitConverter.ToString(hashBytes)
-                .Replace("-", "")
-                .ToLower();
+            var computedHashBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(payload));
+            var receivedHashBytes = Convert.FromHexString(receivedHash);
 
-            return computedHash == receivedHash;
+            return CryptographicOperations.FixedTimeEquals(computedHashBytes, receivedHashBytes);
         }
     }
 }

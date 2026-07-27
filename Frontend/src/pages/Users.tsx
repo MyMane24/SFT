@@ -20,6 +20,8 @@ interface UserRecord {
   createdAt: string;
 }
 
+const AVAILABLE_ROLES = ["Founder", "CRS"];
+
 function StatusBadge({ isActive, isRegistered }: { isActive: boolean; isRegistered: boolean }) {
   if (!isActive) return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 ring-1 ring-red-600/20">Inactive</span>;
   if (!isRegistered) return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 ring-1 ring-amber-600/20">Provisioned</span>;
@@ -47,7 +49,7 @@ export default function UsersPage() {
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [formRole, setFormRole] = useState("SalesAssociate");
+  const [formRole, setFormRole] = useState("CRS");
   const [createLoading, setCreateLoading] = useState(false);
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export default function UsersPage() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
     setLoading(true);
     try {
@@ -68,20 +70,26 @@ export default function UsersPage() {
         : ["fullName", "desc"] as const;
 
       const [userResponse, roleResponse] = await Promise.all([
-        apiService.getUsersPaginated(token, page, pageSize, search, roleFilter, statusFilter, sortBy, sortDir),
-        apiService.getRoles(token)
+        apiService.getUsersPaginated(token, page, pageSize, search, roleFilter, statusFilter, sortBy, sortDir, { signal }),
+        apiService.getRoles(token, { signal })
       ]);
+      if (signal?.aborted) return;
       setUsers(userResponse.users);
       setTotalCount(userResponse.totalCount);
       setRoles(roleResponse as string[]);
-    } catch {
-      setError("Failed to load users");
+    } catch (err: any) {
+      if (err?.name === "AbortError") return;
+      setError(err?.message || "Failed to load users");
     } finally {
       setLoading(false);
     }
   }, [token, page, pageSize, search, roleFilter, statusFilter, sortValue]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadData(controller.signal);
+    return () => controller.abort();
+  }, [loadData]);
 
   const handleCreate = async () => {
     if (!token || !fullName.trim() || !email.trim() || !formRole) return;
@@ -90,7 +98,7 @@ export default function UsersPage() {
       await apiService.createUser(token, { fullName: fullName.trim(), email: email.trim(), roleName: formRole });
       setSuccess(`User ${fullName.trim()} created`);
       setShowCreate(false);
-      setFullName(""); setEmail(""); setFormRole("SalesAssociate");
+      setFullName(""); setEmail(""); setFormRole("CRS");
       loadData();
     } catch (err: any) {
       setError(err?.message || "Failed to create user");
@@ -299,7 +307,7 @@ export default function UsersPage() {
                 <label className="block text-xs font-medium text-gray-700 mb-1">Role *</label>
                 <select value={formRole} onChange={e => setFormRole(e.target.value)}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
-                  {roles.map(r => <option key={r} value={r}>{RoleLabels[r as keyof typeof RoleLabels] || r}</option>)}
+                  {AVAILABLE_ROLES.map(r => <option key={r} value={r}>{RoleLabels[r as keyof typeof RoleLabels] || r}</option>)}
                 </select>
               </div>
             </div>

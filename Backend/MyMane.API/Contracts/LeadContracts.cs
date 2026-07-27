@@ -15,7 +15,8 @@ public sealed record LeadRequest(
     string? CampaignId,
     string? AdSource,
     string? UtmData,
-    string? Notes);
+    string? Notes,
+    string? WizardData);
 
 public sealed record LeadStatusRequest(LeadStatus Status);
 public sealed record LeadAssignRequest(int? AssignedToUserId);

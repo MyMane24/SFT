@@ -46,6 +46,8 @@ export function calculateCompletion(values: Record<string, any>): CompletionResu
   const blockReasons: string[] = [];
 
   for (const section of CRS_SECTION_SCHEMAS) {
+    if (section.id === "budgetFinancial") continue;
+
     let secCompleted = 0, secMissing = 0, secNotDisclosed = 0;
     const fieldResults: FieldResult[] = [];
 

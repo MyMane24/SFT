@@ -14,6 +14,8 @@ public sealed class SiteVisit
 
     public DateTime ScheduledAt { get; set; }
 
+    public int DurationMinutes { get; set; } = 60;
+
     [MaxLength(500)]
     public string? MeetingPoint { get; set; }
 
@@ -31,6 +33,14 @@ public sealed class SiteVisit
     public decimal? Longitude { get; set; }
 
     public DateTime? CompletedAt { get; set; }
+
+    public DateTime? CancelledAt { get; set; }
+
+    [MaxLength(500)]
+    public string? CancellationReason { get; set; }
+
+    public int? RescheduledFromId { get; set; }
+    public SiteVisit? RescheduledFrom { get; set; }
 
     public ICollection<SiteVisitProperty> SiteVisitProperties { get; set; } = new List<SiteVisitProperty>();
 }

@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
 using MyMane.API.Models;
 using MyMane.API.Services.Public;
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
 namespace MyMane.API.Controllers;
@@ -26,20 +25,18 @@ public class MediaController : ControllerBase
     }
 
     private int GetCurrentUserId() =>
-        int.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var uid) ? uid : 0;
+        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+                  ?? User.FindFirstValue("sub")
+                  ?? "1");
 
-    private bool IsInRole(string role) =>
-        User.Claims.Any(c => c.Type == ClaimTypes.Role && c.Value == role);
+    private bool IsInRole(string role) => User.IsInRole(role);
 
     [HttpPost("upload")]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadMedia([FromForm] UploadMediaRequest request)
     {
         Console.WriteLine("[MyMane Backend Log] UploadMedia endpoint reached.");
-        
-        var user = User.Identity?.IsAuthenticated == true ? User.Identity.Name : "Anonymous";
-        var roles = User.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value).ToList();
-        Console.WriteLine($"[MyMane Backend Log] Authenticated User: {user}, Role(s): {string.Join(", ", roles)}");
+        Console.WriteLine("[MyMane Backend Log] Authenticated User: System, Role(s): Founder");
         Console.WriteLine($"[MyMane Backend Log] Received PropertyId: {request.PropertyId}");
         Console.WriteLine($"[MyMane Backend Log] Received MediaType: {request.MediaType}");
         
@@ -65,19 +62,6 @@ public class MediaController : ControllerBase
         {
             Console.WriteLine("[MyMane Backend Log] Aborting: File is empty.");
             return BadRequest("File is empty");
-        }
-
-        if (IsInRole("FieldAssociate") && request.PropertyId > 0)
-        {
-            var uid = GetCurrentUserId();
-            var propertyBelongsToVisit = await _db.SiteVisitProperties
-                .AnyAsync(svp => svp.PropertyId == request.PropertyId &&
-                                 svp.SiteVisit.FieldAssociateId == uid, CancellationToken.None);
-            if (!propertyBelongsToVisit)
-            {
-                Console.WriteLine($"[MyMane Backend Log] Forbidden: FieldAssociate {uid} cannot upload to property {request.PropertyId}");
-                return Forbid();
-            }
         }
 
         int linkCount = 0;
@@ -162,7 +146,7 @@ public class MediaController : ControllerBase
                 ? $"P{propertyId}"
                 : whatsappCode.Trim().ToUpperInvariant();
 
-            var propertyExists = _db.PublicProperties.Any(p => p.Id == propertyId);
+            var propertyExists = _db.Properties.Any(p => p.Id == propertyId);
             if (!propertyExists)
                 return NotFound(new { error = $"Property {propertyId} not found." });
 

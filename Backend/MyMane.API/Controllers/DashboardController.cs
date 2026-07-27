@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
@@ -7,7 +6,6 @@ using MyMane.API.Models;
 namespace MyMane.API.Controllers;
 
 [ApiController]
-[Authorize]
 [Route("api/[controller]")]
 public sealed class DashboardController : ControllerBase
 {
@@ -42,8 +40,14 @@ public sealed class DashboardController : ControllerBase
         var revenue = await dbContext.Payments
             .Where(p => p.Status == PaymentStatus.Paid)
             .SumAsync(p => (decimal?)p.Amount, ct) ?? 0;
+        var today = DateTime.UtcNow.Date;
+        var tomorrow = today.AddDays(1);
         var activeFollowUps = await dbContext.Leads.CountAsync(l =>
-            l.FollowUpDate != null && l.FollowUpDate >= DateTime.UtcNow, ct);
+            l.FollowUpDate != null && l.FollowUpDate >= today && l.FollowUpDate < tomorrow, ct);
+        var followUpLeads = await dbContext.Leads
+            .Where(l => l.FollowUpDate != null && l.FollowUpDate >= today && l.FollowUpDate < tomorrow)
+            .Select(l => new { l.Id, l.Name, l.MobileNumber, l.LeadNumber, l.FollowUpDate, l.Status })
+            .ToListAsync(ct);
         var conversionRatio = totalLeads > 0
             ? (double)paidLeads / totalLeads * 100
             : 0;
@@ -67,6 +71,7 @@ public sealed class DashboardController : ControllerBase
             VisitCompletionRate = Math.Round(visitCompletionRate, 1),
             Revenue = revenue,
             ActiveFollowUps = activeFollowUps,
+            FollowUpLeads = followUpLeads,
             ConversionRatio = Math.Round(conversionRatio, 1),
             SourcePerformance = sourcePerformance
         });

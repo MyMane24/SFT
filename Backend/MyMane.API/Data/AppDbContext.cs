@@ -26,7 +26,6 @@ public sealed class AppDbContext : DbContext
     // ─── Legacy / public-site entities ───────────────────────────────
     public DbSet<PublicPropertyType> PublicPropertyTypes => Set<PublicPropertyType>();
     public DbSet<PublicListingType> PublicListingTypes => Set<PublicListingType>();
-    public DbSet<PublicProperty> PublicProperties => Set<PublicProperty>();
     public DbSet<Location> Locations => Set<Location>();
     public DbSet<HouseFlatDetail> HouseFlatDetails => Set<HouseFlatDetail>();
     public DbSet<ShopDetail> ShopDetails => Set<ShopDetail>();
@@ -54,6 +53,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<PropertyRequirement> PropertyRequirements => Set<PropertyRequirement>();
     public DbSet<Visit> Visits => Set<Visit>();
     public DbSet<PropertyDraft> PropertyDrafts => Set<PropertyDraft>();
+    public DbSet<LeadDraft> LeadDrafts => Set<LeadDraft>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

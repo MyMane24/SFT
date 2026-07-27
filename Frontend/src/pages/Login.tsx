@@ -1,143 +1,174 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  ShieldCheck, FileText, ClipboardCheck, PhoneCall, Crown, ArrowRight,
-} from 'lucide-react';
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import { Eye, EyeOff, LogIn, Crown, PhoneCall } from "lucide-react";
 
-interface RoleCardData {
-  role: string;
-  label: string;
-  icon: React.ReactNode;
-  color: string;
-  hoverShadow: string;
-  description: string;
-}
-
-const roles: RoleCardData[] = [
+const ROLES = [
   {
-    role: 'ops-head',
-    label: 'Ops Head',
-    icon: <ShieldCheck size={32} />,
-    color: 'from-blue-800 to-blue-600',
-    hoverShadow: 'hover:shadow-blue-500/30',
-    description: 'Full business oversight and control',
+    key: "founder",
+    label: "Founder / CEO",
+    icon: <Crown size={24} />,
+    color: "from-amber-500 to-yellow-600",
+    hoverShadow: "hover:shadow-amber-500/20",
+    description: "Full system access, user management, escalations",
   },
   {
-    role: 'crs',
-    label: 'CRS / CRP',
-    icon: <PhoneCall size={32} />,
-    color: 'from-cyan-500 to-cyan-600',
-    hoverShadow: 'hover:shadow-cyan-500/30',
-    description: 'Client relationship management',
-  },
-  {
-    role: 'core-team',
-    label: 'Core Team',
-    icon: <ClipboardCheck size={32} />,
-    color: 'from-teal-500 to-teal-600',
-    hoverShadow: 'hover:shadow-teal-500/30',
-    description: 'Evaluate and analyze properties',
-  },
-  {
-    role: 'doc-executive',
-    label: 'Doc Executive',
-    icon: <FileText size={32} />,
-    color: 'from-violet-600 to-violet-700',
-    hoverShadow: 'hover:shadow-violet-500/30',
-    description: 'Property document collection',
-  },
-  {
-    role: 'founder',
-    label: 'Founder / CEO',
-    icon: <Crown size={32} />,
-    color: 'from-amber-500 to-yellow-600',
-    hoverShadow: 'hover:shadow-amber-500/30',
-    description: 'Executive business overview',
+    key: "crs",
+    label: "CRS",
+    icon: <PhoneCall size={24} />,
+    color: "from-cyan-500 to-cyan-600",
+    hoverShadow: "hover:shadow-cyan-500/20",
+    description: "Lead management, properties, WhatsApp",
   },
 ];
 
-function RoleCard({ role, label, icon, color, hoverShadow, description }: RoleCardData) {
-  const nav = useNavigate();
-  return (
-    <button
-      onClick={() => nav(`/login/${role}`)}
-      className={`
-        group relative flex flex-col items-center gap-5 p-7 rounded-2xl
-        bg-white border border-gray-100
-        shadow-sm hover:shadow-2xl hover:-translate-y-1.5
-        transition-all duration-300 ease-out
-        text-center cursor-pointer
-      `}
-    >
-      {/* Top accent bar */}
-      <div className={`absolute top-0 left-6 right-6 h-[3px] rounded-b-full bg-gradient-to-r ${color} opacity-80 group-hover:opacity-100 transition-opacity`} />
-
-      {/* Icon */}
-      <div className={`
-        w-[72px] h-[72px] rounded-2xl flex items-center justify-center
-        bg-gradient-to-br ${color} text-white
-        shadow-lg group-hover:shadow-xl
-        transition-all duration-300 group-hover:scale-105
-      `}>
-        {icon}
-      </div>
-
-      {/* Text */}
-      <div className="space-y-1.5">
-        <h3 className="text-[17px] font-bold text-gray-900">{label}</h3>
-        <p className="text-sm text-gray-500 leading-relaxed">{description}</p>
-      </div>
-
-      {/* Hover arrow */}
-      <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-gray-400 group-hover:text-blue-600 transition-colors duration-200">
-        <span className="opacity-0 group-hover:opacity-100 transition-opacity">Sign in</span>
-        <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
-      </div>
-    </button>
-  );
-}
-
 export default function Login() {
+  const nav = useNavigate();
+  const { login, isLoading } = useAuth();
+
+  const [selectedRole, setSelectedRole] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  function selectRole(role: (typeof ROLES)[number]) {
+    setSelectedRole(role.key);
+    setEmail("");
+    setPassword("");
+    setError("");
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setSubmitting(true);
+    try {
+      await login(email, password);
+      nav("/dashboard", { replace: true });
+    } catch (err: any) {
+      const msg = err?.message || "";
+      if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
+        setError("Cannot reach the server. Please try again later.");
+      } else if (msg.includes("inactive")) {
+        setError("Your account is inactive. Contact the administrator.");
+      } else if (msg.includes("not activated")) {
+        setError("Your account is not activated. Please check your email.");
+      } else {
+        setError("Invalid email or password.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-orange-50 flex flex-col items-center">
-
-      {/* Header */}
-      <header className="w-full pt-12 pb-8 px-6 text-center">
-        <div className="flex items-center justify-center gap-2 text-5xl font-extrabold tracking-tight mb-4">
-          <span className="text-blue-600">my</span>
-          <span className="text-orange-500">mane</span>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-orange-50 flex flex-col items-center justify-center px-4">
+      <div className="w-full max-w-lg">
+        {/* Logo */}
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <img src="/Asset1120.png" alt="MyMane" className="h-9 w-auto" />
+            <span className="text-gray-300 text-2xl font-light">&</span>
+            <img src="/SFT.png" alt="SF Towers" className="h-9 w-auto" />
+          </div>
+          <h1 className="text-xl font-bold text-gray-900">Welcome back</h1>
+          <p className="text-gray-500 text-sm mt-1">Select your role to sign in</p>
         </div>
-        <div className="max-w-md mx-auto">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Welcome back</h1>
-          <p className="text-gray-500 text-[15px]">Select your role to access the CRM dashboard</p>
-        </div>
 
-        {/* Divider line */}
-        <div className="mt-8 max-lg mx-auto w-24 h-[3px] rounded-full bg-gradient-to-r from-blue-500 to-orange-400 opacity-60" />
-      </header>
-
-      {/* Cards */}
-      <main className="flex-1 w-full max-w-5xl px-6 pb-12">
-        {/* Top row: 3 cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-5">
-          {roles.slice(0, 3).map((r) => (
-            <RoleCard key={r.role} {...r} />
+        {/* Role Cards */}
+        <div className="grid grid-cols-2 gap-4 mb-6">
+          {ROLES.map((role) => (
+            <button
+              key={role.key}
+              onClick={() => selectRole(role)}
+              className={`
+                relative flex flex-col items-center gap-3 p-5 rounded-xl
+                bg-white border-2 transition-all duration-200 cursor-pointer text-center
+                ${
+                  selectedRole === role.key
+                    ? "border-blue-500 shadow-lg shadow-blue-500/10"
+                    : "border-gray-100 hover:border-gray-200 shadow-sm hover:shadow-md " + role.hoverShadow
+                }
+              `}
+            >
+              <div
+                className={`w-12 h-12 rounded-xl flex items-center justify-center bg-gradient-to-br ${role.color} text-white shadow-md`}
+              >
+                {role.icon}
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">{role.label}</h3>
+                <p className="text-xs text-gray-500 mt-0.5 leading-snug">{role.description}</p>
+              </div>
+            </button>
           ))}
         </div>
-        {/* Bottom row: 2 cards centered */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-[66%] sm:max-w-none lg:max-w-[66%] mx-auto">
-          {roles.slice(3).map((r) => (
-            <RoleCard key={r.role} {...r} />
-          ))}
-        </div>
+
+        {/* Login Form */}
+        {selectedRole && (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">Company Email</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-4 py-2.5 pr-10 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-2.5">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting || isLoading}
+                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-2.5 rounded-lg text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {submitting ? (
+                  <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <LogIn size={16} />
+                )}
+                {submitting ? "Signing in..." : "Sign In"}
+              </button>
+            </form>
+          </div>
+        )}
 
         {/* Footer */}
-        <footer className="mt-14 text-center space-y-2">
-          <p className="text-xs text-gray-400">
-            MyMane CRM v1.0 &middot; &copy; {new Date().getFullYear()} MyMane
-          </p>
-        </footer>
-      </main>
+        <p className="text-center text-xs text-gray-400 mt-8">
+          MyMane CRM v1.0 &middot; &copy; {new Date().getFullYear()} MyMane
+        </p>
+      </div>
     </div>
   );
 }

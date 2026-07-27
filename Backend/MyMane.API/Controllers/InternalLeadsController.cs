@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Data;
@@ -113,7 +114,9 @@ public sealed class InternalLeadsController : ControllerBase
         if (!Request.Headers.TryGetValue("X-Internal-Api-Key", out var providedKey))
             return false;
 
-        return providedKey == expectedKey;
+        return CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(providedKey!),
+            System.Text.Encoding.UTF8.GetBytes(expectedKey));
     }
 }
 

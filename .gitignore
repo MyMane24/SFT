@@ -22,8 +22,13 @@ Thumbs.db
 # ─── Secrets / Migration Scripts ─────────────────
 migrate_data.py
 *credentials*.json
+*gcs*.json
+*secret*.json
 *.pem
 *.key
+appsettings.json
+appsettings.*.json
+!appsettings.Development.json
 
 # ─── Frontend (Vite / React / Node) ─────────────
 Frontend/node_modules/
@@ -33,11 +38,6 @@ Frontend/*.tsbuildinfo
 Frontend/coverage/
 Frontend/.eslintcache
 
-# ─── Public Website ──────────────────────────────
-PublicWebsite/node_modules/
-PublicWebsite/dist/
-PublicWebsite/.env
-
 # ─── Backend (.NET / C#) ─────────────────────────
 Backend/**/bin/
 Backend/**/obj/
@@ -45,13 +45,3 @@ Backend/**/*.user
 Backend/**/*.suo
 Backend/**/*.cache
 Backend/**/.vs/
-
-# ─── Mobile ──────────────────────────────────────
-Mobile/node_modules/
-Mobile/.expo/
-Mobile/android/.gradle/
-Mobile/android/app/build/
-Mobile/android/build/
-Mobile/ios/Pods/
-Mobile/ios/build/
-Backend/MyMane.API/mymanegcs.json

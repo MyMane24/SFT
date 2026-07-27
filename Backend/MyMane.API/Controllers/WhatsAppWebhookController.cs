@@ -20,19 +20,22 @@ public class WhatsAppWebhookController : ControllerBase
     private readonly IHubContext<WhatsAppHub> _hub;
     private readonly IActivityLogger _activityLogger;
     private readonly WhatsAppService _whatsAppService;
+    private readonly WhatsAppSignatureValidator _signatureValidator;
 
     public WhatsAppWebhookController(
         AppDbContext db,
         IConfiguration config,
         IHubContext<WhatsAppHub> hub,
         IActivityLogger activityLogger,
-        WhatsAppService whatsAppService)
+        WhatsAppService whatsAppService,
+        WhatsAppSignatureValidator signatureValidator)
     {
         _db = db;
         _config = config;
         _hub = hub;
         _activityLogger = activityLogger;
         _whatsAppService = whatsAppService;
+        _signatureValidator = signatureValidator;
     }
 
     [HttpGet]
@@ -54,6 +57,12 @@ public class WhatsAppWebhookController : ControllerBase
     {
         try
         {
+            var signature = Request.Headers["x-hub-signature-256"].FirstOrDefault();
+            var rawBody = await new StreamReader(Request.Body).ReadToEndAsync();
+
+            if (!_signatureValidator.IsValid(signature, rawBody))
+                return Unauthorized();
+
             if (!payload.TryGetProperty("entry", out var entries))
                 return Ok();
 
@@ -352,7 +361,7 @@ public class WhatsAppWebhookController : ControllerBase
                         var inputCode = userText.Trim().ToUpperInvariant();
 
                         Media? pdfMedia = null;
-                        PublicProperty? property = null;
+                        Property? property = null;
 
                         pdfMedia = _db.Media.FirstOrDefault(
                             m => m.WhatsAppCode == inputCode &&
@@ -360,16 +369,16 @@ public class WhatsAppWebhookController : ControllerBase
 
                         if (pdfMedia != null)
                         {
-                            property = _db.PublicProperties.FirstOrDefault(
+                            property = _db.Properties.FirstOrDefault(
                                 p => p.Id == pdfMedia.PropertyId &&
-                                     p.Status == PublicPropertyStatus.Approved);
+                                     p.Status == PropertyStatus.Verified);
                         }
                         else if (inputCode.StartsWith("P") &&
                                  int.TryParse(inputCode[1..], out var parsedId))
                         {
-                            property = _db.PublicProperties.FirstOrDefault(
+                            property = _db.Properties.FirstOrDefault(
                                 p => p.Id == parsedId &&
-                                     p.Status == PublicPropertyStatus.Approved);
+                                     p.Status == PropertyStatus.Verified);
 
                             if (property != null)
                                 pdfMedia = _db.Media.FirstOrDefault(

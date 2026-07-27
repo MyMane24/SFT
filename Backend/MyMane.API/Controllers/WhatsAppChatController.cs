@@ -21,49 +21,42 @@ public class WhatsAppChatController : ControllerBase
     }
 
     [HttpGet("conversations")]
-    public IActionResult GetConversations()
+    public async Task<IActionResult> GetConversations()
     {
-        var conversations =
-            _db.WhatsAppMessages
-              .Select(m => new
-              {
-                  m.PhoneNumber,
-                  m.Direction,
-                  m.CreatedAt,
-                  m.MessageBody,
-                  m.IsRead
-              })
-              .AsEnumerable()
-              .GroupBy(m => m.PhoneNumber)
-              .Select(g =>
-              {
-                  var phone = g.Key;
-                  var localPhone = phone.StartsWith("91")
-                      ? phone.Substring(2)
-                      : phone;
+        var messages = _db.WhatsAppMessages.AsQueryable();
 
-                  var user = _db.Users.FirstOrDefault(u => u.MobileNumber == localPhone);
-                  var last = g.OrderByDescending(x => x.CreatedAt).FirstOrDefault();
+        var phoneGroups = await messages
+            .GroupBy(m => m.PhoneNumber)
+            .Select(g => new
+            {
+                phone = g.Key,
+                lastMessageBody = g.OrderByDescending(x => x.CreatedAt).Select(x => x.MessageBody).FirstOrDefault(),
+                lastMessageTime = g.Max(x => x.CreatedAt),
+                unreadCount = g.Count(x => x.Direction == "IN" && x.IsRead == false)
+            })
+            .OrderByDescending(x => x.lastMessageTime)
+            .ToListAsync();
 
-                  return new
-                  {
-                      phone = phone,
-                      userId = user?.Id,
-                      name = user?.FullName,
-                      role = user?.Role?.Name,
-                      isVerified = user?.IsVerified ?? false,
-                      lastMessage = last?.MessageBody ?? "",
-                      lastMessageTime = last?.CreatedAt,
-                      unreadCount = g.Count(x =>
-                          x.Direction == "IN" &&
-                          x.IsRead == false
-                      )
-                  };
-              })
-              .OrderByDescending(x => x.lastMessageTime)
-              .ToList();
+        var result = new List<object>();
+        foreach (var g in phoneGroups)
+        {
+            var localPhone = g.phone.StartsWith("91") ? g.phone[2..] : g.phone;
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.MobileNumber == localPhone);
 
-        return Ok(conversations);
+            result.Add(new
+            {
+                phone = g.phone,
+                userId = user?.Id,
+                name = user?.FullName,
+                role = user?.Role?.Name,
+                isVerified = user?.IsVerified ?? false,
+                lastMessage = g.lastMessageBody ?? "",
+                lastMessageTime = g.lastMessageTime,
+                unreadCount = g.unreadCount
+            });
+        }
+
+        return Ok(result);
     }
 
     [HttpGet("chat/{phone}")]
@@ -132,66 +125,49 @@ public class WhatsAppChatController : ControllerBase
     }
 
     [HttpGet("pending-leads")]
-    public IActionResult GetPendingLeads()
+    public async Task<IActionResult> GetPendingLeads()
     {
-        var conversations =
-            _db.WhatsAppMessages
-              .Select(m => new
-              {
-                  m.PhoneNumber,
-                  m.Direction,
-                  m.CreatedAt,
-                  m.MessageBody,
-                  m.IsRead
-              })
-              .AsEnumerable()
-              .GroupBy(m => m.PhoneNumber)
-              .Select(g =>
-              {
-                  var phone = g.Key;
-                  var localPhone = phone.StartsWith("91")
-                      ? phone.Substring(2)
-                      : phone;
+        var phoneGroups = await _db.WhatsAppMessages
+            .GroupBy(m => m.PhoneNumber)
+            .Select(g => new
+            {
+                phone = g.Key,
+                lastMessageBody = g.OrderByDescending(x => x.CreatedAt).Select(x => x.MessageBody).FirstOrDefault(),
+                lastMessageTime = g.Max(x => x.CreatedAt),
+                firstInboundTime = g.Where(x => x.Direction == "IN").Min(x => (DateTime?)x.CreatedAt),
+                unreadCount = g.Count(x => x.Direction == "IN" && x.IsRead == false),
+                totalMessages = g.Count()
+            })
+            .ToListAsync();
 
-                  var user = _db.Users.FirstOrDefault(u => u.MobileNumber == localPhone);
-                  var last = g.OrderByDescending(x => x.CreatedAt).FirstOrDefault();
-                  var firstInbound = g.Where(x => x.Direction == "IN").OrderBy(x => x.CreatedAt).FirstOrDefault();
-                  var state = _db.WhatsAppConversationStates.FirstOrDefault(s => s.Phone == phone);
+        var result = new List<object>();
+        foreach (var g in phoneGroups)
+        {
+            var localPhone = g.phone.StartsWith("91") ? g.phone[2..] : g.phone;
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.MobileNumber == localPhone);
+            var state = await _db.WhatsAppConversationStates.FirstOrDefaultAsync(s => s.Phone == g.phone);
 
-                  return new
-                  {
-                      phone = phone,
-                      name = user?.FullName ?? ExtractNameFromMessages(g),
-                      userId = user?.Id,
-                      lastMessage = last?.MessageBody ?? "",
-                      lastMessageTime = last?.CreatedAt,
-                      firstMessageTime = firstInbound?.CreatedAt,
-                      unreadCount = g.Count(x => x.Direction == "IN" && x.IsRead == false),
-                      totalMessages = g.Count(),
-                      botStep = state?.Step ?? "idle",
-                      collectedPropertyType = state?.CollectedPropertyType,
-                      collectedListingType = state?.CollectedListingType,
-                      collectedLocation = state?.CollectedLocation,
-                      collectedBudget = state?.CollectedBudget
-                  };
-              })
-              .Where(c => c.botStep != "idle" || c.unreadCount > 0)
-              .OrderByDescending(x => x.lastMessageTime)
-              .ToList();
+            if (state?.Step == "idle" && g.unreadCount == 0)
+                continue;
 
-        return Ok(conversations);
-    }
+            result.Add(new
+            {
+                phone = g.phone,
+                name = user?.FullName ?? "WhatsApp User",
+                userId = user?.Id,
+                lastMessage = g.lastMessageBody ?? "",
+                lastMessageTime = g.lastMessageTime,
+                firstMessageTime = g.firstInboundTime,
+                unreadCount = g.unreadCount,
+                totalMessages = g.totalMessages,
+                botStep = state?.Step ?? "idle",
+                collectedPropertyType = state?.CollectedPropertyType,
+                collectedListingType = state?.CollectedListingType,
+                collectedLocation = state?.CollectedLocation,
+                collectedBudget = state?.CollectedBudget
+            });
+        }
 
-    private static string ExtractNameFromMessages(IGrouping<string, dynamic> group)
-    {
-        var inbound = group.Where(m => m.Direction == "IN")
-                           .OrderBy(m => m.CreatedAt)
-                           .Select(m => (string)m.MessageBody)
-                           .FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(inbound)) return "WhatsApp User";
-        var words = inbound.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return words.Length >= 2
-            ? string.Join(" ", words.Take(2))
-            : words.FirstOrDefault() ?? "WhatsApp User";
+        return Ok(result.OrderByDescending(x => ((dynamic)x).lastMessageTime).ToList());
     }
 }

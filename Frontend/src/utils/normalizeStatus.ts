@@ -13,6 +13,6 @@ const STATUS_STRING_TO_NUMBER: Record<string, number> = {
 
 export function normalizeStatus(status: any): number {
   if (typeof status === "number") return status;
-  if (typeof status === "string") return STATUS_STRING_TO_NUMBER[status] ?? 0;
-  return 0;
+  if (typeof status === "string") return STATUS_STRING_TO_NUMBER[status] ?? -1;
+  return -1;
 }

@@ -1,24 +1,22 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
-import { CheckCircle, ClipboardCheck } from "lucide-react";
+import { CheckCircle, ChevronRight, Pencil, AlertCircle, CalendarCheck } from "lucide-react";
 import { WizardLayout } from "../wizard/WizardLayout";
-import { SectionCard } from "../form/SectionCard";
 import { CRSSectionRenderer } from "./CRSSectionRenderer";
 import { CRSFieldRenderer } from "./CRSFieldRenderer";
 import { CRSProgressHeader } from "./CRSProgressHeader";
-import { CRSReview } from "./CRSReview";
 import { CRSSubmitDialog } from "./CRSSubmitDialog";
 import { LeadSubmitSuccess } from "./LeadSubmitSuccess";
+import { PreScheduleModal, PendingVisitDetails } from "./PreScheduleModal";
+import { InventorySidebar } from "./InventorySidebar";
 import { CRS_SECTION_SCHEMAS, CrsFieldConfig, FieldOption } from "../../config/crsQualificationSchema";
 import { calculateCompletion, SectionResult, NOT_DISCLOSED } from "../../utils/completionEngine";
-
-const leadCategoryField = CRS_SECTION_SCHEMAS.flatMap((s) => s.fields).find(
-  (f) => f.key === "leadCategory"
-) as CrsFieldConfig | undefined;
+import { filterInventory } from "../../utils/inventoryFilter";
+import { useAuth } from "../../hooks/useAuth";
+import { apiService } from "../../services/api";
 
 const STEP_GROUPS = [
-  { id: "customer", label: "Customer Information", sections: ["personalContact"] },
-  { id: "qualification", label: "Requirement & Qualification", sections: ["propertyRequirement", "budgetFinancial", "lifestyleOccupancy", "timelineStatus"] },
-  { id: "review", label: "Review & Submit", sections: [] },
+  { id: "customer", label: "Customer Info", sections: ["personalContact"] },
+  { id: "property", label: "Property & Profile", sections: ["propertyRequirement", "lifestyleOccupancy", "timelineStatus"] },
 ];
 
 const SHORT_LABELS = STEP_GROUPS.map((g) => g.label);
@@ -56,16 +54,41 @@ function useAnimatedValue(target: number, duration = 350): number {
 
 interface CRSWizardProps {
   title?: string;
-  onComplete?: (values: Record<string, any>) => void;
-  onSaveDraft?: (values: Record<string, any>) => void;
+  onComplete?: (values: Record<string, any>) => Promise<number | null | undefined>;
+  onSaveDraft?: (values: Record<string, any>, currentStep: number) => void;
   initialValues?: Record<string, any>;
+  initialStep?: number;
   fieldOptionsOverrides?: Record<string, FieldOption[]>;
   lockedFields?: string[];
+  createdLeadId?: number | null;
 }
 
-export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, initialValues = {}, fieldOptionsOverrides, lockedFields }: CRSWizardProps) {
-  const [currentStep, setCurrentStep] = useState(1);
-  const [values, setValues] = useState<Record<string, any>>(initialValues);
+export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, initialValues = {}, initialStep, fieldOptionsOverrides, lockedFields, createdLeadId }: CRSWizardProps) {
+  const { token } = useAuth();
+  const [currentStep, setCurrentStep] = useState(initialStep && initialStep >= 1 && initialStep <= 3 ? initialStep : 1);
+  const [values, setValues] = useState<Record<string, any>>({
+    dateOfEnquiry: new Date().toISOString().slice(0, 10),
+    ...initialValues,
+  });
+
+  useEffect(() => {
+    if (initialStep && initialStep >= 1 && initialStep <= totalSteps) {
+      setCurrentStep(initialStep);
+    }
+  }, [initialStep]);
+
+  const prevInitialValuesRef = useRef(initialValues);
+  useEffect(() => {
+    if (prevInitialValuesRef.current !== initialValues) {
+      prevInitialValuesRef.current = initialValues;
+      setValues((prev) => {
+        if (Object.keys(initialValues).length > 0 && Object.keys(prev).length <= 1) {
+          return { dateOfEnquiry: new Date().toISOString().slice(0, 10), ...initialValues };
+        }
+        return prev;
+      });
+    }
+  }, [initialValues]);
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [targetFieldKey, setTargetFieldKey] = useState<string | null>(null);
@@ -73,29 +96,50 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
   const [lastSaved, setLastSaved] = useState<string>("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastVisible, setToastVisible] = useState(false);
+  const [showReview, setShowReview] = useState(false);
+  const [showPreScheduleModal, setShowPreScheduleModal] = useState(false);
+  const [pendingVisitDetails, setPendingVisitDetails] = useState<PendingVisitDetails | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
   const hasChanges = useRef(false);
   const prevPercentageRef = useRef(0);
   const hasShown80ToastRef = useRef(false);
+  const latestValuesRef = useRef(values);
+  const latestStepRef = useRef(currentStep);
+
+  useEffect(() => { latestValuesRef.current = values; }, [values]);
+  useEffect(() => { latestStepRef.current = currentStep; }, [currentStep]);
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasChanges.current && onSaveDraft) {
+        onSaveDraft(latestValuesRef.current, latestStepRef.current);
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [onSaveDraft]);
+
+  useEffect(() => {
+    return () => {
+      if (hasChanges.current && onSaveDraft) {
+        onSaveDraft(latestValuesRef.current, latestStepRef.current);
+      }
+    };
+  }, [onSaveDraft]);
 
   const totalSteps = STEP_GROUPS.length;
-  const isReviewStep = currentStep === totalSteps;
+  const isLastStep = currentStep === totalSteps;
   const currentStepDef = STEP_GROUPS[currentStep - 1];
 
   const completion = useMemo(() => {
-    const homeLoanVal = values.homeLoanRequired;
-    const visitStatusVal = values.visitStatus;
     let adjusted = { ...values };
-    if (homeLoanVal && homeLoanVal !== "yes") {
-      adjusted.cibilScore = NOT_DISCLOSED;
-    }
-    if (visitStatusVal !== "completed") {
-      adjusted.postVisitFeedback = NOT_DISCLOSED;
-    }
     return calculateCompletion(adjusted);
   }, [values]);
   const animatedPercentage = useAnimatedValue(completion.percentage);
+
+  const availableInventoryOptions = useMemo(() => filterInventory(values).disabledOptions, [values]);
 
   useEffect(() => {
     const prev = prevPercentageRef.current;
@@ -112,25 +156,21 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
     setToastMessage(msg);
     setToastVisible(true);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => {
-      setToastVisible(false);
-    }, 3000);
+    toastTimer.current = setTimeout(() => setToastVisible(false), 3000);
   }
 
   useEffect(() => {
-    if (!hasChanges.current) {
-      hasChanges.current = true;
-      return;
-    }
+    if (!hasChanges.current) { hasChanges.current = true; return; }
     setSaveStatus("saving");
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      onSaveDraft?.(values);
+      if (!hasChanges.current) return;
+      onSaveDraft?.(values, currentStep);
       setSaveStatus("saved");
       setLastSaved(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
     }, 2000);
     return () => clearTimeout(saveTimer.current);
-  }, [values]);
+  }, [values, currentStep]);
 
   useEffect(() => {
     if (!targetFieldKey) return;
@@ -141,114 +181,109 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
         el.classList.add("ring-2", "ring-orange-400", "rounded-lg", "transition-all", "duration-1000");
         const input = el.querySelector("input, button, select, textarea");
         if (input) (input as HTMLElement).focus();
-        setTimeout(() => {
-          el.classList.remove("ring-2", "ring-orange-400", "rounded-lg");
-        }, 2000);
+        setTimeout(() => el.classList.remove("ring-2", "ring-orange-400", "rounded-lg"), 2000);
       }
       setTargetFieldKey(null);
     });
     return () => cancelAnimationFrame(raf);
   }, [currentStep, targetFieldKey]);
 
-  useEffect(() => {
-    return () => {
-      clearTimeout(toastTimer.current);
-    };
-  }, []);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   function handleFieldChange(key: string, value: any) {
     setValues((prev) => ({ ...prev, [key]: value }));
   }
 
+  function handleScheduleClick() {
+    setShowPreScheduleModal(true);
+  }
+
+  function handleVisitDetailsConfirm(details: PendingVisitDetails) {
+    setPendingVisitDetails(details);
+    showToast(`Visit will be scheduled with ${details.fieldAssociateName}`);
+  }
+
   function handleNext() {
-    if (isReviewStep) {
-      setShowSubmitDialog(true);
+    if (isLastStep) {
+      setShowReview(true);
     } else {
       setCurrentStep((s) => Math.min(s + 1, totalSteps));
     }
   }
 
   async function handleConfirmSubmit() {
-    setShowSubmitDialog(false);
     try {
-      await onComplete?.(values);
+      // Stop any pending auto-save so it doesn't recreate the draft after we delete it
+      clearTimeout(saveTimer.current);
+      const leadId = await onComplete?.(values);
+      if (leadId && token) {
+        if (values.followUpDate) {
+          await apiService.setLeadFollowUp(token, leadId, values.followUpDate);
+        }
+        if (pendingVisitDetails) {
+          await apiService.assignSiteVisit(token, {
+            leadId,
+            fieldAssociateId: pendingVisitDetails.fieldAssociateId,
+            scheduledAt: pendingVisitDetails.scheduledAt,
+            meetingPoint: pendingVisitDetails.meetingPoint,
+            remarks: `[${pendingVisitDetails.apartmentType}] ${pendingVisitDetails.remarks}`.trim() || null,
+            durationMinutes: pendingVisitDetails.durationMinutes,
+          });
+        }
+      }
+      hasChanges.current = false;
       setSubmitted(true);
-    } catch {
-      // Error handled by parent (AddLead page shows error banner)
-    }
+    } catch { /* Error handled by parent */ }
   }
 
   function handleCreateNew() {
     setSubmitted(false);
-    setValues(initialValues);
+    setShowReview(false);
+    setShowSubmitDialog(false);
+    setValues({ dateOfEnquiry: new Date().toISOString().slice(0, 10) });
     setCurrentStep(1);
     hasChanges.current = false;
     hasShown80ToastRef.current = false;
     setSaveStatus("idle");
     setLastSaved("");
-  }
-
-  function handleCancelSubmit() {
-    setShowSubmitDialog(false);
+    setPendingVisitDetails(null);
   }
 
   function handlePrevious() {
+    setShowReview(false);
     setCurrentStep((s) => Math.max(s - 1, 1));
   }
 
   function handleSaveDraft() {
-    onSaveDraft?.(values);
+    onSaveDraft?.(values, currentStep);
   }
 
   function handleEditSection(sectionId: string) {
     const step = SECTION_TO_STEP[sectionId];
-    if (step) {
-      setCurrentStep(step);
-    }
+    if (step) { setShowReview(false); setCurrentStep(step); }
   }
 
   function handleJumpToField(sectionId: string, fieldKey: string) {
     const step = SECTION_TO_STEP[sectionId];
-    if (step) {
-      setCurrentStep(step);
-      setTargetFieldKey(fieldKey);
-    }
+    if (step) { setShowReview(false); setCurrentStep(step); setTargetFieldKey(fieldKey); }
   }
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === "Enter" && e.target instanceof HTMLElement && e.target.tagName !== "TEXTAREA") {
-      if (isReviewStep) {
-        e.preventDefault();
-        if (completion.isReady) {
-          setShowSubmitDialog(true);
-        }
-      }
+      if (showReview) { e.preventDefault(); if (completion.isReady) handleConfirmSubmit(); }
+      else if (isLastStep) { e.preventDefault(); setShowReview(true); }
     }
-  }, [isReviewStep, completion.isReady]);
+  }, [showReview, isLastStep, completion.isReady]);
 
-  const currentSections = !isReviewStep
-    ? currentStepDef.sections.map((id) => CRS_SECTION_SCHEMAS.find((s) => s.id === id)).filter(Boolean)
-    : [];
+  const currentSections = currentStepDef.sections
+    .map((id) => CRS_SECTION_SCHEMAS.find((s) => s.id === id))
+    .filter(Boolean);
 
-  const stepSubtitle = isReviewStep
-    ? `Step ${currentStep} of ${totalSteps} \u2014 Review`
-    : `Step ${currentStep} of ${totalSteps} \u2014 ${currentStepDef.label}`;
-
-  const disableNext = isReviewStep ? !completion.isReady : false;
+  const stepSubtitle = `Step ${currentStep} of ${totalSteps}`;
 
   const missingMandatoryCount = completion.sections.reduce(
     (s, sec) => s + sec.fields.filter((f) => f.key !== "leadCategory" && f.required && f.status === "missing").length, 0
   );
-
-  let nextDisabledReason: string | undefined;
-  if (isReviewStep && !completion.isReady) {
-    if (missingMandatoryCount > 0) {
-      const plural = missingMandatoryCount > 1 ? "s" : "";
-      nextDisabledReason = `Complete ${missingMandatoryCount} mandatory field${plural} first`;
-    } else if (completion.percentage < 80) {
-      nextDisabledReason = "Minimum 80% completion is required";
-    }
-  }
 
   const stepSectionCompletion = useMemo(() => {
     if (!currentSections.length) return undefined;
@@ -264,20 +299,15 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
     } as SectionResult;
   }, [currentSections, completion.sections, currentStep, currentStepDef.label]);
 
-  const totalSopFields = useMemo(() =>
-    CRS_SECTION_SCHEMAS.reduce((sum, s) => sum + s.fields.length, 0),
-  []);
+  const totalSopFields = useMemo(() => CRS_SECTION_SCHEMAS.reduce((sum, s) => sum + s.fields.length, 0), []);
 
-  const animatedCompletion = useMemo(() => ({
-    ...completion,
-    percentage: animatedPercentage,
-  }), [completion, animatedPercentage]);
+  const animatedCompletion = useMemo(() => ({ ...completion, percentage: animatedPercentage }), [completion, animatedPercentage]);
 
   if (submitted) {
     return (
       <div className="max-w-2xl mx-auto">
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8">
-          <LeadSubmitSuccess values={values} onCreateNew={handleCreateNew} />
+          <LeadSubmitSuccess values={values} onCreateNew={handleCreateNew} leadId={createdLeadId} />
         </div>
       </div>
     );
@@ -295,54 +325,64 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
         onPrevious={handlePrevious}
         onSaveDraft={onSaveDraft ? handleSaveDraft : undefined}
         disablePrevious={currentStep === 1}
-        disableNext={disableNext}
-        nextLabel={isReviewStep ? "Submit Lead" : "Continue"}
-        nextDisabledReason={nextDisabledReason}
+        disableNext={false}
+        nextLabel={isLastStep ? "Review & Submit" : "Continue"}
+        hideFooter={showReview}
       >
         <>
-          {!isReviewStep ? (
-            <>
-              <CRSProgressHeader
-                completion={animatedCompletion}
-                title={title}
-                sectionCompletion={stepSectionCompletion}
-                saveStatus={saveStatus}
-                lastSaved={lastSaved}
-                totalSopFields={totalSopFields}
-              />
-              {currentSections.map((section) => section && (
-                <CRSSectionRenderer
-                  key={section.id}
-                  section={section}
-                  values={values}
-                  onChange={handleFieldChange}
-                  fieldOptionsOverrides={fieldOptionsOverrides}
-                  lockedFields={lockedFields}
+          {!showReview ? (
+            <div className={currentStep === 2 ? "flex gap-5" : ""}>
+              <div className={currentStep === 2 ? "flex-1 min-w-0" : ""}>
+                <CRSProgressHeader
+                  completion={animatedCompletion}
+                  title={title}
+                  sectionCompletion={stepSectionCompletion}
+                  saveStatus={saveStatus}
+                  lastSaved={lastSaved}
+                  totalSopFields={totalSopFields}
                 />
-              ))}
-            </>
-          ) : (
-            <>
-              <CRSReview
-                values={values}
-                completion={completion}
-                onEditSection={handleEditSection}
-                onJumpToField={handleJumpToField}
-              />
-              {leadCategoryField && (
-                <SectionCard
-                  title="Lead Classification"
-                  description="Set the lead priority before submitting"
-                  icon={<ClipboardCheck size={20} />}
-                >
-                  <CRSFieldRenderer
-                    field={leadCategoryField}
-                    value={values.leadCategory}
-                    onChange={(val) => handleFieldChange("leadCategory", val)}
+                {pendingVisitDetails && (
+                  <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg bg-blue-50 border border-blue-200 text-sm text-blue-700">
+                    <CalendarCheck size={16} className="text-blue-500 shrink-0" />
+                    <span className="font-medium">Site visit will be scheduled:</span>
+                    <span>{pendingVisitDetails.fieldAssociateName}</span>
+                    <span className="text-blue-400">·</span>
+                    <span>{new Date(pendingVisitDetails.scheduledAt).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })} at {new Date(pendingVisitDetails.scheduledAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
+                    <button onClick={() => { setPendingVisitDetails(null); handleFieldChange("visitStatus", "pending"); }} className="ml-auto text-xs text-blue-500 hover:text-blue-700 underline">Remove</button>
+                  </div>
+                )}
+                {currentSections.map((section) => section && (
+                  <CRSSectionRenderer
+                    key={section.id}
+                    section={section}
+                    values={values}
+                    onChange={handleFieldChange}
+                    fieldOptionsOverrides={fieldOptionsOverrides}
+                    lockedFields={lockedFields}
+                    onScheduleClick={handleScheduleClick}
+                    onReminderDateChange={(date) => handleFieldChange("followUpDate", date)}
+                    availableInventoryOptions={availableInventoryOptions}
                   />
-                </SectionCard>
+                ))}
+              </div>
+              {currentStep === 2 && (
+                <div className="w-[280px] shrink-0 hidden lg:block">
+                  <InventorySidebar values={values} />
+                </div>
               )}
-            </>
+            </div>
+          ) : (
+            <CompactReview
+              values={values}
+              completion={completion}
+              onEditSection={handleEditSection}
+              onJumpToField={handleJumpToField}
+              onConfirm={handleConfirmSubmit}
+              onBack={() => setShowReview(false)}
+              onFieldChange={handleFieldChange}
+              isReady={completion.isReady}
+              missingCount={missingMandatoryCount}
+            />
           )}
         </>
       </WizardLayout>
@@ -351,29 +391,144 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
         <CRSSubmitDialog
           completion={completion}
           onConfirm={handleConfirmSubmit}
-          onCancel={handleCancelSubmit}
+          onCancel={() => setShowSubmitDialog(false)}
           onEditField={handleEditSection}
         />
       )}
 
+      <PreScheduleModal
+        open={showPreScheduleModal}
+        onClose={() => setShowPreScheduleModal(false)}
+        onConfirm={handleVisitDetailsConfirm}
+        leadName={values.fullName || "New Lead"}
+      />
+
       {toastVisible && toastMessage && (
-        <div
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-5 py-3.5 rounded-xl shadow-lg border bg-emerald-50 border-emerald-200 text-emerald-800 text-[15px] font-medium animate-slideUp"
-          role="status"
-          aria-live="polite"
-        >
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-5 py-3.5 rounded-xl shadow-lg border bg-emerald-50 border-emerald-200 text-emerald-800 text-[15px] font-medium animate-slideUp" role="status" aria-live="polite">
           <CheckCircle size={18} className="text-emerald-500" aria-hidden="true" />
           {toastMessage}
         </div>
       )}
+    </div>
+  );
+}
 
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(4px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fadeIn { animation: fadeIn 0.25s ease-out; }
-      `}</style>
+// ─── Compact Inline Review ────────────────────────────────────────
+function CompactReview({ values, completion, onEditSection, onJumpToField, onConfirm, onBack, onFieldChange, isReady, missingCount }: {
+  values: Record<string, any>;
+  completion: ReturnType<typeof calculateCompletion>;
+  onEditSection: (id: string) => void;
+  onJumpToField: (sectionId: string, fieldKey: string) => void;
+  onConfirm: () => void;
+  onBack: () => void;
+  onFieldChange: (key: string, value: any) => void;
+  isReady: boolean;
+  missingCount: number;
+}) {
+  const sections = CRS_SECTION_SCHEMAS.filter((s) => s.id !== "budgetFinancial");
+  const LABEL_MAP: Record<string, string> = {
+    fullName: "Name", contactNumber: "Phone", whatsappNumber: "WhatsApp", emailAddress: "Email",
+    currentResidenceArea: "Residence Area", enquiryChannel: "Channel", dateOfEnquiry: "Enquiry Date",
+    leadCategory: "Category", propertyCategory: "Property", bhkConfiguration: "Configuration",
+    floorPreference: "Floor", facingPreference: "Facing", parkingRequired: "Parking",
+    occupationType: "Occupation", expectedMoveInDate: "Move-In", visitStatus: "Visit Status",
+    dealStatus: "Deal", remarks: "Remarks",
+  };
+
+  const missingFields = CRS_SECTION_SCHEMAS
+    .filter((s) => s.id !== "budgetFinancial")
+    .flatMap((s) => s.fields)
+    .filter((f) => f.key !== "leadCategory" && f.required && (values[f.key] === null || values[f.key] === undefined || values[f.key] === ""));
+
+  return (
+    <div className="space-y-3">
+      <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50/60 flex items-center justify-between">
+          <h3 className="text-[13px] font-semibold text-gray-800">Review Lead</h3>
+          <button onClick={onBack} className="text-[12px] text-orange-500 font-medium hover:text-orange-600 flex items-center gap-0.5 transition-colors">
+            <Pencil size={11} strokeWidth={2.5} /> Edit
+          </button>
+        </div>
+        <div className="divide-y divide-gray-50">
+          {sections.map((section) => {
+            const filledFields = section.fields.filter((f) => {
+              if (f.key === "leadCategory") return false;
+              const v = values[f.key];
+              return v !== null && v !== undefined && v !== "" && v !== NOT_DISCLOSED;
+            });
+            if (filledFields.length === 0) return null;
+            return (
+              <div key={section.id} className="px-4 py-2.5">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{section.label}</span>
+                  <button onClick={() => onEditSection(section.id)} className="text-[11px] text-orange-500 font-medium hover:text-orange-600 flex items-center gap-0.5 transition-colors">
+                    Edit <ChevronRight size={10} strokeWidth={2.5} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-1">
+                  {filledFields.map((f) => {
+                    const v = values[f.key];
+                    let display = String(v);
+                    if (f.key === "leadCategory") display = v === "hot" ? "HOT" : v === "warm" ? "WARM" : "COLD";
+                    else if (f.options) { const opt = f.options.find((o) => o.value === v); if (opt) display = opt.label; }
+                    return (
+                      <div key={f.key} className="flex items-baseline gap-1 py-0.5 cursor-pointer hover:bg-gray-50 rounded px-1 -mx-1 transition-colors" onClick={() => onJumpToField(section.id, f.key)}>
+                        <span className="text-[11px] text-gray-400 shrink-0">{LABEL_MAP[f.key] || f.label}:</span>
+                        <span className="text-[13px] font-medium text-gray-800 truncate">{display}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm px-4 py-3">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-[13px] font-semibold text-gray-800">Lead Classification</span>
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-orange-50 text-orange-600 border border-orange-200/60 leading-none">Required</span>
+        </div>
+        <CRSFieldRenderer
+          field={CRS_SECTION_SCHEMAS.flatMap((s) => s.fields).find((f) => f.key === "leadCategory")!}
+          value={values.leadCategory}
+          onChange={(val) => onFieldChange("leadCategory", val)}
+          allValues={values}
+        />
+      </div>
+
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white rounded-xl border border-gray-200/80 shadow-sm px-4 py-3.5">
+        <div className="text-[13px]">
+          {isReady ? (
+            <span className="text-emerald-600 font-medium flex items-center gap-1.5"><CheckCircle size={15} strokeWidth={2.5} /> Ready to submit</span>
+          ) : (
+            <div className="space-y-1">
+              {missingFields.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {missingFields.map((f) => {
+                    const section = CRS_SECTION_SCHEMAS.find((s) => s.fields.some((sf) => sf.key === f.key));
+                    return (
+                      <button key={f.key} onClick={() => section && onJumpToField(section.id, f.key)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-amber-50 text-amber-600 border border-amber-200/60 hover:bg-amber-100 transition-colors cursor-pointer">
+                        <AlertCircle size={10} strokeWidth={2.5} />
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {missingFields.length === 0 && completion.percentage < 80 && (
+                <span className="text-amber-600 font-medium flex items-center gap-1.5"><AlertCircle size={14} strokeWidth={2.5} /> Minimum 80% required</span>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <button onClick={onBack} className="px-4 py-2 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">Back</button>
+          <button onClick={onConfirm} disabled={!isReady} className="px-5 py-2 text-[13px] font-semibold text-white bg-emerald-500 rounded-lg hover:bg-emerald-600 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-500/20 disabled:shadow-none">Submit Lead</button>
+        </div>
+      </div>
     </div>
   );
 }

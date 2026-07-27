@@ -2,13 +2,16 @@ const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:5080";
 
 interface FetchOptions extends RequestInit {
   token?: string;
+  signal?: AbortSignal;
 }
+
+type SignalOpts = { signal?: AbortSignal };
 
 async function request<T = any>(
   path: string,
   opts: FetchOptions = {},
 ): Promise<T> {
-  const { token, ...fetchOpts } = opts;
+  const { token, signal, ...fetchOpts } = opts;
 
   const headers = new Headers((fetchOpts.headers as HeadersInit) || {});
   headers.set("Accept", "application/json");
@@ -21,6 +24,7 @@ async function request<T = any>(
   const res = await fetch(`${BASE}${path}`, {
     ...fetchOpts,
     headers,
+    signal,
   });
 
   if (!res.ok) {
@@ -47,9 +51,9 @@ export const apiService = {
     }),
 
   // Leads
-  getLeads: (token: string, params?: Record<string, string>) => {
+  getLeads: (token: string, params?: Record<string, string>, opts?: SignalOpts) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
-    return request(`/api/Leads${qs}`, { token });
+    return request(`/api/Leads${qs}`, { token, signal: opts?.signal });
   },
   getLead: (token: string, id: number) =>
     request(`/api/Leads/${id}`, { token }),
@@ -84,181 +88,25 @@ export const apiService = {
       body: JSON.stringify({ followUpDate }),
     }),
 
-  // Properties
+  deleteLead: (token: string, id: number) =>
+    request(`/api/Leads/${id}`, { method: "DELETE", token }),
+
+  // Properties (minimal - kept for website enquiry requirements)
   getProperties: (token: string, params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
     return request(`/api/Properties${qs}`, { token });
   },
   getProperty: (token: string, id: number) =>
     request(`/api/Properties/${id}`, { token }),
-  getPropertyRequirements: (token: string) =>
-    request(`/api/PropertyRequirements`, { token }),
-  createProperty: (token: string, data: any) =>
-    request("/api/Properties", {
-      method: "POST",
-      token,
-      body: JSON.stringify(data),
-    }),
-  verifyProperty: (token: string, id: number) =>
-    request(`/api/Properties/${id}/verify`, { method: "PATCH", token }),
-  publishProperty: (token: string, id: number) =>
-    request(`/api/Properties/${id}/publish`, { method: "PATCH", token }),
-
-  // Property - new SOP features
-  scheduleOfficeVisit: (
-    token: string,
-    id: number,
-    scheduledAt: string | null,
-  ) =>
-    request(`/api/Properties/${id}/office-visit`, {
-      method: "PATCH",
-      token,
-      body: JSON.stringify({ scheduledAt }),
-    }),
-  completeOfficeVisit: (token: string, id: number) =>
-    request(`/api/Properties/${id}/office-visit/complete`, {
-      method: "PATCH",
-      token,
-    }),
-  setListingFee: (token: string, id: number, listingFee: number) =>
-    request(`/api/Properties/${id}/listing-fee`, {
-      method: "PATCH",
-      token,
-      body: JSON.stringify({ listingFee }),
-    }),
-  markFeePaid: (token: string, id: number, paymentDate: string) =>
-    request(`/api/Properties/${id}/listing-fee/pay`, {
-      method: "PATCH",
-      token,
-      body: JSON.stringify({ paymentDate }),
-    }),
-  setCrystalClearTitle: (
-    token: string,
-    id: number,
-    isCrystalClearTitle: boolean,
-  ) =>
-    request(`/api/Properties/${id}/crystal-clear-title`, {
-      method: "PATCH",
-      token,
-      body: JSON.stringify({ isCrystalClearTitle }),
-    }),
-
-  // Property Evaluations (14-Parameter Framework)
-  getEvaluations: (token: string, params?: Record<string, string>) => {
-    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
-    return request(`/api/property-evaluations${qs}`, { token });
-  },
-  getEvaluation: (token: string, id: number) =>
-    request(`/api/property-evaluations/${id}`, { token }),
-  createEvaluation: (token: string, data: any) =>
-    request("/api/property-evaluations", {
-      method: "POST",
-      token,
-      body: JSON.stringify(data),
-    }),
-  reviewEvaluation: (token: string, id: number, data: any) =>
-    request(`/api/property-evaluations/${id}/review`, {
-      method: "PATCH",
-      token,
-      body: JSON.stringify(data),
-    }),
-
-  // Document Submissions
-  getDocumentSubmissions: (token: string, params?: Record<string, string>) => {
-    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
-    return request(`/api/document-submissions${qs}`, { token });
-  },
-  getDocumentSubmission: (token: string, id: number) =>
-    request(`/api/document-submissions/${id}`, { token }),
-  createDocumentSubmission: (token: string, data: any) =>
-    request("/api/document-submissions", {
-      method: "POST",
-      token,
-      body: JSON.stringify(data),
-    }),
-  markDocumentsCollected: (token: string, id: number) =>
-    request(`/api/document-submissions/${id}/collect`, {
-      method: "PATCH",
-      token,
-    }),
-  verifyDocuments: (token: string, id: number, data: any) =>
-    request(`/api/document-submissions/${id}/verify`, {
-      method: "PATCH",
-      token,
-      body: JSON.stringify(data),
-    }),
-
-  // Escalations
-  getEscalations: (token: string, params?: Record<string, string>) => {
-    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
-    return request(`/api/escalations${qs}`, { token });
-  },
-  getEscalation: (token: string, id: number) =>
-    request(`/api/escalations/${id}`, { token }),
-  createEscalation: (token: string, data: any) =>
-    request("/api/escalations", {
-      method: "POST",
-      token,
-      body: JSON.stringify(data),
-    }),
-  assignEscalation: (token: string, id: number, assignedToId: number | null) =>
-    request(`/api/escalations/${id}/assign`, {
-      method: "PATCH",
-      token,
-      body: JSON.stringify({ assignedToId }),
-    }),
-  resolveEscalation: (token: string, id: number, resolution: string) =>
-    request(`/api/escalations/${id}/resolve`, {
-      method: "PATCH",
-      token,
-      body: JSON.stringify({ resolution }),
-    }),
-  closeEscalation: (token: string, id: number) =>
-    request(`/api/escalations/${id}/close`, { method: "PATCH", token }),
-
-  // Site Visits
-  getSiteVisits: (token: string, params?: Record<string, string>) => {
-    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
-    return request(`/api/SiteVisits${qs}`, { token });
-  },
-  assignSiteVisit: (token: string, data: any) =>
-    request("/api/SiteVisits/assign", {
-      method: "POST",
-      token,
-      body: JSON.stringify(data),
-    }),
-  startSiteVisit: (token: string, id: number) =>
-    request(`/api/SiteVisits/${id}/start`, { method: "PATCH", token }),
-  completeSiteVisit: (token: string, id: number, data: any) =>
-    request(`/api/SiteVisits/${id}/complete`, {
-      method: "PATCH",
-      token,
-      body: JSON.stringify(data),
-    }),
-
-  // Payments
-  getPayments: (token: string) => request("/api/Payments", { token }),
-  getPayment: (token: string, id: number) =>
-    request(`/api/Payments/${id}`, { token }),
-  createPayment: (token: string, data: any) =>
-    request("/api/Payments", {
-      method: "POST",
-      token,
-      body: JSON.stringify(data),
-    }),
-  generatePaymentLink: (token: string, data: any) =>
-    request("/api/Payments/generate-link", {
-      method: "POST",
-      token,
-      body: JSON.stringify(data),
-    }),
+  getPropertyRequirements: (token: string, opts?: SignalOpts) =>
+    request(`/api/PropertyRequirements`, { token, signal: opts?.signal }),
 
   // Dashboard
-  getDashboard: (token: string) => request("/api/Dashboard/summary", { token }),
+  getDashboard: (token: string, opts?: SignalOpts) => request("/api/Dashboard/summary", { token, signal: opts?.signal }),
 
   // Users
-  getUsers: (token: string) => request("/api/Users", { token }),
-  getUsersPaginated: (token: string, page: number, pageSize: number, search?: string, role?: string, status?: string, sortBy?: string, sortDir?: string) => {
+  getUsers: (token: string, opts?: SignalOpts) => request("/api/Users", { token, signal: opts?.signal }),
+  getUsersPaginated: (token: string, page: number, pageSize: number, search?: string, role?: string, status?: string, sortBy?: string, sortDir?: string, opts?: SignalOpts) => {
     const params = new URLSearchParams({
       page: page.toString(),
       pageSize: pageSize.toString(),
@@ -268,17 +116,11 @@ export const apiService = {
     if (status) params.append("status", status);
     if (sortBy) params.append("sortBy", sortBy);
     if (sortDir) params.append("sortDir", sortDir);
-    return request(`/api/Users?${params.toString()}`, { token });
+    return request(`/api/Users?${params.toString()}`, { token, signal: opts?.signal });
   },
-  getRoles: (token: string) => request("/api/Users/roles", { token }),
+  getRoles: (token: string, opts?: SignalOpts) => request("/api/Users/roles", { token, signal: opts?.signal }),
   createUser: (token: string, data: any) =>
     request("/api/Users", {
-      method: "POST",
-      token,
-      body: JSON.stringify(data),
-    }),
-  provisionFieldAssociate: (token: string, data: { fullName: string; email: string; mobileNumber: string }) =>
-    request("/api/Users/provision-field-associate", {
       method: "POST",
       token,
       body: JSON.stringify(data),
@@ -301,44 +143,91 @@ export const apiService = {
   toggleUserStatus: (token: string, id: number) =>
     request(`/api/Users/${id}/toggle-status`, { method: "PATCH", token }),
 
-  // Site Visit Outcome
-  getVisitOutcome: (token: string, id: number) =>
-    request(`/api/SiteVisits/${id}/outcome`, { token }),
-
-  // Media
-  getPropertyMedia: (token: string, propertyId: number) =>
-    request(`/api/media/property/${propertyId}`, { token }),
-
   // WhatsApp as Leads
-  getWhatsAppPendingLeads: (token: string) =>
-    request("/api/whatsapp/pending-leads", { token }),
-
-  // Razorpay Payment Links
-  getPendingPaymentLeads: (token: string) =>
-    request("/api/razorpay-payment-links/pending-leads", { token }),
-  generateRazorpayPaymentLink: (token: string, leadId: number) =>
-    request(`/api/razorpay-payment-links/generate/${leadId}`, {
-      method: "POST",
-      token,
-    }),
-  verifyRazorpayPayment: (token: string, razorpayPaymentLinkId: string) =>
-    request("/api/razorpay-payment-links/verify", {
-      method: "POST",
-      token,
-      body: JSON.stringify({ razorpayPaymentLinkId }),
-    }),
-  getRazorpayPayments: (token: string) =>
-    request("/api/razorpay-payment-links/payments", { token }),
+  getWhatsAppPendingLeads: (token: string, opts?: SignalOpts) =>
+    request("/api/whatsapp/pending-leads", { token, signal: opts?.signal }),
 
   // WhatsApp Chat
-  getWhatsAppConversations: (token: string) =>
-    request("/api/whatsapp/conversations", { token }),
-  getWhatsAppChat: (token: string, phone: string) =>
-    request(`/api/whatsapp/chat/${phone}`, { token }),
+  getWhatsAppConversations: (token: string, opts?: SignalOpts) =>
+    request("/api/whatsapp/conversations", { token, signal: opts?.signal }),
+  getWhatsAppChat: (token: string, phone: string, opts?: SignalOpts) =>
+    request(`/api/whatsapp/chat/${phone}`, { token, signal: opts?.signal }),
   sendWhatsAppMessage: (token: string, phone: string, message: string) =>
     request("/api/whatsapp/send", {
       method: "POST",
       token,
       body: JSON.stringify({ phone_Number: phone, message }),
     }),
+  sendDocumentToLead: (token: string, leadId: number, type: string) =>
+    request("/api/whatsapp/send/send-to-lead", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ leadId, type }),
+    }),
+
+  // Site Visits
+  getSiteVisits: (token: string, params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/SiteVisits${qs}`, { token });
+  },
+  assignSiteVisit: (token: string, data: any) =>
+    request("/api/SiteVisits/assign", {
+      method: "POST",
+      token,
+      body: JSON.stringify(data),
+    }),
+  startSiteVisit: (token: string, id: number) =>
+    request(`/api/SiteVisits/${id}/start`, { method: "PATCH", token }),
+  completeSiteVisit: (token: string, id: number, data: any) =>
+    request(`/api/SiteVisits/${id}/complete`, {
+      method: "PATCH",
+      token,
+      body: JSON.stringify(data),
+    }),
+  rescheduleSiteVisit: (token: string, id: number, data: any) =>
+    request(`/api/SiteVisits/${id}/reschedule`, {
+      method: "PATCH",
+      token,
+      body: JSON.stringify(data),
+    }),
+  cancelSiteVisit: (token: string, id: number, data: any) =>
+    request(`/api/SiteVisits/${id}/cancel`, {
+      method: "PATCH",
+      token,
+      body: JSON.stringify(data),
+    }),
+  getSiteVisitOutcome: (token: string, id: number) =>
+    request(`/api/SiteVisits/${id}/outcome`, { token }),
+  getSiteVisitsCalendar: (token: string, params?: Record<string, string>, opts?: SignalOpts) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request(`/api/SiteVisits/calendar${qs}`, { token, signal: opts?.signal });
+  },
+  getSiteVisitAvailability: (token: string, params: Record<string, string>) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/SiteVisits/availability?${qs}`, { token });
+  },
+  getSiteVisitIcsUrl: (id: number) => {
+    const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:5080";
+    return `${BASE}/api/SiteVisits/${id}/ics`;
+  },
+
+  // Lead Drafts
+  saveLeadDraft: (token: string, data: { draftId?: number; name: string; mobileNumber: string; currentStep: number; data: Record<string, any> }) =>
+    request("/api/lead-drafts/save", {
+      method: "POST",
+      token,
+      body: JSON.stringify(data),
+    }),
+  getLeadDrafts: (token: string, params?: { search?: string; page?: number; pageSize?: number }, opts?: SignalOpts) => {
+    const p = new URLSearchParams();
+    if (params?.search) p.append("search", params.search);
+    if (params?.page) p.append("page", String(params.page));
+    if (params?.pageSize) p.append("pageSize", String(params.pageSize));
+    const qs = p.toString() ? `?${p.toString()}` : "";
+    return request(`/api/lead-drafts${qs}`, { token, signal: opts?.signal });
+  },
+  getLeadDraft: (token: string, id: number) =>
+    request(`/api/lead-drafts/${id}`, { token }),
+  deleteLeadDraft: (token: string, id: number) =>
+    request(`/api/lead-drafts/${id}`, { method: "DELETE", token }),
 };

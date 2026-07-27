@@ -17,19 +17,24 @@ export function useLeads() {
     error: null,
   });
 
-  const refetch = useCallback(async (params?: Record<string, string>) => {
+  const refetch = useCallback(async (params?: Record<string, string>, signal?: AbortSignal) => {
     if (!token) return;
     try {
       setState(prev => ({ ...prev, isLoading: true }));
-      const data = await apiService.getLeads(token, params);
+      const data = await apiService.getLeads(token, params, { signal });
+      if (signal?.aborted) return;
       setState({ data: Array.isArray(data) ? data : [], isLoading: false, error: null });
-    } catch (error) {
-      setState({ data: null, isLoading: false, error: error as Error });
+    } catch (error: any) {
+      if (error?.name !== 'AbortError') {
+        setState({ data: null, isLoading: false, error: error as Error });
+      }
     }
   }, [token]);
 
   useEffect(() => {
-    refetch();
+    const controller = new AbortController();
+    refetch(undefined, controller.signal);
+    return () => controller.abort();
   }, [refetch]);
 
   return { ...state, refetch };

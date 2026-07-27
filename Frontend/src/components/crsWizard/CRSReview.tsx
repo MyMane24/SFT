@@ -126,16 +126,15 @@ interface CRSReviewProps {
 export function CRSReview({ values, completion: completionProp, onEditSection, onJumpToField }: CRSReviewProps) {
   const computed = completionProp ?? calculateCompletion(values);
 
-  const schemaMissingFields = computed.sections.flatMap((s) =>
-    s.fields
-      .filter((f) => f.key !== "leadCategory" && f.required && f.status === "missing")
-      .map((f) => ({ ...f, sectionId: s.id, sectionLabel: s.label }))
-  );
+  const schemaMissingFields = computed.sections
+    .filter((s) => s.id !== "budgetFinancial")
+    .flatMap((s) =>
+      s.fields
+        .filter((f) => f.key !== "leadCategory" && f.required && f.status === "missing")
+        .map((f) => ({ ...f, sectionId: s.id, sectionLabel: s.label }))
+    );
 
-  const homeLoanMissing = values.requirementType === "buy" && (values.homeLoanRequired == null || values.homeLoanRequired === "");
-  const missingMandatoryFields = homeLoanMissing
-    ? [...schemaMissingFields, { key: "homeLoanRequired" as const, label: "Home Loan Required", sectionId: "budgetFinancial" as string, sectionLabel: "Budget & Financial Details", required: true, status: "missing" as const }]
-    : schemaMissingFields;
+  const missingMandatoryFields = schemaMissingFields;
 
   return (
     <div className="space-y-5">
@@ -224,32 +223,12 @@ export function CRSReview({ values, completion: completionProp, onEditSection, o
       {/* Section Cards */}
       {computed.sections.map((sectionResult) => {
         if (sectionResult.total === 0) return null;
+        if (sectionResult.id === "budgetFinancial") return null;
 
         let displayedFields = sectionResult.fields.filter((f) => f.key !== "leadCategory");
 
         if (sectionResult.id === "timelineStatus" && values.visitStatus !== "completed") {
           displayedFields = displayedFields.filter((f) => f.key !== "postVisitFeedback");
-        }
-
-        if (sectionResult.id === "budgetFinancial" && values.requirementType === "buy") {
-          const homeLoanVal = values.homeLoanRequired;
-          const showCibil = homeLoanVal === "yes" || homeLoanVal == null || homeLoanVal === "";
-          if (!showCibil) {
-            displayedFields = displayedFields.filter((f) => f.key !== "cibilScore");
-          }
-          const cibilIdx = displayedFields.findIndex((f) => f.key === "cibilScore");
-          const isFilled = homeLoanVal != null && homeLoanVal !== "";
-          const homeLoanEntry = {
-            key: "homeLoanRequired",
-            label: "Home Loan Required",
-            status: (isFilled ? "completed" : "missing") as "completed" | "missing",
-            required: true,
-          };
-          if (cibilIdx >= 0) {
-            displayedFields.splice(cibilIdx, 0, homeLoanEntry);
-          } else {
-            displayedFields.push(homeLoanEntry);
-          }
         }
 
         const displayedTotal = displayedFields.length;

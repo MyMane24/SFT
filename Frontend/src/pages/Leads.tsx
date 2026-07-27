@@ -18,8 +18,7 @@ export default function LeadsPage() {
   const [qualityFilter, setQualityFilter] = useState('');
 
   const role = user?.roleName ?? '';
-  const isSA = role === 'SalesAssociate';
-  const isOpsHead = role === 'OpsHead' || role === 'Founder';
+  const isOpsHead = role === 'Founder';
 
   function handleSearch() {
     const params: Record<string, string> = {};
@@ -42,13 +41,13 @@ export default function LeadsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">
-            {isSA ? 'My Leads' : 'All Leads'}
+            {'All Leads'}
           </h1>
           <p className="text-gray-600 mt-1">
-            {isSA ? 'Leads assigned to you' : 'Manage all sales leads and prospects'}
+            Manage all sales leads and prospects
           </p>
         </div>
-        {(isSA || isOpsHead) && (
+        {(isOpsHead) && (
           <Button variant="primary" size="lg" onClick={() => setShowModal(true)}>
             + Add Lead
           </Button>
@@ -148,8 +147,8 @@ export default function LeadsPage() {
         </div>
       ) : (
         <Card><div className="text-center py-12">
-          <p className="text-gray-600">{isSA ? 'No leads assigned to you yet.' : 'No leads found.'}</p>
-          {(isSA || isOpsHead) && (
+          <p className="text-gray-600">No leads found.</p>
+          {(isOpsHead) && (
             <Button variant="primary" size="md" className="mt-4" onClick={() => setShowModal(true)}>
               + Add Lead
             </Button>

@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Home, Key, FileText, Building2, Map, Briefcase, Users,
   Ban, Bike, Car, CarFront, Leaf, UtensilsCrossed, Dog, Cat, PawPrint,
   GraduationCap, Lock, SlidersHorizontal, Handshake,
   Clock, CalendarDays, CheckCircle, XCircle, Activity, Trophy, PauseCircle,
+  CalendarCheck,
   Flame, Sun, Snowflake, Zap, Calendar, CalendarRange, CalendarClock,
   ArrowUp, ArrowDown, ArrowLeft, ArrowRight,
   ArrowUpRight, ArrowDownRight, ArrowUpLeft, ArrowDownLeft,
@@ -16,143 +17,19 @@ import { ChipSelector } from "../form/ChipSelector";
 import { SelectableCardGroup } from "../form/SelectableCardGroup";
 import { YesNoToggle } from "../form/YesNoToggle";
 import { MobileNumberInput } from "../form/MobileNumberInput";
-import { AutocompleteInput } from "../form/AutocompleteInput";
-import { FormLabel } from "../form/FormLabel";
-import { LargeOptionCardGroup } from "../form/LargeOptionCardGroup";
 import { LocalityAutocomplete } from "../form/LocalityAutocomplete";
-import { OccupantsStepper } from "../form/OccupantsStepper";
+import { MiniCalendar } from "./MiniCalendar";
 import { CrsFieldConfig, FieldOption } from "../../config/crsQualificationSchema";
 import { NOT_DISCLOSED } from "../../utils/completionEngine";
 
-const REQUIREMENT_TYPE_META: Record<string, { icon: React.ReactNode; description: string }> = {
-  buy: { icon: <Home size={24} />, description: "Purchase Property" },
-  rent: { icon: <Key size={24} />, description: "Looking to Rent" },
-  lease: { icon: <FileText size={24} />, description: "Looking for Lease" },
-};
-
 const FIELD_OPTION_ICONS: Record<string, Record<string, React.ReactNode>> = {
-  propertyType: {
-    apartment: <Building2 size={16} />,
-    house: <Home size={16} />,
-    villa: <Home size={16} />,
-    plot: <Map size={16} />,
-    commercial: <Briefcase size={16} />,
-    pg: <Building2 size={16} />,
-  },
-  parkingRequired: {
-    none: <Ban size={16} />,
-    "2wheeler": <Bike size={16} />,
-    "4wheeler": <Car size={16} />,
-    both: <CarFront size={16} />,
-  },
-  foodPreference: {
-    pure_veg: <Leaf size={16} />,
-    non_veg: <UtensilsCrossed size={16} />,
-  },
-  pets: {
-    none: <Ban size={16} />,
-    dog: <Dog size={16} />,
-    cat: <Cat size={16} />,
-    other: <PawPrint size={16} />,
-  },
-  occupationType: {
-    student: <GraduationCap size={16} />,
-    working_professional: <Briefcase size={16} />,
-    business: <Building2 size={16} />,
-    family: <Users size={16} />,
-  },
-  budgetFlexibility: {
-    fixed: <Lock size={16} />,
-    slightly_flexible: <SlidersHorizontal size={16} />,
-    open_to_negotiation: <Handshake size={16} />,
-  },
-  visitStatus: {
-    pending: <Clock size={16} />,
-    scheduled: <CalendarDays size={16} />,
-    completed: <CheckCircle size={16} />,
-    cancelled: <XCircle size={16} />,
-  },
-  dealStatus: {
-    active: <Activity size={16} />,
-    closed_won: <Trophy size={16} />,
-    closed_lost: <XCircle size={16} />,
-    on_hold: <PauseCircle size={16} />,
-  },
-  leadCategory: {
-    hot: <Flame size={16} />,
-    warm: <Sun size={16} />,
-    cold: <Snowflake size={16} />,
-  },
-  expectedMoveInDate: {
-    immediate: <Zap size={16} />,
-    within_1month: <Calendar size={16} />,
-    "1_3months": <CalendarRange size={16} />,
-    "3plus_months": <CalendarClock size={16} />,
-  },
-  facingPreference: {
-    north: <ArrowUp size={16} />,
-    south: <ArrowDown size={16} />,
-    east: <ArrowRight size={16} />,
-    west: <ArrowLeft size={16} />,
-    north_east: <ArrowUpRight size={16} />,
-    north_west: <ArrowUpLeft size={16} />,
-    south_east: <ArrowDownRight size={16} />,
-    south_west: <ArrowDownLeft size={16} />,
-    any: <Compass size={16} />,
-  },
-  furnishingPreference: {
-    unfurnished: <Minimize size={16} />,
-    semi_furnished: <SlidersHorizontal size={16} />,
-    fully_furnished: <LayoutGrid size={16} />,
-    any: <Search size={16} />,
-  },
-  liftRequired: {
-    yes: <ArrowUpDown size={16} />,
-    no: <Ban size={16} />,
-    preferred: <HelpCircle size={16} />,
-  },
-  gatedCommunityPreference: {
-    yes: <Shield size={16} />,
-    no: <Ban size={16} />,
-    no_preference: <HelpCircle size={16} />,
-  },
-  incomeSource: {
-    salaried: <Briefcase size={16} />,
-    business_owner: <Store size={16} />,
-    self_employed: <User size={16} />,
-    other: <Tag size={16} />,
-  },
-  maritalStatus: {
-    single: <User size={16} />,
-    married: <Heart size={16} />,
-    family: <Users size={16} />,
-  },
-  floorPreference: {
-    ground: <ChevronDown size={16} />,
-    low: <ArrowDown size={16} />,
-    mid: <Minimize size={16} />,
-    high: <ArrowUp size={16} />,
-    any: <Search size={16} />,
-  },
-  enquiryChannel: {
-    call: <Phone size={16} />,
-    whatsapp: <MessageCircle size={16} />,
-    instagram: <Camera size={16} />,
-    facebook: <MessageSquare size={16} />,
-    website: <Globe size={16} />,
-  },
-  smokerInHousehold: {
-    yes: <Flame size={16} />,
-    no: <Ban size={16} />,
-  },
-  payslipAvailable: {
-    yes: <CheckCircle size={16} />,
-    no: <XCircle size={16} />,
-  },
-  bankStatementAvailable: {
-    yes: <CheckCircle size={16} />,
-    no: <XCircle size={16} />,
-  },
+  enquiryChannel: { call: <Phone size={14} />, whatsapp: <MessageCircle size={14} />, instagram: <Camera size={14} />, facebook: <MessageSquare size={14} />, website: <Globe size={14} /> },
+  leadCategory: { hot: <Flame size={14} />, warm: <Sun size={14} />, cold: <Snowflake size={14} /> },
+  facingPreference: { north: <ArrowUp size={14} />, south: <ArrowDown size={14} />, east: <ArrowRight size={14} />, west: <ArrowLeft size={14} />, any: <Compass size={14} /> },
+  expectedMoveInDate: { immediate: <Zap size={14} />, within_1month: <Calendar size={14} />, "1_3months": <CalendarRange size={14} />, "3plus_months": <CalendarClock size={14} /> },
+  occupationType: { working_professional: <Briefcase size={14} />, family: <Users size={14} />, business: <Building2 size={14} /> },
+  visitStatus: { scheduled: <CalendarDays size={14} />, visit: <CalendarCheck size={14} />, not_required: <Ban size={14} /> },
+  dealStatus: { active: <Activity size={14} />, closed_won: <Trophy size={14} />, closed_lost: <XCircle size={14} />, on_hold: <PauseCircle size={14} /> },
 };
 
 const CIBIL_OPTIONS: FieldOption[] = [
@@ -198,26 +75,24 @@ const DEPOSIT_OPTIONS = [
   { label: "₹5L", value: "500000" },
 ];
 
+const PARKING_OPTIONS = [
+  { label: "None", value: "none" },
+  { label: "1 Slot", value: "1slot" },
+  { label: "2 Slot", value: "2slot" },
+  { label: "3 Slot", value: "3slot" },
+];
+
 const FACING_OPTIONS: FieldOption[] = [
   { value: "north", label: "North" },
-  { value: "north_east", label: "North-East" },
   { value: "east", label: "East" },
-  { value: "south_east", label: "South-East" },
   { value: "south", label: "South" },
-  { value: "south_west", label: "South-West" },
   { value: "west", label: "West" },
-  { value: "north_west", label: "North-West" },
   { value: "any", label: "Any" },
 ];
 
-type FieldTreatment = "input" | "mobile" | "autocomplete" | "chips" | "cards" | "yesno" | "textarea";
+type FieldTreatment = "input" | "mobile" | "autocomplete" | "chips" | "dropdown" | "cards" | "yesno" | "textarea";
 
-interface TreatmentResult {
-  treatment: FieldTreatment;
-  inputType?: string;
-}
-
-function getFieldTreatment(field: CrsFieldConfig, optionsOverride?: FieldOption[]): TreatmentResult {
+function getFieldTreatment(field: CrsFieldConfig, optionsOverride?: FieldOption[]): { treatment: FieldTreatment; inputType?: string } {
   if (field.type === "textarea") return { treatment: "textarea" };
   if (field.type === "yesno") return { treatment: "yesno" };
   if (field.type === "chips") return { treatment: "chips" };
@@ -226,17 +101,18 @@ function getFieldTreatment(field: CrsFieldConfig, optionsOverride?: FieldOption[
 
   if (field.type === "text") {
     if (field.key === "contactNumber" || field.key === "whatsappNumber") return { treatment: "mobile" };
-    if (field.key === "currentResidenceArea" || field.key === "preferredLocalities" || field.key === "workLocation") return { treatment: "autocomplete" };
+    if (field.key === "currentResidenceArea" || field.key === "workLocation") return { treatment: "autocomplete" };
     if (field.key === "emailAddress") return { treatment: "input", inputType: "email" };
     return { treatment: "input", inputType: "text" };
   }
 
   if (field.type === "select") {
-    const opts = optionsOverride ?? field.options;
-    const count = opts?.length ?? 0;
-    if (count === 6) return { treatment: "cards" };
+    if (field.key === "floorPreference") return { treatment: "chips" };
+    const opts = optionsOverride ?? field.options ?? [];
+    const count = opts.length;
+    if (count <= 3) return { treatment: "chips" };
     if (count <= 5) return { treatment: "chips" };
-    return { treatment: "chips" };
+    return { treatment: "dropdown" };
   }
 
   return { treatment: "input", inputType: "text" };
@@ -245,42 +121,17 @@ function getFieldTreatment(field: CrsFieldConfig, optionsOverride?: FieldOption[
 function injectIcons(fieldKey: string, opts: FieldOption[]): FieldOption[] {
   const iconMap = FIELD_OPTION_ICONS[fieldKey];
   if (!iconMap) return opts;
-  return opts.map((o) => ({
-    ...o,
-    icon: iconMap[o.value] as any,
-  }));
-}
-
-function FieldBadges({ field }: { field: CrsFieldConfig }) {
-  return (
-    <div className="flex items-center gap-1.5 flex-shrink-0">
-      {field.required && (
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-orange-100 text-orange-700 leading-none">
-          Required
-        </span>
-      )}
-      {!field.required && field.priority === "low" && (
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium text-gray-400 border border-gray-200 leading-none">
-          Optional
-        </span>
-      )}
-    </div>
-  );
-}
-
-function FieldUnit({ unit }: { unit?: string }) {
-  if (!unit) return null;
-  return (
-    <span className="text-xs text-gray-400 font-medium ml-auto flex-shrink-0">{unit}</span>
-  );
+  return opts.map((o) => ({ ...o, icon: iconMap[o.value] as any }));
 }
 
 function FieldLabel({ field }: { field: CrsFieldConfig }) {
   return (
-    <div className="flex items-center gap-2 mb-2.5">
-      <span className="text-[15px] font-medium text-gray-900 leading-none">{field.label}</span>
-      <FieldBadges field={field} />
-      <FieldUnit unit={field.unit} />
+    <div className="flex items-center gap-1.5 mb-1.5">
+      <span className="text-[13px] font-medium text-gray-900 leading-none">{field.label}</span>
+      {field.required && (
+        <span className="text-orange-500 font-bold leading-none">*</span>
+      )}
+      {field.unit && <span className="text-[11px] text-gray-400 font-medium ml-auto flex-shrink-0">{field.unit}</span>}
     </div>
   );
 }
@@ -290,9 +141,7 @@ function UnitPrefixInput({ field, value, onChange, error, inputType }: { field: 
   return (
     <div className="relative">
       {hasCurrency && (
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-gray-400 font-medium pointer-events-none z-10">
-          ₹
-        </span>
+        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium pointer-events-none z-10">₹</span>
       )}
       <Input
         type={inputType ?? "text"}
@@ -300,50 +149,23 @@ function UnitPrefixInput({ field, value, onChange, error, inputType }: { field: 
         onChange={(e) => onChange(e.target.value)}
         placeholder={field.placeholder}
         error={error}
-        className={hasCurrency ? "pl-8" : ""}
+        className={hasCurrency ? "pl-7 text-sm py-2" : "text-sm py-2"}
       />
     </div>
   );
 }
 
-function NotDisclosedCheckbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex items-center gap-2.5 mt-3 cursor-pointer select-none">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="w-5 h-5 rounded border-gray-300 text-orange-500 focus:ring-orange-400"
-      />
-      <span className="text-[15px] text-gray-500">Customer preferred not to share</span>
-    </label>
-  );
-}
-
 function buildOptions(field: CrsFieldConfig, optionsOverride?: FieldOption[]) {
   const base = optionsOverride ?? field.options ?? [];
-  if (field.allowUndisclosed) {
-    return [...base, { value: NOT_DISCLOSED, label: "Not Disclosed" }];
-  }
+  if (field.allowUndisclosed) return [...base, { value: NOT_DISCLOSED, label: "Not Disclosed" }];
   return base;
 }
 
-// ---------- Reusable Custom Chip Input ----------
-
+// ─── Compact Custom Chip Input ────────────────────────────────────
 const CUSTOM_KEY = "__custom__";
 
-function CustomChipInput({
-  options,
-  value,
-  onChange,
-  prefix,
-  placeholder,
-}: {
-  options: { label: string; value: string }[];
-  value: any;
-  onChange: (v: any) => void;
-  prefix?: string;
-  placeholder?: string;
+function CustomChipInput({ options, value, onChange, prefix, placeholder }: {
+  options: { label: string; value: string }[]; value: any; onChange: (v: any) => void; prefix?: string; placeholder?: string;
 }) {
   const optionValues = options.map((o) => o.value);
   const isQuickChip = value && optionValues.includes(value);
@@ -351,65 +173,55 @@ function CustomChipInput({
   const isNd = value === NOT_DISCLOSED;
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  React.useEffect(() => {
-    if (isCustomMode && inputRef.current) inputRef.current.focus();
-  }, [isCustomMode]);
+  React.useEffect(() => { if (isCustomMode && inputRef.current) inputRef.current.focus(); }, [isCustomMode]);
+
+  const chipClass = (active: boolean) =>
+    `inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all ${
+      active ? "bg-orange-50 text-orange-700 border-orange-300 shadow-sm" : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"
+    }`;
 
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className="flex flex-wrap gap-2">
       {options.map((opt) => (
-        <button key={opt.value} type="button"
-          className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-[15px] font-medium border transition-all min-h-[44px] ${
-            isQuickChip && value === opt.value
-              ? "bg-orange-50 text-orange-700 border-orange-300 shadow-sm"
-              : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"
-          }`}
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.label}
-        </button>
+        <button key={opt.value} type="button" className={chipClass(isQuickChip && value === opt.value)} onClick={() => onChange(opt.value)}>{opt.label}</button>
       ))}
       {isCustomMode ? (
         <div className="relative inline-flex items-center">
-          {prefix && (
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-gray-400 font-medium pointer-events-none z-10">
-              {prefix}
-            </span>
-          )}
-          <input ref={inputRef}
-            type="number"
-            value={value === CUSTOM_KEY ? "" : value}
+          {prefix && <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium pointer-events-none z-10">{prefix}</span>}
+          <input ref={inputRef} type="number" value={value === CUSTOM_KEY ? "" : value}
             onChange={(e) => onChange(e.target.value)}
-            className={`w-[140px] px-4 py-2.5 text-base border border-orange-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900 min-h-[44px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
-              prefix ? "pl-8" : ""
-            }`}
-            placeholder={placeholder ?? "Enter amount"}
+            className={`w-[120px] px-3 py-1.5 text-sm border border-orange-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${prefix ? "pl-6" : ""}`}
+            placeholder={placeholder ?? "Enter"}
           />
         </div>
       ) : (
-        <button type="button"
-          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-[15px] font-medium border transition-all min-h-[44px] bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"
-          onClick={() => onChange(CUSTOM_KEY)}
-        >
-          Custom
-        </button>
+        <button type="button" className={chipClass(false)} onClick={() => onChange(CUSTOM_KEY)}>Custom</button>
       )}
-      <button type="button"
-        className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-[15px] font-medium border transition-all min-h-[44px] ${
-          isNd
-            ? "bg-orange-50 text-orange-700 border-orange-300 shadow-sm"
-            : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"
-        }`}
-        onClick={() => onChange(isNd ? "" : NOT_DISCLOSED)}
-      >
-        Not Disclosed
-      </button>
+      <button type="button" className={chipClass(isNd)} onClick={() => onChange(isNd ? "" : NOT_DISCLOSED)}>Not Disclosed</button>
     </div>
   );
 }
 
-// ---------- Main Renderer ----------
+// ─── Compact Dropdown Select ──────────────────────────────────────
+function DropdownSelect({ options, value, onChange, placeholder }: { options: FieldOption[]; value: any; onChange: (v: any) => void; placeholder?: string }) {
+  return (
+    <div className="relative">
+      <select
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value || null)}
+        className="w-full appearance-none px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500 pr-8 cursor-pointer"
+      >
+        <option value="">{placeholder ?? "Select..."}</option>
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        ))}
+      </select>
+      <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+    </div>
+  );
+}
 
+// ─── Main Renderer ────────────────────────────────────────────────
 interface CRSFieldRendererProps {
   field: CrsFieldConfig;
   value: any;
@@ -417,16 +229,39 @@ interface CRSFieldRendererProps {
   error?: string;
   optionsOverride?: FieldOption[];
   lockedFields?: string[];
+  allValues?: Record<string, any>;
+  onScheduleClick?: () => void;
+  onReminderClick?: () => void;
+  onReminderDateChange?: (date: string) => void;
+  disabledOptions?: string[];
 }
 
-export function CRSFieldRenderer({ field, value, onChange, error, optionsOverride, lockedFields }: CRSFieldRendererProps) {
-  // Occupants Stepper
-  if (field.key === "numberOfOccupants") {
-    return (
-      <div id={`field-${field.key}`}>
-        <OccupantsStepper value={value} onChange={onChange} error={error} />
-      </div>
-    );
+export function CRSFieldRenderer({ field, value, onChange, error, optionsOverride, lockedFields, allValues, onScheduleClick, onReminderClick, onReminderDateChange, disabledOptions }: CRSFieldRendererProps) {
+  // bhkConfiguration — commercial shows sqft/sqmt input
+  if (field.key === "bhkConfiguration") {
+    const opts = optionsOverride ?? field.options ?? [];
+    if (opts.length === 0) {
+      return (
+        <div id={`field-${field.key}`}>
+          <FieldLabel field={{ ...field, label: "Required Area" }} />
+          <div className="flex gap-2">
+            <input type="number" value={typeof value === "object" ? value?.area ?? "" : value ?? ""}
+              onChange={(e) => { const unit = typeof value === "object" ? value?.unit ?? "sqft" : "sqft"; onChange({ area: e.target.value, unit }); }}
+              onWheel={(e) => e.currentTarget.blur()}
+              placeholder="Area"
+              className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            />
+            <select value={typeof value === "object" ? value?.unit ?? "sqft" : "sqft"}
+              onChange={(e) => { const area = typeof value === "object" ? value?.area ?? "" : value ?? ""; onChange({ area, unit: e.target.value }); }}
+              className="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900 bg-white"
+            >
+              <option value="sqft">sqft</option>
+              <option value="sqmt">sqmt</option>
+            </select>
+          </div>
+        </div>
+      );
+    }
   }
 
   // CIBIL Score — range chips
@@ -435,17 +270,12 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
     return (
       <div id={`field-${field.key}`}>
         <FieldLabel field={field} />
-        <ChipSelector
-          options={chipOptions}
-          value={value ? [value] : []}
-          onChange={(vals) => onChange(vals.length > 0 ? vals[0] : null)}
-          error={error}
-        />
+        <ChipSelector options={chipOptions} value={value ? [value] : []} onChange={(vals) => onChange(vals.length > 0 ? vals[0] : null)} error={error} />
       </div>
     );
   }
 
-  // Monthly Income — custom chip input
+  // Monthly Income
   if (field.key === "monthlyIncome") {
     return (
       <div id={`field-${field.key}`}>
@@ -455,7 +285,7 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
     );
   }
 
-  // Budget Sale — custom chip input
+  // Budget Sale
   if (field.key === "budgetSale") {
     return (
       <div id={`field-${field.key}`}>
@@ -465,7 +295,7 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
     );
   }
 
-  // Monthly Rent Budget — custom chip input
+  // Monthly Rent
   if (field.key === "budgetMonthlyRent") {
     return (
       <div id={`field-${field.key}`}>
@@ -475,7 +305,7 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
     );
   }
 
-  // Deposit Amount — custom chip input
+  // Deposit
   if (field.key === "depositAmount") {
     return (
       <div id={`field-${field.key}`}>
@@ -485,36 +315,33 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
     );
   }
 
+  // Parking — compact chips
+  if (field.key === "parkingRequired") {
+    return (
+      <div id={`field-${field.key}`}>
+        <FieldLabel field={field} />
+        <CustomChipInput options={PARKING_OPTIONS} value={value} onChange={onChange} />
+      </div>
+    );
+  }
+
   // Date of Enquiry — quick date chips
   if (field.key === "dateOfEnquiry") {
     const todayStr = new Date().toISOString().slice(0, 10);
-    const yesterdayMs = Date.now() - 86400000;
-    const yesterdayStr = new Date(yesterdayMs).toISOString().slice(0, 10);
+    const yesterdayStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     const isToday = value === todayStr;
     const isYesterday = value === yesterdayStr;
     return (
       <div id={`field-${field.key}`}>
         <FieldLabel field={field} />
-        <div className="flex flex-wrap gap-3 mb-3">
+        <div className="flex flex-wrap gap-2 mb-2">
           <button type="button" onClick={() => onChange(todayStr)}
-            className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-[15px] font-medium border transition-all min-h-[44px] ${
-              isToday
-                ? "bg-orange-50 text-orange-700 border-orange-300 shadow-sm"
-                : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"
-            }`}
-          >
-            <CalendarDays size={16} />
-            Today
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all ${isToday ? "bg-orange-50 text-orange-700 border-orange-300 shadow-sm" : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"}`}>
+            <CalendarDays size={13} /> Today
           </button>
           <button type="button" onClick={() => onChange(yesterdayStr)}
-            className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-[15px] font-medium border transition-all min-h-[44px] ${
-              isYesterday
-                ? "bg-orange-50 text-orange-700 border-orange-300 shadow-sm"
-                : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"
-            }`}
-          >
-            <Calendar size={16} />
-            Yesterday
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all ${isYesterday ? "bg-orange-50 text-orange-700 border-orange-300 shadow-sm" : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"}`}>
+            <Calendar size={13} /> Yesterday
           </button>
         </div>
         <UnitPrefixInput field={field} value={value ?? ""} onChange={onChange} error={error} inputType="date" />
@@ -522,49 +349,60 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
     );
   }
 
-  // Facing Preference — all 8 directions + Any with compass icons
+  // Facing — compact chips
   if (field.key === "facingPreference") {
     return (
       <div id={`field-${field.key}`}>
         <FieldLabel field={field} />
-        <ChipSelector
-          options={injectIcons(field.key, FACING_OPTIONS)}
-          value={value ? [value] : []}
-          onChange={(vals) => onChange(vals.length > 0 ? vals[0] : null)}
-          error={error}
-        />
+        <ChipSelector options={injectIcons(field.key, FACING_OPTIONS)} value={value ? [value] : []} onChange={(vals) => onChange(vals.length > 0 ? vals[0] : null)} error={error} disabledValues={disabledOptions} />
       </div>
     );
   }
 
-  // Requirement Type — large card selector
-  if (field.key === "requirementType") {
-    const opts = optionsOverride ?? field.options ?? [];
-    const isLocked = lockedFields?.includes("requirementType");
-    const cardOptions = opts.map((o) => ({
-      value: o.value,
-      label: o.label,
-      icon: REQUIREMENT_TYPE_META[o.value]?.icon,
-      description: REQUIREMENT_TYPE_META[o.value]?.description,
-    }));
+  // Visit Status — Schedule (reminder calendar), Site Visit, Not Required
+  if (field.key === "visitStatus") {
+    const [showCalendar, setShowCalendar] = useState(false);
     return (
-      <div id={`field-${field.key}`}>
+      <div id={`field-${field.key}`} className="relative">
         <FieldLabel field={field} />
-        <LargeOptionCardGroup
-          options={cardOptions}
-          value={value ?? null}
-          onChange={(val) => onChange(val)}
-          locked={isLocked}
-          error={error}
-          required={field.required}
-        />
+        <div className="flex flex-wrap gap-2">
+          <div className="relative">
+            <button type="button" onClick={() => setShowCalendar(!showCalendar)}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all ${
+                value === "scheduled" ? "bg-orange-50 text-orange-700 border-orange-300 shadow-sm" : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"
+              }`}>
+              <CalendarDays size={13} /> Schedule
+            </button>
+            {showCalendar && (
+              <MiniCalendar
+                selectedDate={allValues?.followUpDate ?? null}
+                onSelect={(date) => { onChange("scheduled"); onReminderDateChange?.(date); setShowCalendar(false); }}
+                onClose={() => setShowCalendar(false)}
+              />
+            )}
+          </div>
+          <button type="button" onClick={() => { onChange("visit"); onScheduleClick?.(); }}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all ${
+              value === "visit" ? "bg-blue-50 text-blue-700 border-blue-300 shadow-sm" : "bg-white text-gray-600 border-gray-200 hover:border-blue-300 hover:text-blue-600"
+            }`}>
+            <CalendarCheck size={13} /> Site Visit
+          </button>
+          <button type="button" onClick={() => onChange("not_required")}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all ${
+              value === "not_required" ? "bg-gray-100 text-gray-700 border-gray-300 shadow-sm" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400 hover:text-gray-700"
+            }`}>
+            <Ban size={13} /> Not Required
+          </button>
+        </div>
+        {value === "scheduled" && allValues?.followUpDate && (
+          <p className="mt-1.5 text-[12px] text-orange-600 font-medium">Reminder set for {new Date(allValues.followUpDate + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</p>
+        )}
       </div>
     );
   }
 
   const { treatment, inputType } = getFieldTreatment(field, optionsOverride);
   const isNotDisclosed = value === NOT_DISCLOSED;
-
   const options = buildOptions(field, optionsOverride);
 
   const renderInput = () => (
@@ -572,65 +410,46 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
       <FieldLabel field={field} />
       <UnitPrefixInput field={field} value={isNotDisclosed ? "" : value} onChange={onChange} error={error} inputType={inputType} />
       {field.allowUndisclosed && (
-        <NotDisclosedCheckbox
-          checked={isNotDisclosed}
-          onChange={(checked) => onChange(checked ? NOT_DISCLOSED : "")}
-        />
+        <label className="flex items-center gap-2 mt-2 cursor-pointer select-none">
+          <input type="checkbox" checked={isNotDisclosed} onChange={(e) => onChange(e.target.checked ? NOT_DISCLOSED : "")}
+            className="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-orange-400" />
+          <span className="text-xs text-gray-500">Not shared</span>
+        </label>
       )}
     </div>
   );
 
   const renderChips = () => (
-    <ChipSelector
-      options={injectIcons(field.key, options)}
-      value={value ? [value] : []}
-      onChange={(vals) => onChange(vals.length > 0 ? vals[0] : null)}
-      error={error}
-    />
-  );
-
-  const renderCards = () => (
-    <SelectableCardGroup
-      options={injectIcons(field.key, options).map((o) => ({ value: o.value, label: o.label, icon: (o as any).icon }))}
-      value={value ?? null}
-      onChange={(val) => onChange(val)}
-      error={error}
-      required={field.required}
-      layout="grid"
-      size={field.key === "propertyType" ? "sm" : "md"}
-    />
+    <ChipSelector options={injectIcons(field.key, options)} value={value ? [value] : []} onChange={(vals) => onChange(vals.length > 0 ? vals[0] : null)} error={error} disabledValues={disabledOptions} />
   );
 
   switch (treatment) {
     case "input":
       return renderInput();
-
     case "mobile":
       return (
         <div id={`field-${field.key}`}>
           <FieldLabel field={field} />
-          <MobileNumberInput
-            value={value ?? ""}
-            onChange={(val) => onChange(val)}
-            placeholder={field.placeholder ?? "98765 43210"}
-            error={error}
-          />
+          <MobileNumberInput value={value ?? ""} onChange={(val) => onChange(val)} label="" placeholder={field.placeholder ?? "98765 43210"} error={error} />
+          {field.key === "whatsappNumber" && (
+            <label className="flex items-center gap-2 mt-2 cursor-pointer select-none">
+              <input type="checkbox" checked={value === allValues?.contactNumber}
+                onChange={(e) => {
+                  onChange(e.target.checked ? (allValues?.contactNumber ?? "") : "");
+                }}
+                className="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-orange-400" />
+              <span className="text-xs text-gray-500">Same as contact number</span>
+            </label>
+          )}
         </div>
       );
-
     case "autocomplete":
       return (
         <div id={`field-${field.key}`}>
           <FieldLabel field={field} />
-          <LocalityAutocomplete
-            value={value ?? ""}
-            onChange={(val) => onChange(val)}
-            placeholder={field.placeholder ?? "Type..."}
-            error={error}
-          />
+          <LocalityAutocomplete value={value ?? ""} onChange={(val) => onChange(val)} placeholder={field.placeholder ?? "Type..."} error={error} />
         </div>
       );
-
     case "chips":
       return (
         <div id={`field-${field.key}`}>
@@ -638,54 +457,34 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
           {renderChips()}
         </div>
       );
-
-    case "cards":
+    case "dropdown":
       return (
         <div id={`field-${field.key}`}>
           <FieldLabel field={field} />
-          <div className="mt-1">
-            {renderCards()}
-          </div>
+          <DropdownSelect options={injectIcons(field.key, options)} value={value} onChange={onChange} />
         </div>
       );
-
     case "yesno":
       return (
         <div id={`field-${field.key}`}>
           <FieldLabel field={field} />
-          <YesNoToggle
-            value={value === true}
-            onChange={(val) => onChange(val)}
-          />
+          <YesNoToggle value={value === true} onChange={(val) => onChange(val)} />
         </div>
       );
-
     case "textarea":
       return (
         <div id={`field-${field.key}`}>
           <FieldLabel field={field} />
-          <textarea
-            value={value ?? ""}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={field.placeholder}
-            rows={4}
-            className={`w-full px-5 py-3 text-base border rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-gray-900 placeholder-gray-400 resize-none min-h-[100px] ${
-              error ? "border-red-500" : "border-gray-300"
-            }`}
-          />
-          {error && <span className="text-sm text-red-600">{error}</span>}
+          <textarea value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder={field.placeholder} rows={3}
+            className={`w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900 placeholder-gray-400 resize-none ${error ? "border-red-500" : "border-gray-300"}`} />
+          {error && <span className="text-xs text-red-600">{error}</span>}
         </div>
       );
-
     default:
       return (
         <div id={`field-${field.key}`}>
           <FieldLabel field={field} />
-          <Input
-            value={value ?? ""}
-            onChange={(e) => onChange(e.target.value)}
-            error={error}
-          />
+          <Input value={value ?? ""} onChange={(e) => onChange(e.target.value)} error={error} className="text-sm py-2" />
         </div>
       );
   }
