@@ -135,7 +135,7 @@ export function LocalityAutocomplete({
             value={customCityName}
             onChange={(e) => setCustomCityName(e.target.value)}
             placeholder="Enter city name..."
-            className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
+            className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900"
           />
           <input
             type="text"
@@ -145,7 +145,7 @@ export function LocalityAutocomplete({
               onChange?.(customCityName ? `${customCityName} - ${e.target.value}` : e.target.value);
             }}
             placeholder="Enter locality..."
-            className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
+            className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900"
           />
         </div>
       )}
@@ -164,7 +164,7 @@ export function LocalityAutocomplete({
             }}
             onFocus={() => setOpen(true)}
             placeholder={selectedCity ? `Search in ${selectedCity}...` : placeholder}
-            className="w-full pl-11 pr-4 py-3 text-base border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-gray-900 placeholder:text-[15px] placeholder-gray-400 min-h-[52px]"
+            className="w-full pl-11 pr-4 py-3 text-base border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-gray-900 placeholder:text-[15px] placeholder-gray-400 min-h-[52px]"
           />
         </div>
       )}

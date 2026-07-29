@@ -471,6 +471,32 @@ namespace MyMane.API.Migrations
                     b.ToTable("house_flat_details");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.InventoryUnit", b =>
+                {
+                    b.Property<int>("SlNo")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BuyerName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("BuyerPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("SlNo");
+
+                    b.ToTable("inventory_units");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.Lead", b =>
                 {
                     b.Property<int>("Id")

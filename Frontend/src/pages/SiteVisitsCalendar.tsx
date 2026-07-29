@@ -177,7 +177,9 @@ export default function SiteVisitsCalendar() {
             const monthStr = `${year}-${String(month + 1).padStart(2, "0")}-01`;
             apiService.getSiteVisitsCalendar(token!, { month: monthStr })
               .then((data: any) => setVisits(Array.isArray(data) ? data : []))
-              .catch(() => {});
+              .catch((err) => {
+                console.error("Failed to refresh calendar after scheduling", err);
+              });
           }}
         />
       )}
@@ -312,7 +314,7 @@ export default function SiteVisitsCalendar() {
               {selectedDay !== null && !isPastDay(selectedDay) && (
                 <button
                   onClick={openAssignModal}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-orange-500 text-white rounded-lg font-medium hover:bg-orange-600 transition-colors"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 text-white rounded-lg font-medium hover:bg-blue-600 transition-colors"
                 >
                   <Plus size={18} /> Assign Site Visit
                 </button>
@@ -327,7 +329,7 @@ export default function SiteVisitsCalendar() {
                     value={leadSearch}
                     onChange={e => setLeadSearch(e.target.value)}
                     placeholder="Search by name or phone..."
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                     autoFocus
                   />
                   <div className="max-h-48 overflow-y-auto divide-y divide-gray-100">

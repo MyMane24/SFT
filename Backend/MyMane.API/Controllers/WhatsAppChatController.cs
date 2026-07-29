@@ -170,4 +170,32 @@ public class WhatsAppChatController : ControllerBase
 
         return Ok(result.OrderByDescending(x => ((dynamic)x).lastMessageTime).ToList());
     }
+
+    [HttpPost("complete-conversation")]
+    public async Task<IActionResult> CompleteConversation([FromBody] CompleteConversationDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Phone))
+            return BadRequest("Phone number is required");
+
+        var state = await _db.WhatsAppConversationStates
+            .FirstOrDefaultAsync(s => s.Phone == dto.Phone);
+
+        if (state != null)
+        {
+            state.Step = "idle";
+            state.CollectedPropertyType = null;
+            state.CollectedListingType = null;
+            state.CollectedLocation = null;
+            state.CollectedBudget = null;
+            state.UpdatedAt = DateTime.UtcNow;
+        }
+
+        await _db.SaveChangesAsync();
+        return Ok(new { success = true });
+    }
+}
+
+public class CompleteConversationDto
+{
+    public string Phone { get; set; } = string.Empty;
 }

@@ -67,10 +67,11 @@ interface CRSSectionRendererProps {
   onScheduleClick?: () => void;
   onReminderDateChange?: (date: string) => void;
   availableInventoryOptions?: Record<string, string[]>;
+  onLookupResult?: (result: { type: "found" | "new" | null; lead?: any }) => void;
 }
 
-export function CRSSectionRenderer({ section, values, onChange, errors, fieldOptionsOverrides, lockedFields, onScheduleClick, onReminderDateChange, availableInventoryOptions }: CRSSectionRendererProps) {
-  const visibleFields = section.fields.filter((f) => f.key !== "leadCategory" && (!f.visibleIf || f.visibleIf(values)));
+export function CRSSectionRenderer({ section, values, onChange, errors, fieldOptionsOverrides, lockedFields, onScheduleClick, onReminderDateChange, availableInventoryOptions, onLookupResult }: CRSSectionRendererProps) {
+  const visibleFields = section.fields.filter((f) => !f.visibleIf || f.visibleIf(values));
 
   const dynamicOverrides: Record<string, FieldOption[]> = { ...fieldOptionsOverrides };
   if (values.propertyCategory && !dynamicOverrides.bhkConfiguration) {
@@ -117,6 +118,7 @@ export function CRSSectionRenderer({ section, values, onChange, errors, fieldOpt
                   onScheduleClick={onScheduleClick}
                   onReminderDateChange={onReminderDateChange}
                   disabledOptions={availableInventoryOptions?.[field.key]}
+                  onLookupResult={onLookupResult}
                 />
             </div>
           );

@@ -64,6 +64,8 @@ builder.Services.AddScoped<WhatsAppSignatureValidator>();
 builder.Services.AddScoped<GcsService>();
 builder.Services.AddScoped<TokenService>();
 
+builder.Services.AddHostedService<FollowUpReminderService>();
+
 builder.Services.AddHttpClient<WhatsAppService>();
 builder.Services.AddHttpClient<WhatsAppApiService>();
 
@@ -106,6 +108,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<WhatsAppHub>("/hubs/whatsapp");
+app.MapHub<NotificationHub>("/hubs/notifications");
 
 // Run DB migrations + seeder at startup
 using (var scope = app.Services.CreateScope())

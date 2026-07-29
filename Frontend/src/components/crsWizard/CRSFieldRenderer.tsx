@@ -190,7 +190,7 @@ function CustomChipInput({ options, value, onChange, prefix, placeholder }: {
           {prefix && <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium pointer-events-none z-10">{prefix}</span>}
           <input ref={inputRef} type="number" value={value === CUSTOM_KEY ? "" : value}
             onChange={(e) => onChange(e.target.value)}
-            className={`w-[120px] px-3 py-1.5 text-sm border border-orange-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${prefix ? "pl-6" : ""}`}
+            className={`w-[120px] px-3 py-1.5 text-sm border border-orange-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${prefix ? "pl-6" : ""}`}
             placeholder={placeholder ?? "Enter"}
           />
         </div>
@@ -209,7 +209,7 @@ function DropdownSelect({ options, value, onChange, placeholder }: { options: Fi
       <select
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value || null)}
-        className="w-full appearance-none px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500 pr-8 cursor-pointer"
+        className="w-full appearance-none px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-400 pr-8 cursor-pointer"
       >
         <option value="">{placeholder ?? "Select..."}</option>
         {options.map((opt) => (
@@ -234,9 +234,10 @@ interface CRSFieldRendererProps {
   onReminderClick?: () => void;
   onReminderDateChange?: (date: string) => void;
   disabledOptions?: string[];
+  onLookupResult?: (result: { type: "found" | "new" | null; lead?: any }) => void;
 }
 
-export function CRSFieldRenderer({ field, value, onChange, error, optionsOverride, lockedFields, allValues, onScheduleClick, onReminderClick, onReminderDateChange, disabledOptions }: CRSFieldRendererProps) {
+export function CRSFieldRenderer({ field, value, onChange, error, optionsOverride, lockedFields, allValues, onScheduleClick, onReminderClick, onReminderDateChange, disabledOptions, onLookupResult }: CRSFieldRendererProps) {
   // bhkConfiguration — commercial shows sqft/sqmt input
   if (field.key === "bhkConfiguration") {
     const opts = optionsOverride ?? field.options ?? [];
@@ -249,11 +250,11 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
               onChange={(e) => { const unit = typeof value === "object" ? value?.unit ?? "sqft" : "sqft"; onChange({ area: e.target.value, unit }); }}
               onWheel={(e) => e.currentTarget.blur()}
               placeholder="Area"
-              className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
             <select value={typeof value === "object" ? value?.unit ?? "sqft" : "sqft"}
               onChange={(e) => { const area = typeof value === "object" ? value?.area ?? "" : value ?? ""; onChange({ area, unit: e.target.value }); }}
-              className="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900 bg-white"
+              className="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900 bg-white"
             >
               <option value="sqft">sqft</option>
               <option value="sqmt">sqmt</option>
@@ -412,7 +413,7 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
       {field.allowUndisclosed && (
         <label className="flex items-center gap-2 mt-2 cursor-pointer select-none">
           <input type="checkbox" checked={isNotDisclosed} onChange={(e) => onChange(e.target.checked ? NOT_DISCLOSED : "")}
-            className="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-orange-400" />
+            className="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-blue-400" />
           <span className="text-xs text-gray-500">Not shared</span>
         </label>
       )}
@@ -430,14 +431,14 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
       return (
         <div id={`field-${field.key}`}>
           <FieldLabel field={field} />
-          <MobileNumberInput value={value ?? ""} onChange={(val) => onChange(val)} label="" placeholder={field.placeholder ?? "98765 43210"} error={error} />
+          <MobileNumberInput value={value ?? ""} onChange={(val) => onChange(val)} label="" placeholder={field.placeholder ?? "98765 43210"} error={error} onLookupResult={onLookupResult} />
           {field.key === "whatsappNumber" && (
             <label className="flex items-center gap-2 mt-2 cursor-pointer select-none">
               <input type="checkbox" checked={value === allValues?.contactNumber}
                 onChange={(e) => {
                   onChange(e.target.checked ? (allValues?.contactNumber ?? "") : "");
                 }}
-                className="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-orange-400" />
+                className="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-blue-400" />
               <span className="text-xs text-gray-500">Same as contact number</span>
             </label>
           )}
@@ -476,7 +477,7 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
         <div id={`field-${field.key}`}>
           <FieldLabel field={field} />
           <textarea value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder={field.placeholder} rows={3}
-            className={`w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900 placeholder-gray-400 resize-none ${error ? "border-red-500" : "border-gray-300"}`} />
+            className={`w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900 placeholder-gray-400 resize-none ${error ? "border-red-500" : "border-gray-300"}`} />
           {error && <span className="text-xs text-red-600">{error}</span>}
         </div>
       );

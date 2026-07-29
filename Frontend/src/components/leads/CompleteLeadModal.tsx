@@ -56,7 +56,7 @@ export function CompleteLeadModal({ open, onClose, onConfirm }: CompleteLeadModa
                 onClick={() => setSelected(opt.value)}
                 className={`w-full text-left p-4 rounded-lg border-2 transition-all duration-200 ${
                   selected === opt.value
-                    ? "border-orange-400 bg-orange-50 shadow-sm"
+                    ? "border-blue-400 bg-blue-50 shadow-sm"
                     : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                 }`}
               >
@@ -77,7 +77,7 @@ export function CompleteLeadModal({ open, onClose, onConfirm }: CompleteLeadModa
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Add optional completion notes..."
                 rows={3}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-1 focus:ring-orange-400 focus:border-orange-400"
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400"
               />
             </div>
           </div>
@@ -95,7 +95,7 @@ export function CompleteLeadModal({ open, onClose, onConfirm }: CompleteLeadModa
               disabled={!selected}
               className={`px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors ${
                 selected
-                  ? "bg-orange-500 hover:bg-orange-600"
+                   ? "bg-blue-500 hover:bg-blue-600"
                   : "bg-gray-300 cursor-not-allowed"
               }`}
             >

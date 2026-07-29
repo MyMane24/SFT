@@ -106,7 +106,7 @@ export default function Register() {
               <input
                 type="tel"
                 placeholder="9999999999"
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400"
                 {...register("mobile")}
               />
             </div>
@@ -129,7 +129,7 @@ export default function Register() {
               <input
                 type="email"
                 placeholder="employee@mymane.com"
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400"
                 {...register("email")}
               />
             </div>
@@ -152,7 +152,7 @@ export default function Register() {
               <input
                 type="password"
                 placeholder="Create a password"
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400"
                 {...register("password")}
               />
             </div>
@@ -175,7 +175,7 @@ export default function Register() {
               <input
                 type="password"
                 placeholder="Repeat password"
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400"
                 {...register("confirmPassword")}
               />
             </div>

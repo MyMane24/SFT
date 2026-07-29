@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Phone, Search, CheckCircle, Loader2, AlertCircle } from "lucide-react";
+import { Phone, Search, CheckCircle, Loader2, AlertCircle, ExternalLink } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { apiService } from "../../services/api";
+import { useNavigate } from "react-router-dom";
 
 interface MobileNumberInputProps {
   value: string;
@@ -9,7 +10,7 @@ interface MobileNumberInputProps {
   label?: string;
   placeholder?: string;
   error?: string;
-  onLookupResult?: (result: "found" | "new" | null) => void;
+  onLookupResult?: (result: { type: "found" | "new" | null; lead?: any }) => void;
 }
 
 export function MobileNumberInput({
@@ -21,7 +22,9 @@ export function MobileNumberInput({
   onLookupResult,
 }: MobileNumberInputProps) {
   const { token } = useAuth();
+  const navigate = useNavigate();
   const [status, setStatus] = useState<"idle" | "searching" | "found" | "new" | "invalid">("idle");
+  const [foundLead, setFoundLead] = useState<any>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function formatDisplay(raw: string) {
@@ -31,15 +34,16 @@ export function MobileNumberInput({
   }
 
   async function checkCustomer(phone: string) {
-    if (!token) { setStatus("new"); onLookupResult?.("new"); return; }
+    if (!token) { setStatus("new"); onLookupResult?.({ type: "new" }); return; }
     try {
       const leads = await apiService.getLeads(token, { search: phone });
-      const exists = Array.isArray(leads) && leads.some(l => l.mobileNumber === phone);
-      setStatus(exists ? "found" : "new");
-      onLookupResult?.(exists ? "found" : "new");
+      const match = Array.isArray(leads) ? leads.find(l => l.mobileNumber === phone) : null;
+      setFoundLead(match || null);
+      setStatus(match ? "found" : "new");
+      onLookupResult?.(match ? { type: "found", lead: match } : { type: "new" });
     } catch {
       setStatus("new");
-      onLookupResult?.("new");
+      onLookupResult?.({ type: "new" });
     }
   }
 
@@ -54,7 +58,7 @@ export function MobileNumberInput({
       timerRef.current = setTimeout(() => checkCustomer(raw), 600);
     } else {
       setStatus(raw.length > 0 && raw.length < 10 ? "invalid" : "idle");
-      onLookupResult?.(null);
+      onLookupResult?.({ type: null });
     }
   }
 
@@ -76,6 +80,16 @@ export function MobileNumberInput({
           <span className="flex items-center gap-1.5 text-xs text-emerald-600 mt-1.5">
             <CheckCircle size={12} />
             Existing customer found
+            {foundLead?.id && (
+              <button
+                type="button"
+                onClick={() => navigate(`/lead/${foundLead.id}`)}
+                className="inline-flex items-center gap-0.5 text-blue-600 hover:text-blue-800 hover:underline ml-1"
+                title="View lead details"
+              >
+                <ExternalLink size={12} />
+              </button>
+            )}
           </span>
         );
       case "new":
@@ -106,7 +120,7 @@ export function MobileNumberInput({
               ? "border-red-500 focus:ring-red-500"
               : status === "found"
               ? "border-emerald-400 focus:ring-emerald-500"
-              : "border-gray-300 focus:ring-orange-500"
+              : "border-gray-300 focus:ring-blue-400"
           }`}
         />
       </div>

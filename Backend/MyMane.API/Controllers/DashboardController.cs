@@ -48,6 +48,15 @@ public sealed class DashboardController : ControllerBase
             .Where(l => l.FollowUpDate != null && l.FollowUpDate >= today && l.FollowUpDate < tomorrow)
             .Select(l => new { l.Id, l.Name, l.MobileNumber, l.LeadNumber, l.FollowUpDate, l.Status })
             .ToListAsync(ct);
+        var overdueFollowUps = await dbContext.Leads.CountAsync(l =>
+            l.FollowUpDate != null && l.FollowUpDate < today
+            && l.Status != LeadStatus.Lost && l.Status != LeadStatus.Closed && l.Status != LeadStatus.Paid, ct);
+        var overdueFollowUpLeads = await dbContext.Leads
+            .Where(l => l.FollowUpDate != null && l.FollowUpDate < today
+                && l.Status != LeadStatus.Lost && l.Status != LeadStatus.Closed && l.Status != LeadStatus.Paid)
+            .Select(l => new { l.Id, l.Name, l.MobileNumber, l.LeadNumber, l.FollowUpDate, l.Status, l.AssignedToUserId })
+            .OrderBy(l => l.FollowUpDate)
+            .ToListAsync(ct);
         var conversionRatio = totalLeads > 0
             ? (double)paidLeads / totalLeads * 100
             : 0;
@@ -72,6 +81,8 @@ public sealed class DashboardController : ControllerBase
             Revenue = revenue,
             ActiveFollowUps = activeFollowUps,
             FollowUpLeads = followUpLeads,
+            OverdueFollowUps = overdueFollowUps,
+            OverdueFollowUpLeads = overdueFollowUpLeads,
             ConversionRatio = Math.Round(conversionRatio, 1),
             SourcePerformance = sourcePerformance
         });

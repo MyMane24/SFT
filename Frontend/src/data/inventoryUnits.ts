@@ -7,6 +7,8 @@ export interface InventoryUnit {
   facing: string;
   parkingLots: number;
   status: "available" | "pending" | "sold";
+  buyerName?: string;
+  buyerPhone?: string;
 }
 
 export const FLOOR_SUMMARY = [

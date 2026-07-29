@@ -38,6 +38,7 @@ function formatValue(field: any, value: any): string {
   if (field.type === "yesno") return value ? "Yes" : "No";
   if (field.options && OPTION_LABELS[field.key]?.[value]) return OPTION_LABELS[field.key][value];
   if (field.unit) return `${value} ${field.unit}`;
+  if (typeof value === "object" && value !== null && "area" in value && "unit" in value) return `${value.area} ${value.unit}`;
   return String(value);
 }
 
@@ -249,7 +250,7 @@ export function CRSReview({ values, completion: completionProp, onEditSection, o
                   type="button"
                   onClick={() => onEditSection(sectionResult.id)}
                   aria-label={`Edit ${sectionResult.label} section`}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-600 hover:text-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-400/40 rounded px-2 py-1 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-600 hover:text-orange-700 focus:outline-none focus:ring-2 focus:ring-blue-400/40 rounded px-2 py-1 transition-colors"
                 >
                   <Pencil size={14} aria-hidden="true" />
                   Edit Section

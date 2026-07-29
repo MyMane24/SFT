@@ -153,7 +153,7 @@ export function PreScheduleModal({ open, onClose, onConfirm, leadName }: Props) 
                     setSelectedAssociate(val);
                     setSelectedAssociateName(fieldAssociates.find((fa: any) => fa.id === val)?.fullName || "");
                   }}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                 >
                   <option value={0}>Select executive...</option>
                   {fieldAssociates.map((fa: any) => (
@@ -171,7 +171,7 @@ export function PreScheduleModal({ open, onClose, onConfirm, leadName }: Props) 
                   value={selectedDate}
                   min={new Date().toISOString().split("T")[0]}
                   onChange={e => setSelectedDate(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                 />
               </div>
 
@@ -259,7 +259,7 @@ export function PreScheduleModal({ open, onClose, onConfirm, leadName }: Props) 
                   onChange={e => setMeetingPoint(e.target.value)}
                   placeholder={`${PROJECT.name} site entrance...`}
                   rows={2}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
                 />
               </div>
 
@@ -270,7 +270,7 @@ export function PreScheduleModal({ open, onClose, onConfirm, leadName }: Props) 
                   onChange={e => setRemarks(e.target.value)}
                   placeholder="Optional notes..."
                   rows={2}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
                 />
               </div>
             </>
@@ -284,7 +284,7 @@ export function PreScheduleModal({ open, onClose, onConfirm, leadName }: Props) 
           <button
             onClick={handleConfirm}
             disabled={loading || !selectedAssociate || selectedHour === null || !meetingPoint.trim()}
-            className="px-5 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="px-5 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             Confirm Visit
           </button>

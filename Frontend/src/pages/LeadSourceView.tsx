@@ -162,7 +162,7 @@ export default function LeadSourceView() {
         if (row.sourceType === "requirement") {
           return (
             <button onClick={() => setViewReq(row.rawData)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 transition-all">
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 transition-all">
               <Eye size={14} /> View
             </button>
           );
@@ -170,14 +170,14 @@ export default function LeadSourceView() {
         if (row.sourceType === "whatsapp") {
           return (
             <button onClick={() => setViewWa(row.rawData)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 transition-all">
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 transition-all">
               <Eye size={14} /> View
             </button>
           );
         }
         return (
           <button onClick={() => navigate(`/lead/${row.id}`, { state: { status, source } })}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 transition-all">
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 transition-all">
             <Eye size={14} /> View
           </button>
         );
@@ -195,9 +195,9 @@ export default function LeadSourceView() {
         </div>
       )}
       <nav className="flex items-center gap-2 text-sm text-gray-500">
-        <Link to="/dashboard" className="hover:text-orange-600 transition-colors">Dashboard</Link>
+        <Link to="/dashboard" className="hover:text-blue-600 transition-colors">Dashboard</Link>
         <span>&gt;</span>
-        <Link to={basePath} className="hover:text-orange-600 transition-colors">{statusTitle}</Link>
+        <Link to={basePath} className="hover:text-blue-600 transition-colors">{statusTitle}</Link>
         <span>&gt;</span>
         <span className="text-gray-900 font-medium">{sourceLabel}</span>
       </nav>
@@ -207,7 +207,7 @@ export default function LeadSourceView() {
           <p className="text-gray-500">View all {sourceLabel.toLowerCase()} {statusTitle.toLowerCase()}.</p>
         </div>
         <button onClick={() => navigate(basePath)}
-          className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-orange-600 hover:-translate-x-0.5 transition-all duration-200">
+          className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 hover:-translate-x-0.5 transition-all duration-200">
           <ArrowLeft size={16} /> Back to {statusTitle}
         </button>
       </div>

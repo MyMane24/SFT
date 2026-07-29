@@ -61,7 +61,7 @@ export function CRSSubmitDialog({ completion, onConfirm, onCancel, onEditField }
             type="button"
             onClick={onCancel}
             aria-label="Close dialog"
-            className="p-1.5 rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-orange-400/40 transition-colors"
+            className="p-1.5 rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-400/40 transition-colors"
           >
             <X size={20} className="text-gray-400" aria-hidden="true" />
           </button>
@@ -76,7 +76,7 @@ export function CRSSubmitDialog({ completion, onConfirm, onCancel, onEditField }
             </span>
             <div className="w-40 h-2.5 bg-gray-100 rounded-full overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-300 ${completion.isReady ? "bg-emerald-500" : "bg-orange-500"}`}
+                className={`h-full rounded-full transition-all duration-300 ${completion.isReady ? "bg-emerald-500" : "bg-blue-500"}`}
                 style={{ width: `${completion.percentage}%` }}
               />
             </div>
@@ -141,7 +141,7 @@ export function CRSSubmitDialog({ completion, onConfirm, onCancel, onEditField }
             type="button"
             onClick={onCancel}
             aria-label="Cancel submission"
-            className="px-5 py-2.5 text-[15px] font-medium text-gray-700 border border-gray-300 rounded-xl hover:bg-gray-50 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-400/40 transition-colors"
+            className="px-5 py-2.5 text-[15px] font-medium text-gray-700 border border-gray-300 rounded-xl hover:bg-gray-50 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400/40 transition-colors"
           >
             Cancel
           </button>

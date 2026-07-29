@@ -53,17 +53,17 @@ export function StatusDropdown({ stage, stageValue, leadId, allowedStages, onSta
   return (
     <div className="relative inline-block" ref={ref}>
       <button type="button" onClick={() => setOpen(!open)} disabled={updating}
-        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${currentColor} hover:ring-2 hover:ring-orange-300 transition-all cursor-pointer`}>
+        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${currentColor} hover:ring-2 hover:ring-blue-300 transition-all cursor-pointer`}>
         {updating ? "Updating..." : stage}
         <svg className={`w-3 h-3 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
       </button>
       {open && (
-        <div className="absolute z-50 top-full left-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+        <div className="absolute z-50 top-full left-0 mt-1 w-48 bg-white border border-blue-100/60 rounded-lg shadow-lg py-1">
           {allowedStages.map(s => {
             const colorClass = STAGE_COLORS[s] || "bg-gray-100 text-gray-600";
             return (
               <button key={s} onClick={() => handleSelect(s)}
-                className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-gray-50 transition-colors ${s === stageValue ? "font-semibold" : ""}`}>
+                className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-blue-50 transition-colors ${s === stageValue ? "font-semibold" : ""}`}>
                 <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${colorClass}`}>{STAGE_LABELS[s] || `Status ${s}`}</span>
               </button>
             );

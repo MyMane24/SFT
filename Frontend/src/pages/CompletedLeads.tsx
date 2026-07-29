@@ -190,23 +190,22 @@ export default function CompletedLeads() {
       {/* Table */}
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm table-fixed">
             <thead>
               <tr className="border-b border-gray-200">
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[100px]">ID</th>
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Name</th>
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Phone</th>
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Source</th>
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Status</th>
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Assigned To</th>
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Created</th>
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[120px]"></th>
+                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[110px]">ID</th>
+                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[180px]">Name</th>
+                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[130px]">Phone</th>
+                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[100px]">Source</th>
+                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[120px]">Status</th>
+                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[110px]">Created</th>
+                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[130px]"></th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-20">
+                  <td colSpan={7} className="px-4 py-20">
                     <div className="flex items-center justify-center gap-2 text-gray-400">
                       <div className="w-5 h-5 border-2 border-gray-300 border-t-orange-500 rounded-full animate-spin" />
                       <span>Loading leads...</span>
@@ -215,7 +214,7 @@ export default function CompletedLeads() {
                 </tr>
               ) : filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={8}>
+                  <td colSpan={7}>
                     <div className="flex flex-col items-center justify-center py-16">
                       <Clock size={40} className="text-gray-300 mb-3" />
                       <p className="text-gray-900 font-medium">No completed leads</p>
@@ -241,12 +240,11 @@ export default function CompletedLeads() {
                     <td className="px-4 py-3">
                       <StatusBadge stageValue={row.stageValue} stage={row.stage} leadId={row.id} onStageChange={handleStageChange} />
                     </td>
-                    <td className="px-4 py-3 text-xs text-gray-500">{row.assignedFE}</td>
                     <td className="px-4 py-3 text-xs text-gray-500">{row.createdOn}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1">
                         <button onClick={() => navigate(`/lead/${row.id}`)}
-                          className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-500 rounded-md hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                          className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-500 rounded-md hover:bg-orange-50 hover:text-blue-600 transition-colors">
                           <Eye size={13} /> View
                         </button>
                         <button onClick={() => handleDeleteLead(row.id)}

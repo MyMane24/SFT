@@ -22,7 +22,7 @@ const STAGE_LABELS: Record<number, string> = {
 function KpiCard({ icon, title, value, description, color, onClick }: { icon: React.ReactNode; title: string; value: number; description: string; color: string; onClick?: () => void }) {
   return (
     <div onClick={onClick} role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined}
-      className={`bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden ${onClick ? "cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-1 hover:ring-orange-300 focus:outline-none focus:ring-2 focus:ring-orange-400" : ""}`}>
+      className={`bg-white rounded-lg border border-blue-100/60 shadow-sm overflow-hidden ${onClick ? "cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-1 hover:ring-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400" : ""}`}>
       <div className="px-6 py-4">
         <div className="flex items-start justify-between">
           <div>
@@ -40,7 +40,7 @@ function KpiCard({ icon, title, value, description, color, onClick }: { icon: Re
 function SourceCard({ icon, name, count, color, onClick }: { icon: React.ReactNode; name: string; count: number; color: string; onClick?: () => void }) {
   return (
     <div onClick={onClick} role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined}
-      className={`flex items-center gap-3 p-3 rounded-lg ${color} ${onClick ? "cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-1 hover:ring-orange-300 focus:outline-none focus:ring-2 focus:ring-orange-400" : ""}`}>
+      className={`flex items-center gap-3 p-3 rounded-lg ${color} ${onClick ? "cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-1 hover:ring-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400" : ""}`}>
       <div className="p-2 rounded-lg bg-white/80">{icon}</div>
       <div>
         <p className="text-sm font-medium text-gray-900">{name}</p>
@@ -53,7 +53,7 @@ function SourceCard({ icon, name, count, color, onClick }: { icon: React.ReactNo
 function WorkWidget({ icon, label, value, color, onClick }: { icon: React.ReactNode; label: string; value: number; color: string; onClick?: () => void }) {
   return (
     <div onClick={onClick} role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined}
-      className={`flex items-center gap-3 p-3 rounded-lg bg-gray-50 ${onClick ? "cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-1 hover:ring-orange-300 focus:outline-none focus:ring-2 focus:ring-orange-400" : ""}`}>
+      className={`flex items-center gap-3 p-3 rounded-lg bg-gray-50 ${onClick ? "cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-1 hover:ring-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400" : ""}`}>
       <div className={`p-2 rounded-lg ${color}`}>{icon}</div>
       <div>
         <p className="text-sm font-medium text-gray-900">{label}</p>
@@ -68,6 +68,8 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
   const navigate = useNavigate();
   const [data, setData] = useState({ total: 0, pending: 0, completed: 0, newToday: 0, followUps: 0, siteVisits: 0, hotLeads: 0, warmLeads: 0, sources: { website: 0, whatsapp: 0, telephony: 0, social: 0 } });
   const [followUpLeads, setFollowUpLeads] = useState<{ id: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; status: number }[]>([]);
+  const [overdueFollowUpLeads, setOverdueFollowUpLeads] = useState<{ id: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; status: number }[]>([]);
+  const [overdueCount, setOverdueCount] = useState(0);
   const [reportLoading, setReportLoading] = useState<string | null>(null);
 
   const handleGenerateReport = async (period: "today" | "weekly" | "monthly") => {
@@ -97,10 +99,15 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       const sources = { website: 0, whatsapp: 0, telephony: 0, social: 0 };
       arr.forEach(l => {
         const ch = (l.sourceChannel || "").toLowerCase();
-        if (ch in sources) (sources as any)[ch]++;
+        if (ch === "website") sources.website++;
+        else if (ch === "whatsapp") sources.whatsapp++;
+        else if (ch === "telephony" || ch === "call" || ch === "phone") sources.telephony++;
+        else if (ch === "social" || ch === "meta" || ch === "instagram" || ch === "facebook") sources.social++;
       });
       setData({ total, pending, completed, newToday: newToday || 0, followUps: arr.filter(l => l.followUpDate).length, siteVisits: arr.filter(l => { const s = normalizeStatus(l.status); return s === 4 || s === 5; }).length, hotLeads: arr.filter(l => normalizeStatus(l.quality) === 3).length, warmLeads: arr.filter(l => normalizeStatus(l.quality) === 2).length, sources });
-    }).catch(() => {});
+    }).catch((err) => {
+      console.error("Failed to fetch leads for CRS dashboard", err);
+    });
     return () => controller.abort();
   }, [token]);
 
@@ -114,7 +121,11 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
     }).then(r => r.json()).then((d: any) => {
       if (controller.signal.aborted) return;
       setFollowUpLeads(d.followUpLeads ?? []);
-    }).catch(() => {});
+      setOverdueFollowUpLeads(d.overdueFollowUpLeads ?? []);
+      setOverdueCount(d.overdueFollowUps ?? 0);
+    }).catch((err) => {
+      console.error("Failed to fetch dashboard summary", err);
+    });
     return () => controller.abort();
   }, [token]);
 
@@ -141,6 +152,9 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       </Card>
       <Card title="Today's Work">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          {overdueCount > 0 && (
+            <WorkWidget icon={<Flame className="w-5 h-5 text-red-600" />} label="Overdue Follow-ups" value={overdueCount} color="bg-red-100" onClick={() => navigate("/leads")} />
+          )}
           <WorkWidget icon={<CalendarCheck className="w-5 h-5 text-blue-600" />} label="Follow Ups Today" value={followUpLeads.length} color="bg-blue-100" onClick={() => navigate("/pending-leads")} />
           <WorkWidget icon={<Flame className="w-5 h-5 text-red-600" />} label="Hot Leads" value={data.hotLeads} color="bg-red-100" onClick={() => navigate("/pending-leads")} />
           <WorkWidget icon={<Sun className="w-5 h-5 text-yellow-600" />} label="Warm Leads" value={data.warmLeads} color="bg-yellow-100" onClick={() => navigate("/pending-leads")} />
@@ -151,14 +165,36 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
             <div className="space-y-2">
               {followUpLeads.map((lead) => (
                 <div key={lead.id} onClick={() => navigate(`/lead/${lead.id}`)}
-                  className="flex items-center justify-between p-3 rounded-lg bg-orange-50 border border-orange-200 cursor-pointer hover:bg-orange-100 transition-colors">
+                  className="flex items-center justify-between p-3 rounded-lg bg-blue-50 border border-blue-100 cursor-pointer hover:bg-blue-100 transition-colors">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center text-[13px] font-bold text-orange-700">
+                    <div className="w-8 h-8 rounded-full bg-blue-200 flex items-center justify-center text-[13px] font-bold text-blue-700">
                       {lead.name?.charAt(0)?.toUpperCase() || "?"}
                     </div>
                     <div>
                       <p className="text-sm font-medium text-gray-900">{lead.name}</p>
                       <p className="text-xs text-gray-500">{lead.leadNumber} · {lead.mobileNumber}</p>
+                    </div>
+                  </div>
+                  <ChevronRight size={16} className="text-gray-400" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {overdueFollowUpLeads.length > 0 && (
+          <div className="mt-4">
+            <h4 className="text-sm font-semibold text-red-700 mb-3">Overdue Follow-ups</h4>
+            <div className="space-y-2">
+              {overdueFollowUpLeads.map((lead) => (
+                <div key={lead.id} onClick={() => navigate(`/lead/${lead.id}`)}
+                  className="flex items-center justify-between p-3 rounded-lg bg-red-50 border border-red-200 cursor-pointer hover:bg-red-100 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-red-200 flex items-center justify-center text-[13px] font-bold text-red-700">
+                      {lead.name?.charAt(0)?.toUpperCase() || "?"}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{lead.name}</p>
+                      <p className="text-xs text-gray-500">{lead.leadNumber} · Due {lead.followUpDate ? new Date(lead.followUpDate).toLocaleDateString("en-IN") : "N/A"}</p>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-gray-400" />
@@ -192,9 +228,9 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
           <button
             onClick={() => handleGenerateReport("weekly")}
             disabled={reportLoading !== null}
-            className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:bg-orange-50 hover:border-orange-200 transition-all duration-200 text-left group disabled:opacity-50"
+            className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 text-left group disabled:opacity-50"
           >
-            <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600 group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform">
               {reportLoading === "weekly" ? <Loader2 size={18} className="animate-spin" /> : <BarChart3 size={18} />}
             </div>
             <div>

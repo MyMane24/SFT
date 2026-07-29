@@ -72,6 +72,27 @@ public class NotificationsController : ControllerBase
         return Ok(new { message = "Marked as read" });
     }
 
+    [HttpPut("read-all/{userId}")]
+    public async Task<IActionResult> MarkAllAsRead(int userId)
+    {
+        var notifs = await _db.Notifications
+            .Where(n => n.UserId == userId && !n.IsRead)
+            .ToListAsync();
+
+        foreach (var n in notifs)
+            n.IsRead = true;
+
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "All marked as read" });
+    }
+
+    [HttpGet("unread-count/{userId}")]
+    public async Task<IActionResult> UnreadCount(int userId)
+    {
+        var count = await _db.Notifications.CountAsync(n => n.UserId == userId && !n.IsRead);
+        return Ok(new { count });
+    }
+
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteNotification(int id)
     {

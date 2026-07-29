@@ -90,48 +90,59 @@ public class WhatsAppSendController : ControllerBase
             return BadRequest("Lead not found.");
 
         var phone = PhoneNormalizer.Normalize(lead.MobileNumber);
-
         var type = dto.Type.ToLowerInvariant();
 
         string waMessageId;
 
-        if (type == "site_location")
+        try
         {
-            var locationUrl = _config["LeadDocuments:SiteLocationUrl"];
-            if (string.IsNullOrWhiteSpace(locationUrl))
-                return BadRequest("Site location URL not configured.");
-
-            var message = $"📍 Site Location - S F Towers\n\nView on Google Maps:\n{locationUrl}";
-            waMessageId = await _whatsAppService.SendTextMessageAsync(phone, message);
-        }
-        else
-        {
-            var documentUrl = type switch
+            var templateName = type switch
             {
-                "brochure" => _config["LeadDocuments:BrochureUrl"],
-                "rera" => _config["LeadDocuments:ReraDocumentUrl"],
-                _ => null
+                "brochure" => "send_brochure",
+                "rera" => "send_rera1",
+                "site_location" => "send_location",
+                _ => (string?)null
             };
 
-            if (string.IsNullOrWhiteSpace(documentUrl))
+            if (string.IsNullOrWhiteSpace(templateName))
                 return BadRequest($"Invalid document type: {dto.Type}");
 
-            var fileName = type switch
+            waMessageId = type switch
             {
-                "brochure" => "MyMane_Brochure.pdf",
-                "rera" => "RERA_Details.pdf",
-                _ => "document.pdf"
-            };
+                "brochure" => await _whatsAppService.SendTemplateMessageAsync(
+                    phone, templateName, "en",
+                    lead.Name,
+                    _config["LeadDocuments:BrochureUrl"],
+                    "SF_Towers_Brochure.pdf"),
 
-            waMessageId = await _whatsAppService.SendDocumentAsync(phone, documentUrl, fileName);
+                "rera" => await _whatsAppService.SendTemplateMessageAsync(
+                    phone, templateName, "en",
+                    lead.Name,
+                    _config["LeadDocuments:ReraDocumentUrl"],
+                    "RERA_Document.pdf"),
+
+                "site_location" => await _whatsAppService.SendTemplateMessageAsync(
+                    phone, templateName, "en",
+                    lead.Name),
+
+                _ => throw new InvalidOperationException($"Unknown type: {type}")
+            };
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(502, new
+            {
+                success = false,
+                message = $"Failed to send '{type}' via WhatsApp: {ex.Message}"
+            });
         }
 
         var chat = new WhatsAppMessage
         {
             PhoneNumber = phone,
             Direction = "OUT",
-            MessageType = type == "site_location" ? "text" : "document",
-            MessageBody = $"Sent {type} to lead {lead.Name}",
+            MessageType = "template",
+            MessageBody = $"Sent {type} template to {lead.Name}",
             WaMessageId = waMessageId,
             CreatedAt = DateTime.UtcNow
         };

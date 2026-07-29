@@ -11,20 +11,20 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       className={`
-        bg-white rounded-lg border border-gray-200 shadow-sm
+        bg-white rounded-xl border border-blue-100/60 shadow-sm
         ${className}
       `}
       {...props}
     >
       {(title || description) && (
-        <div className="px-7 py-5 border-b border-gray-200 rounded-t-lg">
-          {title && <h3 className="text-[28px] font-semibold text-gray-900 leading-tight">{title}</h3>}
+        <div className="px-7 py-5 border-b border-blue-100/60 rounded-t-xl">
+          {title && <h3 className="text-[28px] font-semibold text-blue-900 leading-tight">{title}</h3>}
           {description && <p className="text-base text-gray-500 mt-1">{description}</p>}
         </div>
       )}
       <div className="px-7 py-5">{children}</div>
       {footer && (
-        <div className="px-7 py-5 bg-gray-50 border-t border-gray-200">
+        <div className="px-7 py-5 bg-brand-50 border-t border-blue-100/60 rounded-b-xl">
           {footer}
         </div>
       )}

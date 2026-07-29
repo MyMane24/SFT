@@ -13,6 +13,7 @@ namespace MyMane.API.Controllers;
 
 [ApiController]
 [Route("api/whatsapp/webhook")]
+[Route("webhook/chakra-whatsapp-inbound")]
 public class WhatsAppWebhookController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -20,7 +21,7 @@ public class WhatsAppWebhookController : ControllerBase
     private readonly IHubContext<WhatsAppHub> _hub;
     private readonly IActivityLogger _activityLogger;
     private readonly WhatsAppService _whatsAppService;
-    private readonly WhatsAppSignatureValidator _signatureValidator;
+    private readonly ILogger<WhatsAppWebhookController> _logger;
 
     public WhatsAppWebhookController(
         AppDbContext db,
@@ -28,14 +29,14 @@ public class WhatsAppWebhookController : ControllerBase
         IHubContext<WhatsAppHub> hub,
         IActivityLogger activityLogger,
         WhatsAppService whatsAppService,
-        WhatsAppSignatureValidator signatureValidator)
+        ILogger<WhatsAppWebhookController> logger)
     {
         _db = db;
         _config = config;
         _hub = hub;
         _activityLogger = activityLogger;
         _whatsAppService = whatsAppService;
-        _signatureValidator = signatureValidator;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -53,17 +54,34 @@ public class WhatsAppWebhookController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> ReceiveMessage([FromBody] JsonElement payload)
+    public async Task<IActionResult> ReceiveMessage()
     {
         try
         {
-            var signature = Request.Headers["x-hub-signature-256"].FirstOrDefault();
+            Request.EnableBuffering();
             var rawBody = await new StreamReader(Request.Body).ReadToEndAsync();
+            Request.Body.Position = 0;
 
-            if (!_signatureValidator.IsValid(signature, rawBody))
-                return Unauthorized();
+            using var doc = JsonDocument.Parse(rawBody);
+            var root = doc.RootElement;
 
-            if (!payload.TryGetProperty("entry", out var entries))
+            var signature = Request.Headers["x-hub-signature-256"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(signature))
+            {
+                var appSecret = _config["WhatsApp:AppSecret"];
+                if (string.IsNullOrWhiteSpace(appSecret))
+                {
+                    _logger.LogWarning("WhatsApp AppSecret not configured, skipping signature validation");
+                }
+                else
+                {
+                    var validator = new WhatsAppSignatureValidator(_config);
+                    if (!validator.IsValid(signature, rawBody))
+                        return Unauthorized();
+                }
+            }
+
+            if (!root.TryGetProperty("entry", out var entries))
                 return Ok();
 
             foreach (var entry in entries.EnumerateArray())
@@ -145,8 +163,7 @@ public class WhatsAppWebhookController : ControllerBase
         }
         catch (Exception ex)
         {
-            Console.WriteLine("WhatsApp webhook error:");
-            Console.WriteLine(ex);
+            _logger.LogError(ex, "WhatsApp webhook error");
             return Ok();
         }
     }
@@ -442,7 +459,7 @@ public class WhatsAppWebhookController : ControllerBase
             PhoneNumber = phone,
             Direction = "OUT",
             MessageType = messageType,
-            MessageBody = "[Bot reply]",
+            MessageBody = $"[Bot] {messageType}",
             WaMessageId = waMessageId,
             CreatedAt = DateTime.UtcNow,
             UserId = user?.Id,

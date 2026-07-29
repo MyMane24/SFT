@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, ChevronDown, ChevronUp, X, Filter, Compass, User, Phone, Trophy, Layers, Target } from "lucide-react";
+import { Building2, ChevronDown, ChevronUp, X, Filter, Compass, User, Phone, Trophy, Layers, Target, Loader2 } from "lucide-react";
 import { INVENTORY_UNITS, InventoryUnit } from "../data/inventoryUnits";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
@@ -27,10 +27,33 @@ export default function Inventory() {
   const [filterType, setFilterType] = useState<string>("all");
   const [showMostEnquired, setShowMostEnquired] = useState(false);
   const [leads, setLeads] = useState<any[]>([]);
+  const [isUpdating, setIsUpdating] = useState<number | null>(null);
+
+  const [soldModalSlNo, setSoldModalSlNo] = useState<number | null>(null);
+  const [buyerName, setBuyerName] = useState("");
+  const [buyerPhone, setBuyerPhone] = useState("");
 
   useEffect(() => {
     if (!token) return;
-    apiService.getLeads(token).then(setLeads).catch(() => {});
+    apiService.getInventoryUnits(token).then((apiUnits: any[]) => {
+      if (!apiUnits || apiUnits.length === 0) return;
+      const statusMap = new Map(apiUnits.map((u) => [u.slNo, u]));
+      setUnits((prev) =>
+        prev.map((u) => {
+          const apiU = statusMap.get(u.slNo);
+          return apiU ? { ...u, status: apiU.status, buyerName: apiU.buyerName, buyerPhone: apiU.buyerPhone } : u;
+        }),
+      );
+    }).catch((err) => {
+      console.error("Failed to fetch inventory from API, using local data", err);
+    });
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    apiService.getLeads(token).then(setLeads).catch((err) => {
+      console.error("Failed to fetch leads for inventory", err);
+    });
   }, [token]);
 
   const stats = useMemo(() => {
@@ -70,11 +93,40 @@ export default function Inventory() {
     });
   }
 
-  function handleStatusChange(slNo: number, newStatus: "available" | "pending" | "sold") {
-    setUnits((prev) => prev.map((u) => (u.slNo === slNo ? { ...u, status: newStatus } : u)));
-    if (selectedUnit?.slNo === slNo) {
-      setSelectedUnit((prev) => (prev ? { ...prev, status: newStatus } : null));
+  async function doStatusChange(slNo: number, newStatus: "available" | "pending" | "sold", buyerNameVal?: string, buyerPhoneVal?: string) {
+    if (!token || isUpdating !== null) return;
+    setIsUpdating(slNo);
+    try {
+      const updated = await apiService.updateInventoryUnitStatus(token, slNo, newStatus, buyerNameVal, buyerPhoneVal) as any;
+      setUnits((prev) => prev.map((u) =>
+        u.slNo === slNo ? { ...u, status: newStatus, buyerName: updated.buyerName, buyerPhone: updated.buyerPhone } : u,
+      ));
+      if (selectedUnit?.slNo === slNo) {
+        setSelectedUnit((prev) =>
+          prev ? { ...prev, status: newStatus, buyerName: updated.buyerName, buyerPhone: updated.buyerPhone } : null,
+        );
+      }
+    } catch (err) {
+      console.error("Failed to update unit status", err);
+    } finally {
+      setIsUpdating(null);
     }
+  }
+
+  function handleStatusChange(slNo: number, newStatus: "available" | "pending" | "sold") {
+    if (newStatus === "sold") {
+      setSoldModalSlNo(slNo);
+      setBuyerName("");
+      setBuyerPhone("");
+      return;
+    }
+    doStatusChange(slNo, newStatus);
+  }
+
+  async function handleConfirmSold() {
+    if (soldModalSlNo === null) return;
+    await doStatusChange(soldModalSlNo, "sold", buyerName, buyerPhone);
+    setSoldModalSlNo(null);
   }
 
   const floors = Object.keys(filteredFloors).map(Number).sort((a, b) => b - a);
@@ -266,6 +318,9 @@ export default function Inventory() {
                       <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${UNIT_TYPE_BADGE[unit.unitType]?.bg} ${UNIT_TYPE_BADGE[unit.unitType]?.text}`}>
                         {unit.unitType}
                       </span>
+                      {unit.status === "sold" && (
+                        <span className="ml-1 text-[10px] font-bold text-red-600">SOLD</span>
+                      )}
                     </div>
                     <p className="font-bold text-sm" style={{ color: "#367EC1" }}>{unit.unitNo}</p>
                     <p className="text-[11px] text-gray-400 mt-0.5">Floor {unit.floorNo}</p>
@@ -274,6 +329,11 @@ export default function Inventory() {
                       <p className="text-[11px] text-gray-400 flex items-center gap-0.5 mt-0.5">
                         <Compass size={10} />
                         {unit.facing}
+                      </p>
+                    )}
+                    {unit.status === "sold" && unit.buyerName && (
+                      <p className="text-[11px] text-red-700 font-medium mt-1 truncate" title={unit.buyerName}>
+                        {unit.buyerName}
                       </p>
                     )}
                   </button>
@@ -335,19 +395,27 @@ export default function Inventory() {
                               {leadCounts[unit.slNo]}
                             </span>
                           )}
-                          <div className="flex items-center justify-between mb-1.5">
-                            <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${UNIT_TYPE_BADGE[unit.unitType]?.bg} ${UNIT_TYPE_BADGE[unit.unitType]?.text}`}>
-                              {unit.unitType}
-                            </span>
-                          </div>
-                          <p className="font-bold text-sm" style={{ color: "#367EC1" }}>{unit.unitNo}</p>
-                          <p className="text-[11px] text-gray-400 mt-0.5">{unit.carpetArea} sqft</p>
-                          {unit.facing && (
-                            <p className="text-[11px] text-gray-400 flex items-center gap-0.5 mt-0.5">
-                              <Compass size={10} />
-                              {unit.facing}
-                            </p>
-                          )}
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${UNIT_TYPE_BADGE[unit.unitType]?.bg} ${UNIT_TYPE_BADGE[unit.unitType]?.text}`}>
+                        {unit.unitType}
+                      </span>
+                      {unit.status === "sold" && (
+                        <span className="text-[10px] font-bold text-red-600">SOLD</span>
+                      )}
+                    </div>
+                    <p className="font-bold text-sm" style={{ color: "#367EC1" }}>{unit.unitNo}</p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">{unit.carpetArea} sqft</p>
+                    {unit.facing && (
+                      <p className="text-[11px] text-gray-400 flex items-center gap-0.5 mt-0.5">
+                        <Compass size={10} />
+                        {unit.facing}
+                      </p>
+                    )}
+                    {unit.status === "sold" && unit.buyerName && (
+                      <p className="text-[11px] text-red-700 font-medium mt-1 truncate" title={unit.buyerName}>
+                        {unit.buyerName}
+                      </p>
+                    )}
                         </button>
                       );
                     })}
@@ -381,19 +449,21 @@ export default function Inventory() {
               <div>
                 <p className="text-sm text-gray-500 mb-2">Status</p>
                 <div className="flex gap-2">
-                  {(["available", "pending", "sold"] as const).map((s) => {
+                    {(["available", "pending", "sold"] as const).map((s) => {
                     const isActive = selectedUnit.status === s;
+                    const isLoading = isUpdating === selectedUnit.slNo;
                     return (
                       <button
                         key={s}
+                        disabled={isLoading}
                         onClick={() => handleStatusChange(selectedUnit.slNo, s)}
-                        className="px-3 py-1.5 rounded-lg text-sm font-medium capitalize transition-colors"
+                        className="px-3 py-1.5 rounded-lg text-sm font-medium capitalize transition-colors disabled:opacity-50"
                         style={{
                           backgroundColor: isActive ? (s === "available" ? "#2E7D32" : s === "pending" ? "#D97706" : "#DC2626") : "#F3F4F6",
                           color: isActive ? "white" : "#6B7280",
                         }}
                       >
-                        {s}
+                        {isLoading ? "Updating..." : s}
                       </button>
                     );
                   })}
@@ -413,6 +483,16 @@ export default function Inventory() {
                   </div>
                 ))}
               </div>
+
+              {selectedUnit.status === "sold" && selectedUnit.buyerName && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <p className="text-[11px] text-red-500 uppercase tracking-wide font-medium">Sold To</p>
+                  <p className="text-sm font-semibold text-gray-900 mt-1">{selectedUnit.buyerName}</p>
+                  {selectedUnit.buyerPhone && (
+                    <p className="text-xs text-gray-500 mt-0.5">{selectedUnit.buyerPhone}</p>
+                  )}
+                </div>
+              )}
 
               <div>
                 <p className="text-sm font-semibold text-gray-700 mb-2">
@@ -442,6 +522,67 @@ export default function Inventory() {
                     ))}
                   </div>
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {soldModalSlNo !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+          <div
+            className="bg-white rounded-2xl max-w-sm w-full"
+            style={{ boxShadow: "0 20px 60px rgba(0,0,0,0.15)" }}
+          >
+            <div className="flex items-center justify-between p-5 border-b border-gray-100">
+              <h2 className="text-lg font-bold" style={{ color: "#DC2626" }}>Mark as Sold</h2>
+              <button onClick={() => setSoldModalSlNo(null)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 transition-colors">
+                <X size={18} className="text-gray-400" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-sm text-gray-600">Enter the buyer details for this unit.</p>
+              <div>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">Buyer Name *</label>
+                <input
+                  type="text"
+                  value={buyerName}
+                  onChange={(e) => setBuyerName(e.target.value)}
+                  placeholder="Full name"
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-red-400 transition-colors"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">Buyer Phone *</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={buyerPhone}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, "").slice(0, 10);
+                    setBuyerPhone(val);
+                  }}
+                  placeholder="10-digit mobile number"
+                  maxLength={10}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-red-400 transition-colors"
+                />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  onClick={() => setSoldModalSlNo(null)}
+                  className="flex-1 px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConfirmSold}
+                  disabled={!buyerName.trim() || buyerPhone.length !== 10 || isUpdating !== null}
+                  className="flex-1 px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                  style={{ backgroundColor: "#DC2626" }}
+                >
+                  {isUpdating !== null ? <Loader2 size={16} className="animate-spin" /> : null}
+                  Confirm Sold
+                </button>
               </div>
             </div>
           </div>

@@ -47,7 +47,7 @@ function applyFilters(units: InventoryUnit[], filters: {
       if (filters.propertyCategory === "residential" && unit.unitType === "SHOP") return false;
       if (filters.propertyCategory === "commercial" && unit.unitType !== "SHOP") return false;
     }
-    if (filters.bhkConfiguration && filters.propertyCategory !== "commercial") {
+    if (filters.bhkConfiguration && filters.propertyCategory !== "commercial" && typeof filters.bhkConfiguration === "string") {
       const expectedType = BHK_MAP[filters.bhkConfiguration.toLowerCase()];
       if (expectedType && unit.unitType !== expectedType) return false;
     }
@@ -108,7 +108,7 @@ function computeDisabledOptions(units: InventoryUnit[], currentFilters: {
 
 export function filterInventory(values: Record<string, any>): FilteredInventory {
   const propertyCategory = values.propertyCategory as string | undefined;
-  const bhkConfig = values.bhkConfiguration as string | undefined;
+  const bhkConfig = typeof values.bhkConfiguration === "string" ? values.bhkConfiguration as string : undefined;
   const towerPref = values.requiredTower as string | undefined;
   const floorPref = values.floorPreference as string | undefined;
   const facingPref = values.facingPreference as string | undefined;

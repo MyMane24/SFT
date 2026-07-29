@@ -93,10 +93,6 @@ public sealed class LeadsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<Lead>> Create(LeadRequest request, CancellationToken ct)
     {
-        var mobileExists = await dbContext.Leads.AnyAsync(l => l.MobileNumber == request.MobileNumber, ct);
-        if (mobileExists)
-            return Conflict(new { message = "A lead with this mobile number already exists. Possible duplicate.", existingMobile = request.MobileNumber });
-
         var lead = new Lead
         {
             LeadNumber = $"L-{DateTime.UtcNow:yyyyMMddHHmmssfff}",

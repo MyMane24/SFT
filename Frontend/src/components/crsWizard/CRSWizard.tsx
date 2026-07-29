@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { CheckCircle, ChevronRight, Pencil, AlertCircle, CalendarCheck } from "lucide-react";
 import { WizardLayout } from "../wizard/WizardLayout";
 import { CRSSectionRenderer } from "./CRSSectionRenderer";
@@ -65,6 +66,7 @@ interface CRSWizardProps {
 
 export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, initialValues = {}, initialStep, fieldOptionsOverrides, lockedFields, createdLeadId }: CRSWizardProps) {
   const { token } = useAuth();
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(initialStep && initialStep >= 1 && initialStep <= 3 ? initialStep : 1);
   const [values, setValues] = useState<Record<string, any>>({
     dateOfEnquiry: new Date().toISOString().slice(0, 10),
@@ -99,6 +101,7 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
   const [showReview, setShowReview] = useState(false);
   const [showPreScheduleModal, setShowPreScheduleModal] = useState(false);
   const [pendingVisitDetails, setPendingVisitDetails] = useState<PendingVisitDetails | null>(null);
+  const [foundLeadId, setFoundLeadId] = useState<number | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
   const hasChanges = useRef(false);
@@ -194,6 +197,20 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
     setValues((prev) => ({ ...prev, [key]: value }));
   }
 
+  function handleLookupResult(result: { type: "found" | "new" | null; lead?: any }) {
+    if (result.type === "found" && result.lead) {
+      setFoundLeadId(result.lead.id);
+      setValues((prev) => ({
+        ...prev,
+        fullName: result.lead.name || prev.fullName,
+        whatsappNumber: result.lead.whatsappNumber || result.lead.mobileNumber || prev.whatsappNumber,
+        emailAddress: result.lead.email || prev.emailAddress,
+      }));
+    } else if (result.type !== "found") {
+      setFoundLeadId(null);
+    }
+  }
+
   function handleScheduleClick() {
     setShowPreScheduleModal(true);
   }
@@ -213,7 +230,6 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
 
   async function handleConfirmSubmit() {
     try {
-      // Stop any pending auto-save so it doesn't recreate the draft after we delete it
       clearTimeout(saveTimer.current);
       const leadId = await onComplete?.(values);
       if (leadId && token) {
@@ -230,9 +246,11 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
             durationMinutes: pendingVisitDetails.durationMinutes,
           });
         }
+        hasChanges.current = false;
+        setSubmitted(true);
+      } else if (foundLeadId) {
+        navigate(`/lead/${foundLeadId}`);
       }
-      hasChanges.current = false;
-      setSubmitted(true);
     } catch { /* Error handled by parent */ }
   }
 
@@ -282,7 +300,7 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
   const stepSubtitle = `Step ${currentStep} of ${totalSteps}`;
 
   const missingMandatoryCount = completion.sections.reduce(
-    (s, sec) => s + sec.fields.filter((f) => f.key !== "leadCategory" && f.required && f.status === "missing").length, 0
+    (s, sec) => s + sec.fields.filter((f) => f.required && f.status === "missing").length, 0
   );
 
   const stepSectionCompletion = useMemo(() => {
@@ -362,6 +380,7 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
                     onScheduleClick={handleScheduleClick}
                     onReminderDateChange={(date) => handleFieldChange("followUpDate", date)}
                     availableInventoryOptions={availableInventoryOptions}
+                    onLookupResult={handleLookupResult}
                   />
                 ))}
               </div>
@@ -438,7 +457,7 @@ function CompactReview({ values, completion, onEditSection, onJumpToField, onCon
   const missingFields = CRS_SECTION_SCHEMAS
     .filter((s) => s.id !== "budgetFinancial")
     .flatMap((s) => s.fields)
-    .filter((f) => f.key !== "leadCategory" && f.required && (values[f.key] === null || values[f.key] === undefined || values[f.key] === ""));
+    .filter((f) => f.required && (values[f.key] === null || values[f.key] === undefined || values[f.key] === ""));
 
   return (
     <div className="space-y-3">
@@ -452,7 +471,6 @@ function CompactReview({ values, completion, onEditSection, onJumpToField, onCon
         <div className="divide-y divide-gray-50">
           {sections.map((section) => {
             const filledFields = section.fields.filter((f) => {
-              if (f.key === "leadCategory") return false;
               const v = values[f.key];
               return v !== null && v !== undefined && v !== "" && v !== NOT_DISCLOSED;
             });
@@ -468,7 +486,7 @@ function CompactReview({ values, completion, onEditSection, onJumpToField, onCon
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-1">
                   {filledFields.map((f) => {
                     const v = values[f.key];
-                    let display = String(v);
+                    let display = typeof v === "object" && v !== null && "area" in v && "unit" in v ? `${v.area} ${v.unit}` : String(v);
                     if (f.key === "leadCategory") display = v === "hot" ? "HOT" : v === "warm" ? "WARM" : "COLD";
                     else if (f.options) { const opt = f.options.find((o) => o.value === v); if (opt) display = opt.label; }
                     return (

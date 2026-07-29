@@ -142,22 +142,22 @@ export default function UsersPage() {
         <div className="relative flex-1 min-w-[180px] max-w-xs">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input placeholder="Search name or email..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
-            className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
         </div>
         <select value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(1); }}
-          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
           <option value="">All Roles</option>
           {roles.map(r => <option key={r} value={r}>{RoleLabels[r as keyof typeof RoleLabels] || r}</option>)}
         </select>
         <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
-          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
           <option value="">All Statuses</option>
           <option value="Active">Active</option>
           <option value="Provisioned">Provisioned</option>
           <option value="Inactive">Inactive</option>
         </select>
         <select value={sortValue} onChange={e => { setSortValue(e.target.value); setPage(1); }}
-          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>
           <option value="name-asc">Name A–Z</option>
@@ -296,17 +296,17 @@ export default function UsersPage() {
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Full Name *</label>
                 <input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="John Doe"
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Company Email *</label>
                 <input value={email} onChange={e => setEmail(e.target.value)} placeholder="employee@mymane.com"
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Role *</label>
                 <select value={formRole} onChange={e => setFormRole(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
                   {AVAILABLE_ROLES.map(r => <option key={r} value={r}>{RoleLabels[r as keyof typeof RoleLabels] || r}</option>)}
                 </select>
               </div>

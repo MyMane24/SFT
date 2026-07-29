@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace MyMane.API.Services.Public
 {
@@ -149,6 +150,104 @@ namespace MyMane.API.Services.Public
             return await PostAndGetMessageIdAsync(phoneNumber, payload);
         }
 
+        public async Task<string> SendTemplateMessageAsync(
+            string phoneNumber,
+            string templateName,
+            string languageCode,
+            string? customerName = null,
+            string? headerDocumentUrl = null,
+            string? headerDocumentName = null)
+        {
+            var payload = new JsonObject
+            {
+                ["messaging_product"] = "whatsapp",
+                ["recipient_type"] = "individual",
+                ["to"] = phoneNumber,
+                ["type"] = "template",
+                ["template"] = new JsonObject
+                {
+                    ["name"] = templateName,
+                    ["language"] = new JsonObject
+                    {
+                        ["policy"] = "deterministic",
+                        ["code"] = languageCode
+                    }
+                }
+            };
+
+            var components = new JsonArray();
+
+            if (!string.IsNullOrWhiteSpace(headerDocumentUrl))
+            {
+                components.Add(new JsonObject
+                {
+                    ["type"] = "header",
+                    ["parameters"] = new JsonArray
+                    {
+                        new JsonObject
+                        {
+                            ["type"] = "document",
+                            ["document"] = new JsonObject
+                            {
+                                ["link"] = headerDocumentUrl,
+                                ["filename"] = headerDocumentName ?? "Document.pdf"
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (!string.IsNullOrWhiteSpace(customerName))
+            {
+                components.Add(new JsonObject
+                {
+                    ["type"] = "body",
+                    ["parameters"] = new JsonArray
+                    {
+                        new JsonObject
+                        {
+                            ["type"] = "text",
+                            ["parameter_name"] = "customer_name",
+                            ["text"] = customerName
+                        }
+                    }
+                });
+            }
+
+            if (components.Count > 0)
+            {
+                payload["template"]!["components"] = components;
+            }
+
+            var json = payload.ToJsonString();
+            return await PostWithJsonAsync(phoneNumber, json);
+        }
+
+        private async Task<string> PostWithJsonAsync(string phoneNumber, string bodyJson)
+        {
+            var token = _config["WhatsApp:AccessToken"]
+                ?? throw new InvalidOperationException("WhatsApp:AccessToken is not configured.");
+            var phoneNumberId = _config["WhatsApp:PhoneNumberId"]
+                ?? throw new InvalidOperationException("WhatsApp:PhoneNumberId is not configured.");
+            var pluginId = _config["WhatsApp:PluginId"]
+                ?? throw new InvalidOperationException("WhatsApp:PluginId is not configured.");
+
+            var url = $"https://api.chakrahq.com/v1/ext/plugin/whatsapp/{pluginId}/api/v22.0/{phoneNumberId}/messages";
+            var request = new HttpRequestMessage(HttpMethod.Post, url);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Content = new StringContent(bodyJson, Encoding.UTF8, "application/json");
+
+            var response = await _httpClient.SendAsync(request);
+            var json = await response.Content.ReadAsStringAsync();
+
+            Console.WriteLine($"[WhatsApp] Response [{response.StatusCode}]: {json}");
+
+            if (!response.IsSuccessStatusCode)
+                throw new Exception($"WhatsApp API error [{response.StatusCode}]: {json}");
+
+            return ParseMessageId(json);
+        }
+
         private async Task<string> PostAndGetMessageIdAsync(string phoneNumber, object payload)
         {
             var token = _config["WhatsApp:AccessToken"]
@@ -160,31 +259,37 @@ namespace MyMane.API.Services.Public
 
             var url = $"https://api.chakrahq.com/v1/ext/plugin/whatsapp/{pluginId}/api/v22.0/{phoneNumberId}/messages";
 
+            var bodyJson = JsonSerializer.Serialize(payload);
+            Console.WriteLine($"[WhatsApp] URL: {url}");
+            Console.WriteLine($"[WhatsApp] Payload: {bodyJson}");
+
             var request = new HttpRequestMessage(HttpMethod.Post, url);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            request.Content = new StringContent(
-                JsonSerializer.Serialize(payload),
-                Encoding.UTF8,
-                "application/json");
+            request.Content = new StringContent(bodyJson, Encoding.UTF8, "application/json");
 
             var response = await _httpClient.SendAsync(request);
             var json = await response.Content.ReadAsStringAsync();
 
+            Console.WriteLine($"[WhatsApp] Response [{response.StatusCode}]: {json}");
+
             if (!response.IsSuccessStatusCode)
                 throw new Exception($"WhatsApp API error [{response.StatusCode}]: {json}");
 
+            return ParseMessageId(json);
+        }
+
+        private static string ParseMessageId(string json)
+        {
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
 
-            // Chakra wraps in {"_data":{"whatsappMessageId":"..."}}
             if (root.TryGetProperty("_data", out var data) && data.TryGetProperty("whatsappMessageId", out var waMsgId))
                 return waMsgId.GetString() ?? string.Empty;
 
-            // Meta format: {"messages":[{"id":"..."}]}
-            return root
-                .GetProperty("messages")[0]
-                .GetProperty("id")
-                .GetString() ?? string.Empty;
+            if (root.TryGetProperty("messages", out var messages) && messages.GetArrayLength() > 0)
+                return messages[0].GetProperty("id").GetString() ?? string.Empty;
+
+            return string.Empty;
         }
     }
 }

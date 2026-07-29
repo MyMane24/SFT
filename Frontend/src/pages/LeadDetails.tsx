@@ -3,7 +3,8 @@ import { useState, useEffect } from "react";
 import {
   ArrowLeft, CheckCircle, PhoneCall, MessageCircle,
   AlertTriangle, Clock, CalendarCheck, MapPin, X, BookOpen,
-  User, Home, Briefcase, Calendar,
+  User, Home, Briefcase, Calendar, ChevronRight,
+  Phone, Mail, DollarSign, Target, Flag,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { StatusBadge } from "../components/leads/StatusBadge";
@@ -11,24 +12,17 @@ import { CompleteLeadModal } from "../components/leads/CompleteLeadModal";
 import { ScheduleSiteVisitModal } from "../components/leads/ScheduleSiteVisitModal";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
+import { LeadStatusLabels, SourceChannelLabels } from "../types";
 
 function FieldRow({ label, value }: { label: string; value: string }) {
   if (!value || value === "—") return null;
   return (
-    <div className="flex items-center justify-between py-2.5 border-b border-gray-50 last:border-0">
+    <div className="flex items-center justify-between py-2.5 border-b border-blue-50/60 last:border-0">
       <span className="text-sm text-gray-500">{label}</span>
       <span className="text-sm font-medium text-gray-900">{value}</span>
     </div>
   );
 }
-
-const STAGE_LABELS: Record<number, string> = {
-  1: "New Lead", 2: "Contacted", 3: "Interested", 4: "Site Visit Scheduled",
-  5: "Visit Completed", 6: "Negotiation", 7: "Payment Pending",
-  8: "Paid", 9: "Closed", 10: "Lost",
-};
-
-const statusMap: Record<string, number> = { Paid: 8, Closed: 9, Lost: 10 };
 
 const LABEL_MAP: Record<string, string> = {
   fullName: "Full Name",
@@ -56,7 +50,6 @@ function parseWizardData(wizardData: string | null): Record<string, any> | null 
   if (!wizardData) return null;
   try {
     const parsed = JSON.parse(wizardData);
-    // Remove internal wizard keys like _sectionIndex, _stepIndex
     const cleaned: Record<string, any> = {};
     for (const [k, v] of Object.entries(parsed)) {
       if (k.startsWith("_")) continue;
@@ -68,27 +61,105 @@ function parseWizardData(wizardData: string | null): Record<string, any> | null 
   }
 }
 
+function toTitleCase(str: string): string {
+  return str
+    .split(/[_ ]+/)
+    .map((w) => {
+      if (/^\d+(th|st|nd|rd)$/i.test(w)) return w.toLowerCase();
+      if (/^\d+[a-z]+$/i.test(w)) {
+        const num = w.match(/^\d+/)?.[0] || "";
+        const rest = w.slice(num.length);
+        if (rest.length <= 4 && /^[b-df-hj-np-tv-z]+$/i.test(rest)) return `${num} ${rest.toUpperCase()}`;
+        return `${num} ${rest.charAt(0).toUpperCase()}${rest.slice(1).toLowerCase()}`;
+      }
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
 function WizardFieldRow({ fieldKey, value }: { fieldKey: string; value: any }) {
   const label = LABEL_MAP[fieldKey] || fieldKey.replace(/([A-Z])/g, " $1").replace(/^./, (s: string) => s.toUpperCase());
   if (value === null || value === undefined || value === "") return null;
 
-  let displayValue = String(value);
-  if (fieldKey === "budget" || fieldKey === "monthlyIncome" || fieldKey === "depositAmount" || fieldKey === "budgetSale" || fieldKey === "budgetMonthlyRent") {
+  let displayValue = typeof value === "object" && value !== null && "area" in value && "unit" in value ? `${value.area} ${value.unit}` : String(value);
+  if (["budget", "monthlyIncome", "depositAmount", "budgetSale", "budgetMonthlyRent"].includes(fieldKey)) {
     displayValue = `₹${Number(value).toLocaleString("en-IN")}`;
-  } else if (fieldKey === "cibilScore") {
-    displayValue = String(value);
+  } else if (typeof value !== "object") {
+    displayValue = toTitleCase(displayValue);
   }
 
   return (
-    <div className="flex items-center justify-between py-2.5 border-b border-gray-50 last:border-0">
+    <div className="flex items-center justify-between py-2.5 border-b border-blue-50/60 last:border-0">
       <span className="text-sm text-gray-500">{label}</span>
       <span className="text-sm font-medium text-gray-900">{displayValue}</span>
     </div>
   );
 }
 
+function parseNotesToEntries(notes: string | null): { date: Date; text: string; type: "note" | "system" }[] {
+  if (!notes) return [];
+  const entries: { date: Date; text: string; type: "note" | "system" }[] = [];
+  const parts = notes.split("\n---\n");
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const match = trimmed.match(/^\[(\d{2}\s\w{3}\s\d{4},\s\d{2}:\d{2}\s[APM]{2})\]\s(.+)$/s);
+    if (match) {
+      const date = new Date(match[1]);
+      const text = match[2].trim();
+      const isSystem = text.startsWith("[") && text.endsWith("]");
+      entries.push({ date: isNaN(date.getTime()) ? new Date() : date, text, type: isSystem ? "system" : "note" });
+    } else {
+      entries.push({ date: new Date(), text: trimmed, type: "note" });
+    }
+  }
+  return entries.sort((a, b) => b.date.getTime() - a.date.getTime());
+}
+
+function formatCurrency(amount: number | null | undefined): string {
+  if (!amount) return "—";
+  if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(1)}Cr`;
+  if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)}L`;
+  if (amount >= 1000) return `₹${(amount / 1000).toFixed(0)}K`;
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+function getSourceIcon(source: string) {
+  const s = (source || "").toLowerCase();
+  if (s === "website") return <GlobeIcon />;
+  if (s === "whatsapp") return <MessageCircle size={14} className="text-green-600" />;
+  if (["call", "telephony", "phone"].includes(s)) return <Phone size={14} className="text-blue-500" />;
+  if (["instagram", "facebook", "social", "meta"].includes(s)) return <ShareIcon />;
+  return <GlobeIcon />;
+}
+
+function GlobeIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-blue-500">
+      <circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" />
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-purple-500">
+      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" />
+    </svg>
+  );
+}
+
+interface TimelineEntry {
+  id: string;
+  date: Date;
+  text: string;
+  type: "note" | "system" | "site_visit" | "status_change" | "call" | "document";
+  meta?: string;
+}
+
 export default function LeadDetails() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { leadId } = useParams<{ leadId: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -97,16 +168,25 @@ export default function LeadDetails() {
   const [modalOpen, setModalOpen] = useState(false);
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<"success" | "error">("success");
   const [noteText, setNoteText] = useState("");
   const [savingNote, setSavingNote] = useState(false);
   const [sendingDoc, setSendingDoc] = useState<string | null>(null);
   const [showCallModal, setShowCallModal] = useState(false);
+  const [siteVisits, setSiteVisits] = useState<any[]>([]);
+  const [showFollowUpPicker, setShowFollowUpPicker] = useState(false);
+  const [followUpDate, setFollowUpDate] = useState("");
+  const [followUpTime, setFollowUpTime] = useState("");
 
   const state = location.state as { status?: string; source?: string; openSchedule?: boolean } | undefined;
-  const source = state?.source || "website";
-  const sourceLabels: Record<string, string> = { website: "Website", whatsapp: "WhatsApp", telephony: "Phone Calls", social: "Social Media" };
-  const sourceLabel = sourceLabels[source] || "Website";
   const basePath = state?.status === "completed" ? "/completed-leads" : "/pending-leads";
+
+  const sourceLabels: Record<string, string> = {
+    website: "Website", whatsapp: "WhatsApp", call: "Phone Calls", telephony: "Phone Calls",
+    instagram: "Social Media", facebook: "Social Media", social: "Social Media", meta: "Social Media", manual: "Manual Entry",
+  };
+  const rawSource = lead?.sourceChannel || state?.source || "website";
+  const sourceLabel = sourceLabels[rawSource.toLowerCase()] || rawSource;
 
   useEffect(() => {
     if (!token || !leadId) return;
@@ -114,58 +194,129 @@ export default function LeadDetails() {
     setLoading(true);
     Promise.all([
       apiService.getLead(token, parseInt(leadId)),
-    ]).then(([l]) => {
+      apiService.getSiteVisits(token, { leadId }).catch(() => []),
+    ]).then(([l, visits]) => {
       if (controller.signal.aborted) return;
       setLead(l);
-      if (state?.openSchedule) {
-        setScheduleModalOpen(true);
-      }
+      setSiteVisits(Array.isArray(visits) ? visits : []);
+      if (state?.openSchedule) setScheduleModalOpen(true);
     }).catch(() => setLead(null)).finally(() => setLoading(false));
     return () => controller.abort();
   }, [token, leadId]);
 
+  const showToast = (msg: string, type: "success" | "error" = "success") => {
+    setToastType(type);
+    setToast(msg);
+    setTimeout(() => setToast(null), 2500);
+  };
+
   const handleComplete = async (completionStage: string) => {
     if (!token || !lead) return;
+    const statusMap: Record<string, number> = { Paid: 8, Closed: 9, Lost: 10 };
     const stageVal = statusMap[completionStage];
     if (stageVal) {
       try {
         await apiService.updateLeadStatus(token, lead.id, stageVal);
         setModalOpen(false);
-        setToast("Lead updated successfully");
-        setTimeout(() => {
-          setToast(null);
-          setLead({ ...lead, status: stageVal });
-        }, 1500);
-      } catch { /* ignore */ }
+        setLead({ ...lead, status: stageVal });
+        showToast("Lead completed successfully");
+      } catch { showToast("Failed to update lead", "error"); }
     }
   };
 
   function addNote() {
     if (!noteText.trim() || !token || !lead) return;
     setSavingNote(true);
-    apiService.addLeadNote(token, lead.id, noteText.trim()).then(() => {
-      setLead({ ...lead, notes: `[${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}] ${noteText.trim()}${lead.notes ? "\n---\n" + lead.notes : ""}` });
+    const timestamp = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const entry = `[${timestamp}] ${noteText.trim()}`;
+    apiService.addLeadNote(token, lead.id, entry).then(() => {
+      setLead({ ...lead, notes: lead.notes ? `${entry}\n---\n${lead.notes}` : entry });
       setNoteText("");
-      setToast("Note added");
-      setTimeout(() => setToast(null), 2000);
-    }).finally(() => setSavingNote(false));
+      showToast("Note added");
+    }).catch(() => showToast("Failed to add note", "error")).finally(() => setSavingNote(false));
   }
 
   async function sendDocument(type: string) {
     if (!token || !lead) return;
     setSendingDoc(type);
     try {
-      await apiService.sendDocumentToLead(token, lead.id, type);
-      setToast(`${type.replace("_", " ")} sent via WhatsApp!`);
-    } catch { setToast("Failed to send."); }
+      const res = await apiService.sendDocumentToLead(token, lead.id, type) as any;
+      showToast(res?.success === false ? (res.message || "Failed to send.") : `${type.replace("_", " ")} sent via WhatsApp!`);
+    } catch (err: any) {
+      let msg = err?.message || "Failed to send.";
+      try { const parsed = JSON.parse(msg); if (parsed?.message) msg = parsed.message; } catch {}
+      showToast(msg, "error");
+    }
     setSendingDoc(null);
-    setTimeout(() => setToast(null), 2000);
   }
+
+  const handleSetFollowUp = async () => {
+    if (!token || !lead || !followUpDate) return;
+    const dateStr = `${followUpDate}T${followUpTime || "10:00"}:00`;
+    try {
+      await apiService.setLeadFollowUp(token, lead.id, dateStr);
+      setLead({ ...lead, followUpDate: dateStr });
+      setShowFollowUpPicker(false);
+      showToast("Follow-up scheduled");
+    } catch { showToast("Failed to set follow-up", "error"); }
+  };
+
+  const handleClearFollowUp = async () => {
+    if (!token || !lead) return;
+    try {
+      await apiService.setLeadFollowUp(token, lead.id, null);
+      setLead({ ...lead, followUpDate: null });
+      showToast("Follow-up removed");
+    } catch { showToast("Failed to clear follow-up", "error"); }
+  };
+
+  const timelineEntries: TimelineEntry[] = [];
+
+  if (lead) {
+    const noteEntries = parseNotesToEntries(lead.notes);
+    for (const n of noteEntries) {
+      const isCall = n.text.toLowerCase().includes("follow-up call");
+      const isDoc = n.text.toLowerCase().includes("sent");
+      const isStatus = n.text.toLowerCase().includes("status changed");
+      timelineEntries.push({
+        id: `note-${n.date.getTime()}-${Math.random()}`,
+        date: n.date,
+        text: n.text,
+        type: isStatus ? "status_change" : isCall ? "call" : isDoc ? "document" : n.type === "system" ? "system" : "note",
+      });
+    }
+
+  }
+
+  timelineEntries.sort((a, b) => b.date.getTime() - a.date.getTime());
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-orange-500 rounded-full animate-spin" />
+      <div className="max-w-5xl mx-auto space-y-5 p-4 lg:p-0">
+        <div className="h-5 w-32 bg-gray-200 rounded animate-pulse" />
+        <div className="h-36 bg-white rounded-2xl border border-blue-100/60 animate-pulse p-6 space-y-4">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-gray-200" />
+            <div className="space-y-2">
+              <div className="h-6 w-48 bg-gray-200 rounded" />
+              <div className="h-4 w-32 bg-gray-100 rounded" />
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <div className="h-8 w-24 bg-gray-100 rounded-full" />
+            <div className="h-8 w-20 bg-gray-100 rounded-full" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2 space-y-5">
+            <div className="h-48 bg-white rounded-2xl border border-blue-100/60 animate-pulse" />
+            <div className="h-64 bg-white rounded-2xl border border-blue-100/60 animate-pulse" />
+          </div>
+          <div className="space-y-5">
+            <div className="h-40 bg-white rounded-2xl border border-blue-100/60 animate-pulse" />
+            <div className="h-52 bg-white rounded-2xl border border-blue-100/60 animate-pulse" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -176,23 +327,21 @@ export default function LeadDetails() {
         <AlertTriangle size={48} className="text-gray-300 mb-4" />
         <h2 className="text-xl font-semibold text-gray-900">Lead Not Found</h2>
         <p className="text-gray-500 mt-1">This lead doesn't exist or was removed.</p>
-        <button onClick={() => navigate("/dashboard")} className="mt-4 px-4 py-2 text-sm font-medium text-orange-600 border border-orange-300 rounded-lg hover:bg-orange-50 transition-colors">
+        <button onClick={() => navigate("/dashboard")} className="mt-4 px-4 py-2 text-sm font-medium text-blue-600 border border-blue-300 rounded-lg hover:bg-blue-50 transition-colors">
           Back to Dashboard
         </button>
       </div>
     );
   }
 
-  const stageStr = STAGE_LABELS[lead.status] || `Status ${lead.status}`;
+  const stageStr = LeadStatusLabels[lead.status as keyof typeof LeadStatusLabels] || `Status ${lead.status}`;
   const isCompleted = lead.status >= 8;
   const createdDate = lead.createdAt ? new Date(lead.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
-
+  const daysSinceCreation = lead.createdAt ? Math.floor((Date.now() - new Date(lead.createdAt).getTime()) / 86400000) : 0;
   const wizardData = parseWizardData(lead.wizardData);
 
-  // Categorize wizard fields into sections
-  const contactFields = ["fullName", "contactNumber", "whatsappNumber", "emailAddress", "currentResidenceArea", "enquiryChannel", "dateOfEnquiry", "leadCategory"];
+  const contactFields = ["fullName", "contactNumber", "whatsappNumber", "emailAddress", "currentResidenceArea", "enquiryChannel", "dateOfEnquiry", "leadCategory", "occupationType"];
   const propertyFields = ["propertyCategory", "bhkConfiguration", "floorPreference", "facingPreference", "parkingRequired"];
-  const lifestyleFields = ["occupationType"];
   const timelineFields = ["expectedMoveInDate", "visitStatus", "postVisitFeedback", "dealStatus", "remarks"];
 
   const renderSection = (icon: React.ReactNode, title: string, keys: string[]) => {
@@ -211,19 +360,24 @@ export default function LeadDetails() {
   };
 
   return (
-    <div className="space-y-5 max-w-4xl">
+    <div className="max-w-5xl mx-auto space-y-5">
+      {/* Toast */}
       {toast && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-green-600 text-white px-4 py-3 rounded-lg shadow-lg">
-          <CheckCircle size={18} />
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg ${
+          toastType === "success" ? "bg-green-600 text-white" : "bg-red-600 text-white"
+        }`}>
+          {toastType === "success" ? <CheckCircle size={18} /> : <AlertTriangle size={18} />}
           <span className="text-sm font-medium">{toast}</span>
-          <button onClick={() => setToast(null)} className="ml-2 hover:text-green-200"><X size={16} /></button>
+          <button onClick={() => setToast(null)} className="ml-2 hover:opacity-70"><X size={16} /></button>
         </div>
       )}
+
+      {/* Call Modal */}
       {showCallModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShowCallModal(false)}>
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-center" style={{ boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }} onClick={(e) => e.stopPropagation()}>
-            <div className="w-14 h-14 rounded-full bg-orange-100 flex items-center justify-center mx-auto mb-4">
-              <PhoneCall size={28} className="text-orange-500" />
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-4">
+              <PhoneCall size={28} className="text-blue-500" />
             </div>
             <p className="text-sm text-gray-500 mb-1">Call</p>
             <a href={`tel:${lead.mobileNumber}`} className="text-3xl font-bold text-gray-900 tracking-wide block mb-2">
@@ -236,8 +390,10 @@ export default function LeadDetails() {
                   if (token && lead) {
                     const now = new Date().toISOString();
                     apiService.setLeadFollowUp(token, lead.id, now).catch(() => {});
-                    apiService.addLeadNote(token, lead.id, `[Follow-up call initiated]`).then(() => {
-                      setLead({ ...lead, followUpDate: now, notes: `[${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}] Follow-up call initiated${lead.notes ? "\n---\n" + lead.notes : ""}` });
+                    const timestamp = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+                    const entry = `[${timestamp}] [Follow-up call initiated]`;
+                    apiService.addLeadNote(token, lead.id, entry).then(() => {
+                      setLead({ ...lead, followUpDate: now, notes: lead.notes ? `${entry}\n---\n${lead.notes}` : entry });
                     }).catch(() => {});
                   }
                   window.open(`tel:${lead.mobileNumber}`, "_self");
@@ -247,16 +403,12 @@ export default function LeadDetails() {
               >
                 <PhoneCall size={16} /> Call Now
               </button>
-              <button
-                onClick={() => setShowCallModal(false)}
-                className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
-              >
-                Close
-              </button>
+              <button onClick={() => setShowCallModal(false)} className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">Close</button>
             </div>
           </div>
         </div>
       )}
+
       <CompleteLeadModal open={modalOpen} onClose={() => setModalOpen(false)} onConfirm={handleComplete} />
       <ScheduleSiteVisitModal
         open={scheduleModalOpen}
@@ -264,128 +416,387 @@ export default function LeadDetails() {
         leadId={lead.id}
         leadName={lead.name}
         assignedToUserId={lead.assignedToUserId}
-        onScheduled={() => { setToast("Site visit scheduled!"); setTimeout(() => setToast(null), 2000); }}
+        onScheduled={() => { showToast("Site visit scheduled!"); }}
       />
 
+      {/* Follow-up Picker Modal */}
+      {showFollowUpPicker && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShowFollowUpPicker(false)}>
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-gray-900 mb-1">Set Follow-up Reminder</h3>
+            <p className="text-sm text-gray-500 mb-4">Choose date and time for the next follow-up.</p>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Date</label>
+                <input type="date" value={followUpDate} onChange={(e) => setFollowUpDate(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Time</label>
+                <input type="time" value={followUpTime} onChange={(e) => setFollowUpTime(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button onClick={() => setShowFollowUpPicker(false)} className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">Cancel</button>
+                <button onClick={handleSetFollowUp} disabled={!followUpDate}
+                  className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 disabled:opacity-50 transition-colors">Set Reminder</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-sm text-gray-500">
-        <Link to="/dashboard" className="hover:text-orange-600 transition-colors">Dashboard</Link>
-        <span>&gt;</span>
-        <Link to={basePath} className="hover:text-orange-600 transition-colors">Leads</Link>
-        <span>&gt;</span>
-        <span className="text-gray-900 font-medium">Lead Details</span>
+        <Link to="/dashboard" className="hover:text-blue-600 transition-colors">Dashboard</Link>
+        <ChevronRight size={12} className="text-gray-300" />
+        <Link to={basePath} className="hover:text-blue-600 transition-colors">Leads</Link>
+        <ChevronRight size={12} className="text-gray-300" />
+        <span className="text-gray-900 font-medium truncate">{lead.name}</span>
       </nav>
 
+      {/* Back + Action */}
       <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-orange-600 transition-colors">
-          <ArrowLeft size={16} /> Back
+        <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors group">
+          <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform" /> Back
         </button>
         {!isCompleted && (
-          <button onClick={() => setModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors">
+          <button onClick={() => setModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-sm shadow-blue-500/20">
             <CheckCircle size={16} /> Complete Lead
           </button>
         )}
       </div>
 
-      <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
-          <span className="text-lg font-bold text-orange-600">{lead.name?.charAt(0)?.toUpperCase()}</span>
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{lead.name}</h1>
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            <StatusBadge stage={stageStr} />
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">{sourceLabel}</span>
-            {lead.quality && (
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                lead.quality === 3 ? "bg-red-50 text-red-700" :
-                lead.quality === 2 ? "bg-amber-50 text-amber-700" :
-                "bg-gray-100 text-gray-600"
-              }`}>
-                {lead.quality === 3 ? "HOT" : lead.quality === 2 ? "WARM" : "COLD"}
+      {/* ── Profile Header Card ── */}
+      <div className="bg-white rounded-2xl border border-blue-100/60 shadow-sm p-6">
+        <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+          {/* Avatar */}
+          <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center shrink-0 ring-2 ring-blue-50">
+            <span className="text-xl font-bold text-blue-600">{lead.name?.charAt(0)?.toUpperCase()}</span>
+          </div>
+
+          {/* Info */}
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+              <h1 className="text-2xl font-bold text-gray-900 truncate">{lead.name}</h1>
+              <StatusBadge stage={stageStr} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                {getSourceIcon(lead.sourceChannel || state?.source || "")}
+                <span className="ml-1">{sourceLabel}</span>
               </span>
-            )}
-            <span className="flex items-center gap-1 text-xs text-gray-400">
-              <Clock size={12} /> {createdDate}
-            </span>
+              {wizardData?.leadCategory && (
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                  {toTitleCase(wizardData.leadCategory)}
+                </span>
+              )}
+              <span className="text-xs text-gray-400 flex items-center gap-1">
+                <Calendar size={12} /> Created {createdDate} · {daysSinceCreation === 0 ? "Today" : daysSinceCreation === 1 ? "Yesterday" : `${daysSinceCreation} days ago`}
+              </span>
+            </div>
+
+            {/* Info chips */}
+            <div className="flex flex-wrap gap-x-6 gap-y-2 mt-4">
+              <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                <Phone size={14} className="text-gray-400" />
+                <a href={`tel:${lead.mobileNumber}`} className="hover:text-blue-600 transition-colors">{lead.mobileNumber}</a>
+              </div>
+              {lead.email && (
+                <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                  <Mail size={14} className="text-gray-400" />
+                  <span>{lead.email}</span>
+                </div>
+              )}
+              {lead.budget && (
+                <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                  <DollarSign size={14} className="text-gray-400" />
+                  <span className="font-semibold text-gray-900">{formatCurrency(lead.budget)}</span>
+                </div>
+              )}
+              {lead.city && (
+                <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                  <MapPin size={14} className="text-gray-400" />
+                  <span>{lead.city}</span>
+                </div>
+              )}
+              {lead.assignedToUser?.fullName && (
+                <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                  <User size={14} className="text-gray-400" />
+                  <span>Assigned to <span className="font-medium text-gray-900">{lead.assignedToUser.fullName}</span></span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      <Card title="Quick Actions">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <button onClick={() => setScheduleModalOpen(true)} className="p-3 border border-gray-200 rounded-lg text-left hover:border-orange-300 hover:bg-orange-50 transition-colors">
-            <p className="text-sm font-medium text-gray-900 flex items-center gap-2"><CalendarCheck size={16} className="text-orange-500" /> Site Visit</p>
-          </button>
-          <button onClick={() => sendDocument("brochure")} disabled={sendingDoc === "brochure"} className="p-3 border border-gray-200 rounded-lg text-left hover:border-green-300 hover:bg-green-50 transition-colors disabled:opacity-50">
-            <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
-              {sendingDoc === "brochure" ? <div className="w-4 h-4 border-2 border-gray-300 border-t-green-600 rounded-full animate-spin" /> : <MessageCircle size={16} className="text-green-600" />}
-              Send Brochure
-            </p>
-          </button>
-          <button onClick={() => sendDocument("site_location")} disabled={sendingDoc === "site_location"} className="p-3 border border-gray-200 rounded-lg text-left hover:border-blue-300 hover:bg-blue-50 transition-colors disabled:opacity-50">
-            <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
-              {sendingDoc === "site_location" ? <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" /> : <MapPin size={16} className="text-blue-600" />}
-              Send Location
-            </p>
-          </button>
-          <button onClick={() => sendDocument("rera")} disabled={sendingDoc === "rera"} className="p-3 border border-gray-200 rounded-lg text-left hover:border-purple-300 hover:bg-purple-50 transition-colors disabled:opacity-50">
-            <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
-              {sendingDoc === "rera" ? <div className="w-4 h-4 border-2 border-gray-300 border-t-purple-600 rounded-full animate-spin" /> : <BookOpen size={16} className="text-purple-600" />}
-              Send RERA
-            </p>
-          </button>
-          <button onClick={() => setShowCallModal(true)} className="p-3 border border-gray-200 rounded-lg text-left hover:border-gray-300 hover:bg-gray-50 transition-colors">
-            <p className="text-sm font-medium text-gray-900 flex items-center gap-2"><PhoneCall size={16} className="text-gray-400" /> Call Customer</p>
-          </button>
-        </div>
-      </Card>
-
-      {wizardData ? (
-        <div className="space-y-5">
-          {renderSection(<User size={16} />, "Personal & Contact Details", contactFields)}
-          {renderSection(<Home size={16} />, "Property Requirement", propertyFields)}
-          {renderSection(<Briefcase size={16} />, "Lifestyle & Occupancy", lifestyleFields)}
-          {renderSection(<Calendar size={16} />, "Timeline & Status", timelineFields)}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <Card title="Contact Details">
-            <div className="space-y-0">
-              <FieldRow label="Phone" value={lead.mobileNumber || "—"} />
-              <FieldRow label="Email" value={lead.email || "—"} />
-              <FieldRow label="City" value={lead.city || "—"} />
-              <FieldRow label="Assigned To" value={lead.assignedToUser?.fullName || "—"} />
+      {/* ── Site Visit Details ── */}
+      {wizardData?.visitStatus !== "not_required" && (wizardData?.visitStatus === "scheduled" || siteVisits.length > 0) && (() => {
+        const normStatus = (s: any) => { const n = Number(s); return isNaN(n) ? String(s) : n; };
+        const isPending = wizardData?.visitStatus === "scheduled" && !siteVisits.some((s: any) => { const st = normStatus(s.status); return st === 1 || st === 2 || st === 3 || st === "Scheduled" || st === "Assigned" || st === "InProgress"; });
+        const sv = isPending ? null : siteVisits.sort((a: any, b: any) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())[0];
+        if (!sv && !isPending) return null;
+        const st = normStatus(sv?.status);
+        const svDate = isPending ? (lead.followUpDate ? new Date(lead.followUpDate) : null) : (sv?.scheduledAt ? new Date(sv.scheduledAt) : null);
+        const svStatusLabel = !sv ? "" : st === 1 || st === "Scheduled" ? "Scheduled" : st === 2 || st === "Assigned" ? "Assigned" : st === 3 || st === "InProgress" ? "In Progress" : st === 4 || st === "Completed" ? "Completed" : "Cancelled";
+        const svStatusColor = !sv ? "" : st === 5 || st === "Cancelled" ? "text-red-600 bg-red-50" : st === 4 || st === "Completed" ? "text-emerald-600 bg-emerald-50" : "text-blue-600 bg-blue-50";
+        const isCompleted = st === 4 || st === "Completed";
+        const isCancelled = st === 5 || st === "Cancelled";
+        return (
+          <div className={`rounded-2xl border shadow-sm p-5 ${isPending ? "bg-amber-50 border-amber-200" : isCancelled ? "bg-red-50 border-red-200" : isCompleted ? "bg-emerald-50 border-emerald-200" : "bg-gradient-to-r from-blue-50 to-white border-blue-200"}`}>
+            <div className="flex items-center gap-2 mb-4">
+              <CalendarCheck size={20} className={isPending ? "text-amber-500" : isCancelled ? "text-red-500" : isCompleted ? "text-emerald-500" : "text-blue-500"} />
+              <h2 className="text-lg font-semibold text-gray-900">{isPending ? "Pending Site Visit" : isCancelled ? "Cancelled Site Visit" : isCompleted ? "Completed Site Visit" : "Scheduled Site Visit"}</h2>
+              {!isPending && sv && (
+                <span className={`ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold ${svStatusColor}`}>{svStatusLabel}</span>
+              )}
+              {isPending && <span className="ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold text-amber-700 bg-amber-100">Pending</span>}
             </div>
-          </Card>
-          <Card title="Lead Details">
-            <div className="space-y-0">
-              <FieldRow label="Lead Number" value={lead.leadNumber || "—"} />
-              <FieldRow label="Status" value={stageStr} />
-              <FieldRow label="Type" value={lead.leadType === 2 ? "Buyer" : lead.leadType === 1 ? "Owner" : "—"} />
-              <FieldRow label="Budget" value={lead.budget ? `₹${Number(lead.budget).toLocaleString("en-IN")}` : "—"} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
+              {svDate && (
+                <div className="flex items-center gap-2">
+                  <Calendar size={16} className="text-gray-400 shrink-0" />
+                  <span className="text-gray-600">
+                    {svDate.toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short", year: "numeric" })}
+                  </span>
+                </div>
+              )}
+              {svDate && (
+                <div className="flex items-center gap-2">
+                  <Clock size={16} className="text-gray-400 shrink-0" />
+                  <span className="text-gray-600">
+                    {svDate.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                    {!isPending && sv?.durationMinutes ? ` · ${sv.durationMinutes} min` : ""}
+                  </span>
+                </div>
+              )}
+              {isPending ? (
+                <div className="flex items-center gap-2">
+                  <Clock size={16} className="text-amber-400 shrink-0" />
+                  <span className="text-amber-700 font-medium">Site visit is pending</span>
+                </div>
+              ) : sv?.fieldAssociate?.fullName ? (
+                <div className="flex items-center gap-2">
+                  <User size={16} className="text-gray-400 shrink-0" />
+                  <span className="text-gray-600"><span className="text-gray-500">Field Executive:</span> {sv.fieldAssociate.fullName}</span>
+                </div>
+              ) : null}
+              {!isPending && sv?.meetingPoint && (
+                <div className="flex items-center gap-2">
+                  <MapPin size={16} className="text-gray-400 shrink-0" />
+                  <span className="text-gray-600 truncate">{sv.meetingPoint}</span>
+                </div>
+              )}
             </div>
-          </Card>
-        </div>
-      )}
-
-      <Card title="Notes">
-        {lead.notes && (
-          <div className="bg-gray-50 rounded-lg p-3 mb-3 max-h-40 overflow-y-auto">
-            <p className="text-sm text-gray-700 whitespace-pre-wrap">{lead.notes}</p>
+            <div className="flex items-center gap-2 mt-4 pt-3 border-t border-blue-100">
+              <button onClick={() => isPending ? setShowFollowUpPicker(true) : setScheduleModalOpen(true)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors">
+                Reschedule
+              </button>
+            </div>
           </div>
-        )}
-        <div className="flex gap-2">
+        );
+      })()}
+
+      {/* ── Main Grid ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+        {/* Left Column - Lead Data */}
+        <div className="lg:col-span-2 space-y-5">
+
+          {/* Quick Actions */}
+          <Card title="Quick Actions">
+            <div className="grid grid-cols-4 gap-2">
+              <button onClick={() => sendDocument("brochure")} disabled={sendingDoc === "brochure"} className="p-3 border border-gray-200 rounded-xl text-left hover:border-emerald-300 hover:bg-emerald-50 transition-all disabled:opacity-50 group">
+                <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
+                  {sendingDoc === "brochure" ? <div className="w-4 h-4 border-2 border-gray-300 border-t-emerald-600 rounded-full animate-spin" /> : <MessageCircle size={16} className="text-emerald-600 group-hover:scale-110 transition-transform" />}
+                  Send Brochure
+                </p>
+              </button>
+              <button onClick={() => sendDocument("site_location")} disabled={sendingDoc === "site_location"} className="p-3 border border-gray-200 rounded-xl text-left hover:border-blue-300 hover:bg-blue-50 transition-all disabled:opacity-50 group">
+                <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
+                  {sendingDoc === "site_location" ? <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" /> : <MapPin size={16} className="text-blue-600 group-hover:scale-110 transition-transform" />}
+                  Send Location
+                </p>
+              </button>
+              <button onClick={() => sendDocument("rera")} disabled={sendingDoc === "rera"} className="p-3 border border-gray-200 rounded-xl text-left hover:border-purple-300 hover:bg-purple-50 transition-all disabled:opacity-50 group">
+                <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
+                  {sendingDoc === "rera" ? <div className="w-4 h-4 border-2 border-gray-300 border-t-purple-600 rounded-full animate-spin" /> : <BookOpen size={16} className="text-purple-600 group-hover:scale-110 transition-transform" />}
+                  Send RERA
+                </p>
+              </button>
+              <button onClick={() => setShowCallModal(true)} className="p-3 border border-gray-200 rounded-xl text-left hover:border-gray-300 hover:bg-gray-50 transition-all group">
+                <p className="text-sm font-medium text-gray-900 flex items-center gap-2"><PhoneCall size={16} className="text-gray-400 group-hover:scale-110 transition-transform" /> Call Customer</p>
+              </button>
+            </div>
+          </Card>
+
+          {/* Wizard Data Sections */}
+          {wizardData ? (
+            <div className="space-y-5">
+              {renderSection(<User size={16} />, "Personal & Contact Details", contactFields)}
+              {renderSection(<Home size={16} />, "Property Requirement", propertyFields)}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <Card title="Contact Details">
+                <div className="space-y-0">
+                  <FieldRow label="Phone" value={lead.mobileNumber || "—"} />
+                  <FieldRow label="Email" value={lead.email || "—"} />
+                  <FieldRow label="City" value={lead.city || "—"} />
+                  <FieldRow label="Assigned To" value={lead.assignedToUser?.fullName || "—"} />
+                </div>
+              </Card>
+              <Card title="Lead Details">
+                <div className="space-y-0">
+                  <FieldRow label="Lead Number" value={lead.leadNumber || "—"} />
+                  <FieldRow label="Status" value={stageStr} />
+                  <FieldRow label="Type" value={lead.leadType === 2 ? "Buyer" : lead.leadType === 1 ? "Owner" : "—"} />
+                  <FieldRow label="Budget" value={lead.budget ? `₹${Number(lead.budget).toLocaleString("en-IN")}` : "—"} />
+                </div>
+              </Card>
+            </div>
+          )}
+
+        </div>
+
+        {/* Right Column - Sidebar */}
+        <div className="space-y-5">
+
+          {/* Summary Card */}
+          <Card title="Summary">
+            <div className="space-y-3">
+              <div className="flex justify-between items-center py-2 border-b border-blue-50/60">
+                <span className="text-sm text-gray-500">Lead Number</span>
+                <span className="text-sm font-mono font-medium text-gray-900">{lead.leadNumber || "—"}</span>
+              </div>
+
+              <div className="flex justify-between items-center py-2 border-b border-blue-50/60">
+                <span className="text-sm text-gray-500">Source</span>
+                <span className="text-sm font-medium capitalize text-gray-900">{sourceLabel}</span>
+              </div>
+              <div className="flex justify-between items-center py-2 border-b border-blue-50/60">
+                <span className="text-sm text-gray-500">Days Active</span>
+                <span className="text-sm font-medium text-gray-900">{daysSinceCreation === 0 ? "Today" : daysSinceCreation === 1 ? "Yesterday" : `${daysSinceCreation} days`}</span>
+              </div>
+              <div className="flex justify-between items-center py-2">
+                <span className="text-sm text-gray-500">Assigned</span>
+                <span className="text-sm font-medium text-gray-900">{siteVisits.find((s: any) => s.fieldAssociate?.fullName)?.fieldAssociate?.fullName || lead.assignedToUser?.fullName || "—"}</span>
+              </div>
+            </div>
+          </Card>
+
+          {/* Follow-up Card */}
+          <Card title="Follow-up">
+            <div className="space-y-3">
+              {(() => {
+                const fuDate = lead.followUpDate || wizardData?.followUpDate;
+                if (!fuDate) {
+                  return (
+                    <>
+                      <p className="text-sm text-gray-400">No follow-up scheduled</p>
+                      <button onClick={() => setShowFollowUpPicker(true)} className="w-full px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 transition-colors">
+                        Schedule Follow-up
+                      </button>
+                    </>
+                  );
+                }
+                return (
+                  <div className="bg-blue-50 border border-blue-100 rounded-xl p-3">
+                    <div className="flex items-center gap-2">
+                      <CalendarCheck size={16} className="text-blue-500" />
+                      <span className="text-sm font-medium text-blue-700">Next Follow-up</span>
+                    </div>
+                    <p className="text-sm text-blue-600 mt-1 font-semibold">
+                      {new Date(fuDate).toLocaleDateString("en-IN", {
+                        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+                      })}
+                    </p>
+                    <div className="flex gap-2 mt-3">
+                      <button onClick={() => setShowFollowUpPicker(true)} className="flex-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-white border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors">
+                        Reschedule
+                      </button>
+                      <button onClick={handleClearFollowUp} className="px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </Card>
+
+          {wizardData && renderSection(<Calendar size={16} />, "Timeline & Status", timelineFields)}
+
+        </div>
+      </div>
+
+      {/* Notes & Activity */}
+      <Card title="Notes">
+        <div className="flex gap-2 mb-4">
           <input
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") addNote(); }}
-            placeholder="Add a note..."
-            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); addNote(); } }}
+            placeholder="Write a note..."
+            className="flex-1 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
           />
-          <button onClick={addNote} disabled={!noteText.trim() || savingNote} className="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 disabled:opacity-50 transition-colors">
-            {savingNote ? "Saving..." : "Add Note"}
+          <button onClick={addNote} disabled={!noteText.trim() || savingNote} className="px-4 py-2.5 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 disabled:opacity-50 transition-colors whitespace-nowrap">
+            {savingNote ? "Saving..." : "Add"}
           </button>
         </div>
+        {timelineEntries.length > 0 ? (
+          <div className="space-y-1 max-h-96 overflow-y-auto pr-1">
+            {(() => {
+              const grouped: { dateKey: string; label: string; entries: typeof timelineEntries }[] = [];
+              for (const entry of timelineEntries) {
+                const dateKey = entry.date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+                const today = new Date();
+                const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+                const label = dateKey === today.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) ? "Today"
+                  : dateKey === yesterday.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) ? "Yesterday"
+                  : dateKey;
+                let group = grouped.find((g) => g.dateKey === dateKey);
+                if (!group) { group = { dateKey, label, entries: [] }; grouped.push(group); }
+                group.entries.push(entry);
+              }
+              return grouped.map((group) => (
+                <div key={group.dateKey}>
+                  <div className="sticky top-0 bg-white z-10 text-[11px] font-semibold text-gray-400 uppercase tracking-wider py-2">{group.label}</div>
+                  {group.entries.slice(0, 30).map((entry) => (
+                    <div key={entry.id} className="flex gap-3 py-2.5 border-b border-gray-50 last:border-0 group">
+                      <div className="shrink-0 mt-0.5">
+                        {entry.type === "status_change" ? (
+                          <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center"><Flag size={12} className="text-blue-600" /></div>
+                        ) : entry.type === "call" ? (
+                          <div className="w-7 h-7 rounded-full bg-green-100 flex items-center justify-center"><PhoneCall size={12} className="text-green-600" /></div>
+                        ) : entry.type === "document" ? (
+                          <div className="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center"><MessageCircle size={12} className="text-amber-600" /></div>
+                        ) : (
+                          <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center"><User size={12} className="text-gray-500" /></div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className={`text-sm ${entry.type === "system" || entry.type === "status_change" ? "text-gray-400 italic" : "text-gray-700"}`}>
+                          {entry.text.replace(/^\[.*?\]\s*/, "")}
+                        </p>
+                        <p className="text-[11px] text-gray-400 mt-0.5">
+                          {entry.date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ));
+            })()}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center py-8 text-center">
+            <MessageCircle size={28} className="text-gray-200 mb-2" />
+            <p className="text-sm text-gray-400">No activity yet</p>
+            <p className="text-xs text-gray-300 mt-0.5">Notes and system events will appear here</p>
+          </div>
+        )}
       </Card>
     </div>
   );

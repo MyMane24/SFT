@@ -58,7 +58,7 @@ export function LargeOptionCardGroup({ options, value, onChange, locked, error, 
               aria-pressed={isSelected}
               className={`
                 flex items-center gap-5 p-6 rounded-xl border-2 text-left transition-all duration-200 cursor-pointer min-h-[100px]
-                focus:outline-none focus:ring-2 focus:ring-orange-400/40
+                focus:outline-none focus:ring-2 focus:ring-blue-400/40
                 ${isSelected
                   ? "border-orange-500 bg-orange-50 shadow-sm"
                   : "border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm hover:-translate-y-0.5"

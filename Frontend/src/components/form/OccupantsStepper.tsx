@@ -97,7 +97,7 @@ function OccupantSelect({
           onBlur={() => setQuery("")}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="w-full px-4 py-2.5 pr-10 text-base border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-gray-900 min-h-[44px]"
+          className="w-full px-4 py-2.5 pr-10 text-base border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-gray-900 min-h-[44px]"
         />
         <ChevronDown
           size={16}

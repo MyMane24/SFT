@@ -11,9 +11,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const baseStyles = 'font-medium transition-colors rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2';
     
     const variants = {
-      primary: 'bg-orange-500 text-white hover:bg-orange-600 focus:ring-orange-500 disabled:bg-gray-400',
-      secondary: 'bg-blue-500 text-white hover:bg-blue-600 focus:ring-blue-500 disabled:bg-gray-400',
-      outline: 'border-2 border-gray-300 text-gray-900 hover:border-orange-500 focus:ring-orange-500 disabled:opacity-50',
+      primary: 'bg-blue-500 text-white hover:bg-blue-600 focus:ring-blue-500 disabled:bg-gray-400',
+      secondary: 'bg-orange-500 text-white hover:bg-orange-600 focus:ring-blue-400 disabled:bg-gray-400',
+      outline: 'border-2 border-gray-300 text-gray-900 hover:border-blue-500 focus:ring-blue-500 disabled:opacity-50',
     };
 
     const sizes = {

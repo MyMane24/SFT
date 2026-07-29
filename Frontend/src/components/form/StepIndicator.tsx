@@ -19,10 +19,10 @@ export function StepIndicator({ currentStep, totalSteps }: StepIndicatorProps) {
             <div className="flex items-center gap-2">
               <div
                 className={`flex items-center justify-center w-8 h-8 rounded-full text-[13px] font-semibold transition-all ${
-                  isComplete
-                    ? "bg-orange-500 text-white"
+                   isComplete
+                    ? "bg-blue-500 text-white"
                     : isActive
-                    ? "bg-orange-500 text-white ring-[3px] ring-orange-100"
+                    ? "bg-blue-500 text-white ring-[3px] ring-blue-100"
                     : "bg-gray-100 text-gray-400"
                 }`}
               >
@@ -31,7 +31,7 @@ export function StepIndicator({ currentStep, totalSteps }: StepIndicatorProps) {
               {!isLast && (
                 <div
                   className={`h-0.5 w-8 sm:w-12 rounded-full transition-colors ${
-                    isComplete ? "bg-orange-300" : "bg-gray-200"
+                     isComplete ? "bg-blue-300" : "bg-gray-200"
                   }`}
                 />
               )}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { CRSWizard } from "../../components/crsWizard/CRSWizard";
 import { useLeadWizard } from "../../contexts/LeadWizardContext";
 import { DraftSavedIndicator, useDraftIndicator } from "../../components/form/DraftIndicator";
@@ -11,6 +11,7 @@ const DRAFT_STORAGE_KEY = "crm_current_draft_id";
 
 export default function AddLeadBuyer() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { token } = useAuth();
   const { updateField, reset } = useLeadWizard();
@@ -24,11 +25,28 @@ export default function AddLeadBuyer() {
   const [draftInfo, setDraftInfo] = useState<{ name: string; mobile: string } | null>(null);
   const [wizardKey, setWizardKey] = useState(0);
   const draftIdRef = useRef<number | null>(null);
+  const whatsappPhoneRef = useRef<string | null>(null);
 
   const draftParam = searchParams.get("draft");
 
   useEffect(() => {
     if (!token || loaded) return;
+
+    const waData = (location.state as any)?.whatsappData;
+    if (waData) {
+      whatsappPhoneRef.current = waData.phone;
+      const firstMsg = waData.firstMessageTime ? new Date(waData.firstMessageTime) : null;
+      const dateStr = firstMsg ? firstMsg.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+      setInitialValues({
+        fullName: waData.name || "",
+        contactNumber: waData.phone?.replace(/^91/, "") || "",
+        enquiryChannel: "whatsapp",
+        dateOfEnquiry: dateStr,
+      });
+      setLoaded(true);
+      window.history.replaceState({}, document.title);
+      return;
+    }
 
     const idToLoad = draftParam ? parseInt(draftParam, 10) : parseInt(localStorage.getItem(DRAFT_STORAGE_KEY) || "", 10);
 
@@ -57,7 +75,7 @@ export default function AddLeadBuyer() {
       localStorage.removeItem(DRAFT_STORAGE_KEY);
       setLoaded(true);
     });
-  }, [token, draftParam, loaded]);
+  }, [token, draftParam, loaded, location.state]);
 
   function handleContinueDraft() {
     setShowDraftDialog(false);
@@ -91,7 +109,9 @@ export default function AddLeadBuyer() {
         localStorage.setItem(DRAFT_STORAGE_KEY, String(res.draftId));
       }
       notifyDraft();
-    }).catch(() => {});
+    }).catch((err) => {
+      console.error("Failed to save draft", err);
+    });
   }, [token, notifyDraft]);
 
   async function handleComplete(values: Record<string, any>): Promise<number | null> {
@@ -106,19 +126,24 @@ export default function AddLeadBuyer() {
       // Always clear draft — both backend and localStorage
       localStorage.removeItem(DRAFT_STORAGE_KEY);
       if (draftIdRef.current) {
-        apiService.deleteLeadDraft(token, draftIdRef.current).catch(() => {});
+        apiService.deleteLeadDraft(token, draftIdRef.current).catch((err) => {
+          console.error("Failed to delete draft after submit", err);
+        });
         draftIdRef.current = null;
+      }
+
+      // Auto-remove WhatsApp conversation if created from WhatsApp
+      if (whatsappPhoneRef.current) {
+        apiService.completeWhatsAppConversation(token, whatsappPhoneRef.current).catch((err) => {
+          console.error("Failed to complete WhatsApp conversation", err);
+        });
+        whatsappPhoneRef.current = null;
       }
 
       reset();
       return leadId || null;
     } catch (err: any) {
-      const msg = String(err?.message ?? err);
-      if (msg.includes("409") || msg.includes("duplicate")) {
-        setError("A lead with this mobile number already exists.");
-      } else {
-        setError("Failed to create lead. Please try again.");
-      }
+      setError("Failed to create lead. Please try again.");
       return null;
     }
   }
@@ -142,7 +167,7 @@ export default function AddLeadBuyer() {
                 Add New
               </button>
               <button onClick={handleContinueDraft}
-                className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors">
+                className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-xl transition-colors">
                 Continue Draft
               </button>
             </div>
@@ -157,9 +182,9 @@ export default function AddLeadBuyer() {
         </div>
       )}
       <nav className="flex items-center gap-2 text-sm text-gray-500 flex-wrap">
-        <button onClick={() => navigate("/dashboard")} className="hover:text-orange-600 transition-colors">Dashboard</button>
+        <button onClick={() => navigate("/dashboard")} className="hover:text-blue-600 transition-colors">Dashboard</button>
         <span>&gt;</span>
-        <button onClick={() => navigate("/add-lead")} className="hover:text-orange-600 transition-colors">Add Lead</button>
+        <button onClick={() => navigate("/add-lead")} className="hover:text-blue-600 transition-colors">Add Lead</button>
         <span>&gt;</span>
         <span className="text-gray-900 font-medium">Buyer Lead</span>
         {draftParam && (

@@ -67,6 +67,8 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
   const publishedProperties = stats.publishedProperties ?? 0;
   const newToday = stats.newLeadsToday ?? 0;
   const followUps = stats.activeFollowUps ?? 0;
+  const overdueFollowUps = stats.overdueFollowUps ?? 0;
+  const overdueFollowUpLeads = stats.overdueFollowUpLeads ?? [];
 
   const pipelineTotal = closedLeads + lostLeads + activeLeads;
   const pipelineStages = [
@@ -82,9 +84,9 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
       <div className="max-w-[1440px] mx-auto space-y-8 px-4 lg:px-8 py-8">
 
         {/* ── Hero Banner ───────────────────────────────── */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 p-8 lg:p-10 text-white shadow-2xl shadow-blue-900/20">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700 p-8 lg:p-10 text-white shadow-2xl shadow-blue-900/20">
           {/* Decorative circles */}
-          <div className="absolute -top-20 -right-20 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl" />
+          <div className="absolute -top-20 -right-20 w-64 h-64 bg-blue-300/10 rounded-full blur-3xl" />
           <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-orange-400/10 rounded-full blur-3xl" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
@@ -109,7 +111,7 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
               </button>
               <div className="w-px bg-blue-700" />
               <button onClick={() => navigate('/pending-leads')} className="text-center group cursor-pointer">
-                <p className="text-3xl font-bold text-orange-400 group-hover:text-orange-300 transition-colors">{formatRevenue(revenue)}</p>
+                <p className="text-3xl font-bold text-orange-400 group-hover:text-orange-200 transition-colors">{formatRevenue(revenue)}</p>
                 <p className="text-blue-300 text-xs mt-1 font-medium group-hover:text-blue-200 transition-colors">Revenue</p>
               </button>
             </div>
@@ -268,6 +270,15 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <h2 className="text-lg font-bold text-gray-900 mb-5">Today's Snapshot</h2>
               <div className="space-y-4">
+                {overdueFollowUps > 0 && (
+                  <SnapshotRow
+                    icon={<PhoneCall className="w-4 h-4" />}
+                    label="Overdue Follow-ups"
+                    value={overdueFollowUps}
+                    color="text-red-600 bg-red-50"
+                    onClick={() => navigate('/leads')}
+                  />
+                )}
                 <SnapshotRow
                   icon={<PhoneCall className="w-4 h-4" />}
                   label="Follow-ups Due"
@@ -344,9 +355,9 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
                 <button
                   onClick={() => handleGenerateReport("weekly")}
                   disabled={reportLoading !== null}
-                  className="w-full flex items-center gap-3.5 p-3.5 rounded-xl border border-gray-100 hover:bg-orange-50 hover:border-orange-200 transition-all duration-200 text-left group disabled:opacity-50"
+                  className="w-full flex items-center gap-3.5 p-3.5 rounded-xl border border-gray-100 hover:bg-blue-50 hover:border-blue-200 transition-all duration-200 text-left group disabled:opacity-50"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600 group-hover:scale-105 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform">
                     {reportLoading === "weekly" ? <Loader2 size={18} className="animate-spin" /> : <BarChart3 size={18} />}
                   </div>
                   <div className="flex-1 min-w-0">

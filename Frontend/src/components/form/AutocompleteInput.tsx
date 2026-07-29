@@ -37,7 +37,7 @@ export function AutocompleteInput({ label, suggestions, value = "", onChange, pl
             onChange={(e) => { setInput(e.target.value); setOpen(true); onChange?.(e.target.value); }}
             onFocus={() => setOpen(true)}
             placeholder={placeholder}
-            className="w-full pl-11 pr-4 py-3 text-base border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-gray-900 placeholder:text-[15px] placeholder-gray-400 min-h-[52px]"
+            className="w-full pl-11 pr-4 py-3 text-base border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-gray-900 placeholder:text-[15px] placeholder-gray-400 min-h-[52px]"
           />
         </div>
         {open && filtered.length > 0 && (

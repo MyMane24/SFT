@@ -146,6 +146,12 @@ export const apiService = {
   // WhatsApp as Leads
   getWhatsAppPendingLeads: (token: string, opts?: SignalOpts) =>
     request("/api/whatsapp/pending-leads", { token, signal: opts?.signal }),
+  completeWhatsAppConversation: (token: string, phone: string) =>
+    request("/api/whatsapp/complete-conversation", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ phone }),
+    }),
 
   // WhatsApp Chat
   getWhatsAppConversations: (token: string, opts?: SignalOpts) =>
@@ -230,4 +236,26 @@ export const apiService = {
     request(`/api/lead-drafts/${id}`, { token }),
   deleteLeadDraft: (token: string, id: number) =>
     request(`/api/lead-drafts/${id}`, { method: "DELETE", token }),
+
+  // Notifications
+  getNotifications: (token: string, userId: number) =>
+    request(`/api/notifications/${userId}`, { token }),
+  getUnreadCount: (token: string, userId: number) =>
+    request(`/api/notifications/unread-count/${userId}`, { token }),
+  markNotificationRead: (token: string, id: number) =>
+    request(`/api/notifications/${id}/read`, { method: "PUT", token }),
+  markAllNotificationsRead: (token: string, userId: number) =>
+    request(`/api/notifications/read-all/${userId}`, { method: "PUT", token }),
+  deleteNotification: (token: string, id: number) =>
+    request(`/api/notifications/${id}`, { method: "DELETE", token }),
+
+  // Inventory
+  getInventoryUnits: (token: string) =>
+    request("/api/inventory", { token }),
+  updateInventoryUnitStatus: (token: string, slNo: number, status: string, buyerName?: string, buyerPhone?: string) =>
+    request(`/api/inventory/${slNo}/status`, {
+      method: "PATCH",
+      token,
+      body: JSON.stringify({ status, buyerName, buyerPhone }),
+    }),
 };

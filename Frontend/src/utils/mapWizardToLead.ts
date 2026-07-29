@@ -4,10 +4,10 @@ const REQUIREMENT_MAP: Record<string, number> = {
   lease: 3,  // Commercial
 };
 
-const QUALITY_MAP: Record<string, number> = {
-  hot: 3,
-  warm: 2,
-  cold: 1,
+const QUALITY_MAP: Record<string, string> = {
+  hot: "Hot",
+  warm: "Warm",
+  cold: "Cold",
 };
 
 export function mapWizardToLeadRequest(values: Record<string, any>, leadType: number) {

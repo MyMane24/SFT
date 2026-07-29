@@ -231,6 +231,20 @@ export default function PendingLeads() {
     }
   }
 
+  async function handleDeleteWhatsApp(phone: string) {
+    if (!token) return;
+    if (!window.confirm("Remove this WhatsApp conversation from pending leads?")) return;
+    try {
+      await apiService.completeWhatsAppConversation(token, phone);
+      setToast("Conversation removed");
+      setTimeout(() => setToast(null), 2000);
+      loadLeads();
+    } catch {
+      setToast("Failed to remove conversation");
+      setTimeout(() => setToast(null), 2000);
+    }
+  }
+
   // Counts per category
   const counts = {
     all: allRows.length,
@@ -276,7 +290,7 @@ export default function PendingLeads() {
       )}
 
       <div>
-        <h1 className="text-2xl font-bold" style={{ color: "#367EC1" }}>Pending Leads</h1>
+        <h1 className="text-2xl font-bold" style={{ color: "#367EC1" }}>Inbound Leads</h1>
         <p className="text-sm text-gray-500 mt-1">All leads requiring attention across every channel</p>
       </div>
 
@@ -334,32 +348,31 @@ export default function PendingLeads() {
           {/* Table */}
           <Card>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm table-fixed">
                 <thead>
                   <tr className="border-b border-gray-200">
-                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[100px]">ID</th>
-                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Name</th>
-                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Phone</th>
-                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Source</th>
-                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Status</th>
-                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Assigned To</th>
-                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Created</th>
-                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[120px]"></th>
+                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[110px]">ID</th>
+                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[180px]">Name</th>
+                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[130px]">Phone</th>
+                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[100px]">Source</th>
+                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[120px]">Status</th>
+                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[110px]">Created</th>
+                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[130px]"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={8} className="px-4 py-20">
+                      <td colSpan={7} className="px-4 py-20">
                         <div className="flex items-center justify-center gap-2 text-gray-400">
-                          <div className="w-5 h-5 border-2 border-gray-300 border-t-orange-500 rounded-full animate-spin" />
+                          <div className="w-5 h-5 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin" />
                           <span>Loading leads...</span>
                         </div>
                       </td>
                     </tr>
                   ) : filteredRows.length === 0 ? (
                     <tr>
-                      <td colSpan={8}>
+                      <td colSpan={7}>
                         <div className="flex flex-col items-center justify-center py-16">
                           <Clock size={40} className="text-gray-300 mb-3" />
                           <p className="text-gray-900 font-medium">No pending leads</p>
@@ -399,39 +412,38 @@ export default function PendingLeads() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
-                          {row.source === "lead" ? (
-                            <AssignDropdown
-                              currentAssigned={row.assignedFE}
-                              leadId={row.id}
-                              fieldAssociates={fieldAssociates}
-                              onAssign={handleAssign}
-                            />
-                          ) : (
-                            <span className="text-xs text-gray-400">—</span>
-                          )}
-                        </td>
                         <td className="px-4 py-3 text-xs text-gray-500">{row.createdOn}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1">
-                            <button
-                              onClick={() => {
-                                if (row.source === "requirement") setViewReq(row.rawData);
-                                else if (row.source === "whatsapp") setViewWa(row.rawData);
-                                else navigate(`/lead/${row.id}`);
-                              }}
-                              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-500 rounded-md hover:bg-orange-50 hover:text-orange-600 transition-colors"
-                            >
-                              <Eye size={13} /> View
-                            </button>
-                            {row.source === "lead" && typeof row.id === "number" && (
+                            {row.source === "whatsapp" ? (
                               <button
-                                onClick={() => handleDeleteLead(row.id)}
+                                onClick={() => navigate("/add-lead/buyer", { state: { whatsappData: row.rawData } })}
+                                className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-green-600 rounded-md hover:bg-green-50 transition-colors"
+                              >
+                                <CheckCircle size={13} /> Complete
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => {
+                                  if (row.source === "requirement") setViewReq(row.rawData);
+                                  else navigate(`/lead/${row.id}`);
+                                }}
+                                className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-500 rounded-md hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                              >
+                                <Eye size={13} /> View
+                              </button>
+                            )}
+                            {(row.source === "lead" && typeof row.id === "number") || row.source === "whatsapp" ? (
+                              <button
+                                onClick={() => {
+                                  if (row.source === "whatsapp" && row.rawData?.phone) handleDeleteWhatsApp(row.rawData.phone);
+                                  else if (typeof row.id === "number") handleDeleteLead(row.id);
+                                }}
                                 className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-400 rounded-md hover:bg-red-50 hover:text-red-600 transition-colors"
                               >
                                 <Trash2 size={13} />
                               </button>
-                            )}
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -481,7 +493,7 @@ function StatusBadge({ stageValue, stage, leadId, onStageChange }: { stageValue:
       <button
         onClick={() => setOpen(!open)}
         disabled={updating}
-        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${colorClass} hover:ring-2 hover:ring-orange-300 transition-all cursor-pointer`}
+        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${colorClass} hover:ring-2 hover:ring-blue-300 transition-all cursor-pointer`}
       >
         {updating ? "..." : stage}
       </button>
@@ -516,7 +528,7 @@ function AssignDropdown({ currentAssigned, leadId, fieldAssociates, onAssign }: 
         onAssign(leadId, val ? Number(val) : null);
         e.target.value = "";
       }}
-      className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white hover:border-orange-300 focus:outline-none focus:ring-1 focus:ring-orange-500 max-w-[140px]"
+      className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white hover:border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-400 max-w-[140px]"
     >
       <option value="" disabled>{currentAssigned === "—" ? "Unassigned" : currentAssigned}</option>
       {currentAssigned !== "—" && <option value="">Unassign</option>}
@@ -543,7 +555,9 @@ function RequirementDrawer({ req, onClose, token }: { req: any; onClose: () => v
     if (req.maxBudget) params.priceMax = String(req.maxBudget);
     apiService.getProperties(token, params).then((data: any) => {
       if (!controller.signal.aborted) setMatchingProperties(Array.isArray(data) ? data.slice(0, 5) : []);
-    }).catch(() => {});
+    }).catch((err) => {
+      console.error("Failed to fetch matching properties", err);
+    });
     return () => controller.abort();
   }, [token, req]);
 

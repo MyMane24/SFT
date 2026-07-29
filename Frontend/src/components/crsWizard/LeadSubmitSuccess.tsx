@@ -99,7 +99,7 @@ export function LeadSubmitSuccess({ values, onCreateNew, leadId }: LeadSubmitSuc
           <button
             type="button"
             onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 text-[13px] font-medium text-orange-600 border border-orange-200/80 rounded-lg hover:bg-orange-50 focus:outline-none focus:ring-2 focus:ring-orange-400/30 transition-colors"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 text-[13px] font-medium text-orange-600 border border-orange-200/80 rounded-lg hover:bg-orange-50 focus:outline-none focus:ring-2 focus:ring-blue-400/30 transition-colors"
           >
             <FileDown size={15} strokeWidth={2.5} aria-hidden="true" />
             Download PDF
@@ -107,7 +107,7 @@ export function LeadSubmitSuccess({ values, onCreateNew, leadId }: LeadSubmitSuc
           <button
             type="button"
             onClick={onCreateNew}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 text-[13px] font-semibold text-white bg-orange-500 rounded-lg hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-400/30 transition-all shadow-sm shadow-orange-500/20"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 text-[13px] font-semibold text-white bg-orange-500 rounded-lg hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-blue-400/30 transition-all shadow-sm shadow-orange-500/20"
           >
             <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
             Create New Lead
@@ -115,7 +115,7 @@ export function LeadSubmitSuccess({ values, onCreateNew, leadId }: LeadSubmitSuc
           <button
             type="button"
             onClick={handleViewLead}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-orange-400/30 transition-colors"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-400/30 transition-colors"
           >
             <Eye size={15} strokeWidth={2.5} aria-hidden="true" />
             View Lead

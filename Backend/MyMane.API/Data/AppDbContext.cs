@@ -23,6 +23,8 @@ public sealed class AppDbContext : DbContext
     public DbSet<DocumentSubmission> DocumentSubmissions => Set<DocumentSubmission>();
     public DbSet<Escalation> Escalations => Set<Escalation>();
 
+    public DbSet<InventoryUnit> InventoryUnits => Set<InventoryUnit>();
+
     // ─── Legacy / public-site entities ───────────────────────────────
     public DbSet<PublicPropertyType> PublicPropertyTypes => Set<PublicPropertyType>();
     public DbSet<PublicListingType> PublicListingTypes => Set<PublicListingType>();

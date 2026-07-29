@@ -8,16 +8,16 @@ const ROLES = [
     key: "founder",
     label: "Founder / CEO",
     icon: <Crown size={24} />,
-    color: "from-amber-500 to-yellow-600",
-    hoverShadow: "hover:shadow-amber-500/20",
+    color: "from-blue-500 to-blue-600",
+    hoverShadow: "hover:shadow-blue-500/20",
     description: "Full system access, user management, escalations",
   },
   {
     key: "crs",
     label: "CRS",
     icon: <PhoneCall size={24} />,
-    color: "from-cyan-500 to-cyan-600",
-    hoverShadow: "hover:shadow-cyan-500/20",
+    color: "from-orange-500 to-orange-600",
+    hoverShadow: "hover:shadow-orange-500/20",
     description: "Lead management, properties, WhatsApp",
   },
 ];
@@ -64,7 +64,7 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-orange-50 flex flex-col items-center justify-center px-4">
+    <div className="min-h-screen bg-gradient-to-br from-brand-50 via-blue-50 to-orange-50 flex flex-col items-center justify-center px-4">
       <div className="w-full max-w-lg">
         {/* Logo */}
         <div className="text-center mb-8">
@@ -151,7 +151,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={submitting || isLoading}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-2.5 rounded-lg text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold py-2.5 rounded-lg text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? (
                   <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

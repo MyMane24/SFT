@@ -70,7 +70,7 @@ export function WizardLayout({
                 data-step={stepNum}
                 tabIndex={-1}
                 className={`transition-colors ${
-                  isComplete ? "text-orange-500" : isActive ? "text-gray-900 font-semibold" : "text-gray-400"
+                   isComplete ? "text-blue-500" : isActive ? "text-gray-900 font-semibold" : "text-gray-400"
                 }`}
               >
                 {label}
@@ -87,7 +87,7 @@ export function WizardLayout({
       </Card>
 
       {!hideFooter && (
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-xl border border-gray-200/80 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-xl border border-blue-100/60 shadow-sm">
         <div className="flex items-center gap-2.5 w-full sm:w-auto">
           <button
             type="button"
@@ -95,7 +95,7 @@ export function WizardLayout({
             disabled={isFirstStep || disablePrevious}
             aria-disabled={isFirstStep || disablePrevious}
             aria-label="Previous step"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-400/30 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400/30 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
           >
             <ArrowLeft size={15} aria-hidden="true" strokeWidth={2.5} />
             Previous
@@ -108,7 +108,7 @@ export function WizardLayout({
               type="button"
               onClick={onSaveDraft}
               aria-label="Save as draft"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[13px] font-medium text-gray-500 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-400/30 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[13px] font-medium text-gray-500 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400/30 transition-colors"
             >
               <Save size={15} aria-hidden="true" strokeWidth={2.5} />
               Save Draft
@@ -129,7 +129,7 @@ export function WizardLayout({
                   ? "bg-gray-100 text-gray-400 cursor-not-allowed focus:ring-gray-300"
                   : isLastStep
                     ? "bg-emerald-500 text-white hover:bg-emerald-600 focus:ring-emerald-400/40 shadow-sm shadow-emerald-500/20"
-                    : "bg-orange-500 text-white hover:bg-orange-600 focus:ring-orange-400/40 shadow-sm shadow-orange-500/20"
+                    : "bg-blue-500 text-white hover:bg-blue-600 focus:ring-blue-400/40 shadow-sm shadow-blue-500/20"
                 }
               `}
             >

@@ -122,7 +122,7 @@ export default function AddLeadModal({ onClose, onSuccess }: Props) {
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
               <label className="block text-sm font-medium text-gray-900">Lead Type *</label>
-              <select {...register('leadType')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900">
+              <select {...register('leadType')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900">
                 {Object.entries(LeadTypeLabels).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
@@ -131,7 +131,7 @@ export default function AddLeadModal({ onClose, onSuccess }: Props) {
             </div>
             <div className="flex flex-col gap-2">
               <label className="block text-sm font-medium text-gray-900">Quality (Buyer/Tenant)</label>
-              <select {...register('quality')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900">
+              <select {...register('quality')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900">
                 <option value="">Not set</option>
                 {Object.entries(LeadQualityLabels).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
@@ -145,7 +145,7 @@ export default function AddLeadModal({ onClose, onSuccess }: Props) {
 
             <div className="flex flex-col gap-2">
               <label className="block text-sm font-medium text-gray-900">Requirement Type *</label>
-              <select {...register('requirementType')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900">
+              <select {...register('requirementType')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900">
                 <option value="">Select type</option>
                 {Object.entries(RequirementTypeLabels).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
@@ -159,7 +159,7 @@ export default function AddLeadModal({ onClose, onSuccess }: Props) {
 
           <div className="flex flex-col gap-2">
             <label className="block text-sm font-medium text-gray-900">Source Channel</label>
-            <select {...register('sourceChannel')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900">
+            <select {...register('sourceChannel')} className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900">
               <option value="">Select source</option>
               {Object.entries(SourceChannelLabels).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
@@ -180,7 +180,7 @@ export default function AddLeadModal({ onClose, onSuccess }: Props) {
             <textarea
               {...register('notes')}
               rows={3}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900"
               placeholder="Call notes, follow-up reminders, payment status..."
             />
           </div>

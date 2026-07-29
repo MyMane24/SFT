@@ -11,11 +11,13 @@ import {
   ChevronRight,
   MessageCircle,
   PlusCircle,
+  Plus,
   Clock,
   CheckCircle,
   CalendarDays,
   Building2,
 } from "lucide-react";
+import NotificationBell from "./NotificationBell";
 
 interface NavItem {
   label: string;
@@ -38,13 +40,13 @@ const allNavItems: NavItem[] = [
     roles: ["CRS"],
   },
   {
-    label: "Pending Leads",
+    label: "Inbound Leads",
     path: "/pending-leads",
     icon: <Clock size={20} />,
     roles: ["CRS"],
   },
   {
-    label: "Completed Leads",
+    label: "Closed Leads",
     path: "/completed-leads",
     icon: <CheckCircle size={20} />,
     roles: ["CRS"],
@@ -73,6 +75,12 @@ const allNavItems: NavItem[] = [
     icon: <Building2 size={20} />,
     roles: ["Founder", "CRS"],
   },
+  {
+    label: "WhatsApp Chat",
+    path: "/whatsapp-chat",
+    icon: <MessageCircle size={20} />,
+    roles: ["Founder", "CRS"],
+  },
 ];
 
 function getFilteredNav(role: string): NavItem[] {
@@ -97,7 +105,7 @@ export function SiteLayout() {
   };
 
   return (
-    <div className="min-h-screen flex bg-gray-50">
+    <div className="min-h-screen flex bg-brand-50">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -109,7 +117,7 @@ export function SiteLayout() {
       {/* Sidebar */}
       <aside
         className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 
+        fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-blue-100/60
         transform transition-transform duration-200 ease-in-out
         lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:z-auto
         ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
@@ -117,30 +125,30 @@ export function SiteLayout() {
       `}
       >
         {/* Logo */}
-        <div className="h-16 flex items-center gap-2 px-6 border-b border-gray-100">
+        <div className="h-16 flex items-center gap-2 px-6 border-b border-blue-100/60">
           <Link
             to="/dashboard"
             className="flex items-center gap-1.5"
           >
             <img src="/Asset1120.png" alt="MyMane" className="h-7 w-auto mt-3" />
-            <span className="text-gray-300 text-lg font-light">&</span>
+            <span className="text-blue-200 text-lg font-light">&</span>
             <img src="/SFT.png" alt="SF Towers" className="h-7 w-auto" />
           </Link>
-          <span className="text-[10px] font-medium text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded uppercase tracking-wider mt-1">
+          <span className="text-[10px] font-medium text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded uppercase tracking-wider mt-1">
             CRM
           </span>
         </div>
 
         {/* User role badge */}
-        <div className="px-6 py-3 border-b border-gray-100 bg-gray-50/50">
+        <div className="px-6 py-3 border-b border-blue-100/60 bg-brand-50">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
-              <span className="text-sm font-bold text-orange-600">
+            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+              <span className="text-sm font-bold text-blue-600">
                 {user?.fullName?.charAt(0)?.toUpperCase() || "?"}
               </span>
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-gray-900 truncate">
+              <p className="text-sm font-medium text-blue-900 truncate">
                 {user?.fullName || "User"}
               </p>
               <p className="text-xs text-gray-500">
@@ -161,28 +169,28 @@ export function SiteLayout() {
                 flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
                 ${
                   isActive(item.path)
-                    ? "bg-orange-50 text-orange-700 border border-orange-200"
-                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 border border-transparent"
+                    ? "bg-blue-50 text-blue-700 border border-blue-200"
+                    : "text-gray-600 hover:bg-blue-50/50 hover:text-blue-600 border border-transparent"
                 }
               `}
             >
               <span
                 className={
-                  isActive(item.path) ? "text-orange-500" : "text-gray-400"
+                  isActive(item.path) ? "text-blue-500" : "text-gray-400"
                 }
               >
                 {item.icon}
               </span>
               <span>{item.label}</span>
               {isActive(item.path) && (
-                <ChevronRight size={16} className="ml-auto text-orange-400" />
+                <ChevronRight size={16} className="ml-auto text-blue-400" />
               )}
             </Link>
           ))}
         </nav>
 
         {/* Logout */}
-        <div className="px-3 py-3 border-t border-gray-100">
+        <div className="px-3 py-3 border-t border-blue-100/60">
           <button
             onClick={() => {
               logout();
@@ -199,26 +207,27 @@ export function SiteLayout() {
       {/* Main content area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar (mobile) */}
-        <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
+        <header className="h-16 bg-white border-b border-blue-100/60 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="lg:hidden p-2 rounded-lg hover:bg-gray-100 text-gray-600"
+            className="lg:hidden p-2 rounded-lg hover:bg-blue-50 text-gray-600"
           >
             <Menu size={24} />
           </button>
 
           <div className="hidden lg:flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-gray-900">
+            <h2 className="text-lg font-semibold text-blue-900">
               {navItems.find((n) => isActive(n.path))?.label || "MyMane CRM"}
             </h2>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <NotificationBell />
             <span className="hidden sm:inline text-sm text-gray-500">
               {user?.fullName}
             </span>
-            <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center lg:hidden">
-              <span className="text-sm font-bold text-orange-600">
+            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center lg:hidden">
+              <span className="text-sm font-bold text-blue-600">
                 {user?.fullName?.charAt(0)?.toUpperCase() || "?"}
               </span>
             </div>
@@ -229,6 +238,17 @@ export function SiteLayout() {
         <main className="flex-1 p-4 lg:p-8 overflow-auto">
           <Outlet />
         </main>
+
+        {!location.pathname.startsWith("/add-lead") && (
+          <button
+            onClick={() => nav("/add-lead")}
+            className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+            style={{ backgroundColor: "#367EC1" }}
+            aria-label="Add Lead"
+          >
+            <Plus size={28} className="text-white" />
+          </button>
+        )}
       </div>
     </div>
   );
