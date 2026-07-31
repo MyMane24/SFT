@@ -207,6 +207,7 @@ export default function PendingLeads() {
           wa.collectedBudget ? `Budget: ${wa.collectedBudget}` : "",
         ].filter(Boolean).join("\n") || null,
       });
+      await apiService.completeWhatsAppConversation(token, wa.phone);
       setViewWa(null);
       setToast("Lead created from WhatsApp conversation!");
       setTimeout(() => setToast(null), 3000);

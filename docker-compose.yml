@@ -33,9 +33,6 @@ services:
         condition: service_healthy
     ports:
       - "7250:8080"
-    networks:
-      - default
-      - mymane-shared
 
   frontend:
     build:
@@ -49,8 +46,3 @@ services:
 
 volumes:
   mymane_crm_db_data:
-
-networks:
-  default:
-  mymane-shared:
-    external: true

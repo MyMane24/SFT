@@ -147,7 +147,7 @@ public class WhatsAppChatController : ControllerBase
             var user = await _db.Users.FirstOrDefaultAsync(u => u.MobileNumber == localPhone);
             var state = await _db.WhatsAppConversationStates.FirstOrDefaultAsync(s => s.Phone == g.phone);
 
-            if (state?.Step == "idle" && g.unreadCount == 0)
+            if (g.unreadCount == 0 && (state == null || state.Step == "idle" || state.Step == "completed"))
                 continue;
 
             result.Add(new
@@ -182,12 +182,21 @@ public class WhatsAppChatController : ControllerBase
 
         if (state != null)
         {
-            state.Step = "idle";
+            state.Step = "completed";
             state.CollectedPropertyType = null;
             state.CollectedListingType = null;
             state.CollectedLocation = null;
             state.CollectedBudget = null;
             state.UpdatedAt = DateTime.UtcNow;
+        }
+
+        var unreadMessages = await _db.WhatsAppMessages
+            .Where(m => m.PhoneNumber == dto.Phone && m.Direction == "IN" && m.IsRead == false)
+            .ToListAsync();
+
+        foreach (var msg in unreadMessages)
+        {
+            msg.IsRead = true;
         }
 
         await _db.SaveChangesAsync();
