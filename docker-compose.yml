@@ -38,6 +38,8 @@ services:
     build:
       context: ./Frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ""
     restart: always
     depends_on:
       - backend
