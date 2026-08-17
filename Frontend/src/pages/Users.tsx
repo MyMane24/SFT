@@ -20,7 +20,7 @@ interface UserRecord {
   createdAt: string;
 }
 
-const AVAILABLE_ROLES = ["Founder", "CRS"];
+const AVAILABLE_ROLES = ["Founder", "CRS", "Field Executive"];
 
 function StatusBadge({ isActive, isRegistered }: { isActive: boolean; isRegistered: boolean }) {
   if (!isActive) return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 ring-1 ring-red-600/20">Inactive</span>;

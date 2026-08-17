@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import {
   ArrowLeft, CheckCircle, PhoneCall, MessageCircle,
   AlertTriangle, Clock, CalendarCheck, MapPin, X, BookOpen,
-  User, Home, Briefcase, Calendar, ChevronRight,
+  User, Home, Briefcase, Calendar, ChevronRight, Eye, Star,
   Phone, Mail, DollarSign, Target, Flag,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
@@ -177,6 +177,7 @@ export default function LeadDetails() {
   const [showFollowUpPicker, setShowFollowUpPicker] = useState(false);
   const [followUpDate, setFollowUpDate] = useState("");
   const [followUpTime, setFollowUpTime] = useState("");
+  const [viewVisitDetails, setViewVisitDetails] = useState<any>(null);
 
   const state = location.state as { status?: string; source?: string; openSchedule?: boolean } | undefined;
   const basePath = state?.status === "completed" ? "/completed-leads" : "/pending-leads";
@@ -419,6 +420,101 @@ export default function LeadDetails() {
         onScheduled={() => { showToast("Site visit scheduled!"); }}
       />
 
+      {/* Visit Details Modal */}
+      {viewVisitDetails && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setViewVisitDetails(null)}>
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <CheckCircle size={18} className="text-emerald-500" />
+                <h3 className="text-base font-semibold text-gray-900">Completed Visit Details</h3>
+              </div>
+              <button onClick={() => setViewVisitDetails(null)} className="p-1 rounded-lg hover:bg-gray-100"><X size={18} /></button>
+            </div>
+            <div className="px-6 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <p className="text-xs text-gray-400">Lead</p>
+                  <p className="font-medium text-gray-900">{lead?.name || "—"}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">Field Executive</p>
+                  <p className="font-medium text-gray-900">{viewVisitDetails.fieldAssociate?.fullName || "—"}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">Scheduled</p>
+                  <p className="font-medium text-gray-900">
+                    {viewVisitDetails.scheduledAt ? new Date(viewVisitDetails.scheduledAt).toLocaleString("en-IN", { weekday: "short", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
+                    {viewVisitDetails.durationMinutes ? ` · ${viewVisitDetails.durationMinutes} min` : ""}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">Completed</p>
+                  <p className="font-medium text-gray-900">
+                    {viewVisitDetails.completedAt ? new Date(viewVisitDetails.completedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}
+                  </p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-xs text-gray-400">Meeting Point</p>
+                  <p className="font-medium text-gray-900">{viewVisitDetails.meetingPoint || "—"}</p>
+                </div>
+              </div>
+
+              <div className="border-t border-gray-100 pt-4 space-y-3">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Field Executive Report</p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {viewVisitDetails.clientReaction && (
+                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                      {viewVisitDetails.clientReaction}
+                    </span>
+                  )}
+                  {viewVisitDetails.clientRating ? (
+                    <span className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <Star key={n} size={16} className={n <= viewVisitDetails.clientRating ? "text-yellow-400 fill-yellow-400" : "text-gray-200"} />
+                      ))}
+                      <span className="ml-1 text-xs text-gray-500">{viewVisitDetails.clientRating}/5</span>
+                    </span>
+                  ) : (
+                    <span className="text-xs text-gray-400">No rating provided</span>
+                  )}
+                </div>
+
+                {viewVisitDetails.feedback && (
+                  <div className="bg-blue-50 rounded-lg px-4 py-3">
+                    <p className="text-xs font-medium text-blue-700 mb-1">Client Feedback</p>
+                    <p className="text-sm text-gray-800">{viewVisitDetails.feedback}</p>
+                  </div>
+                )}
+
+                {viewVisitDetails.remarks && viewVisitDetails.remarks !== viewVisitDetails.feedback && (
+                  <div className="bg-gray-50 rounded-lg px-4 py-3">
+                    <p className="text-xs font-medium text-gray-500 mb-1">Remarks</p>
+                    <p className="text-sm text-gray-800">{viewVisitDetails.remarks}</p>
+                  </div>
+                )}
+
+                {viewVisitDetails.latitude != null && viewVisitDetails.longitude != null && (
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <MapPin size={14} className="text-gray-400 shrink-0" />
+                    <span>{viewVisitDetails.latitude}, {viewVisitDetails.longitude}</span>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${viewVisitDetails.latitude},${viewVisitDetails.longitude}`}
+                      target="_blank" rel="noreferrer"
+                      className="text-xs text-blue-600 hover:underline"
+                    >Open map</a>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="px-6 py-3 border-t border-gray-100 flex justify-end">
+              <button onClick={() => setViewVisitDetails(null)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Follow-up Picker Modal */}
       {showFollowUpPicker && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShowFollowUpPicker(false)}>
@@ -590,9 +686,15 @@ export default function LeadDetails() {
               )}
             </div>
             <div className="flex items-center gap-2 mt-4 pt-3 border-t border-blue-100">
-              <button onClick={() => isPending ? setShowFollowUpPicker(true) : setScheduleModalOpen(true)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors">
-                Reschedule
-              </button>
+              {isCompleted && sv ? (
+                <button onClick={() => setViewVisitDetails(sv)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors">
+                  <Eye size={14} /> View Details
+                </button>
+              ) : (
+                <button onClick={() => setScheduleModalOpen(true)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors">
+                  Reschedule
+                </button>
+              )}
             </div>
           </div>
         );

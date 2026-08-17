@@ -18,11 +18,60 @@ const UNIT_TYPE_BADGE: Record<string, { bg: string; text: string }> = {
   "4 BHK": { bg: "bg-rose-50", text: "text-rose-700" },
 };
 
+function getTower(unit: InventoryUnit): string {
+  return unit.unitNo.charAt(0);
+}
+
+function UnitCard({ unit, leadCount, onSelect, showFloor = false }: {
+  unit: InventoryUnit;
+  leadCount: number;
+  onSelect: (unit: InventoryUnit) => void;
+  showFloor?: boolean;
+}) {
+  const st = STATUS_STYLES[unit.status];
+  return (
+    <button
+      onClick={() => onSelect(unit)}
+      className={`p-3 rounded-xl text-left border transition-all hover:shadow-md relative ${st.bg} ${st.border}`}
+    >
+      {leadCount > 0 && (
+        <span className="absolute top-1 right-1 text-[10px] font-bold text-blue-600">
+          {leadCount}
+        </span>
+      )}
+      <div className="flex items-center justify-between mb-1.5">
+        <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${UNIT_TYPE_BADGE[unit.unitType]?.bg} ${UNIT_TYPE_BADGE[unit.unitType]?.text}`}>
+          {unit.unitType}
+        </span>
+        {unit.status === "sold" && (
+          <span className="text-[10px] font-bold text-red-600">SOLD</span>
+        )}
+      </div>
+      <p className="font-bold text-sm" style={{ color: "#367EC1" }}>{unit.unitNo}</p>
+      <p className="text-[11px] text-gray-400 mt-0.5">{unit.carpetArea} sqft</p>
+      {showFloor && <p className="text-[11px] text-gray-400">Floor {unit.floorNo}</p>}
+      {unit.facing && (
+        <p className="text-[11px] text-gray-400 flex items-center gap-0.5 mt-0.5">
+          <Compass size={10} />
+          {unit.facing}
+        </p>
+      )}
+      {unit.status === "sold" && unit.buyerName && (
+        <p className="text-[11px] text-red-700 font-medium mt-1 truncate" title={unit.buyerName}>
+          {unit.buyerName}
+        </p>
+      )}
+    </button>
+  );
+}
+
 export default function Inventory() {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [units, setUnits] = useState<InventoryUnit[]>(INVENTORY_UNITS);
   const [expandedFloors, setExpandedFloors] = useState<Set<number>>(new Set([0]));
+  const [expandedTowers, setExpandedTowers] = useState<Set<string>>(new Set(["A"]));
+  const [viewMode, setViewMode] = useState<"floor" | "tower">("floor");
   const [selectedUnit, setSelectedUnit] = useState<InventoryUnit | null>(null);
   const [filterType, setFilterType] = useState<string>("all");
   const [showMostEnquired, setShowMostEnquired] = useState(false);
@@ -84,11 +133,39 @@ export default function Inventory() {
     return result;
   }, [groupedByFloor, filterType]);
 
+  const groupedByTower = useMemo(() => {
+    const map: Record<string, InventoryUnit[]> = {};
+    units.forEach((u) => {
+      const tower = getTower(u);
+      if (!map[tower]) map[tower] = [];
+      map[tower].push(u);
+    });
+    return map;
+  }, [units]);
+
+  const filteredTowers = useMemo(() => {
+    const result: Record<string, InventoryUnit[]> = {};
+    Object.entries(groupedByTower).forEach(([tower, towerUnits]) => {
+      const filtered = filterType === "all" ? towerUnits : towerUnits.filter((u) => u.unitType === filterType);
+      if (filtered.length > 0) result[tower] = filtered;
+    });
+    return result;
+  }, [groupedByTower, filterType]);
+
   function toggleFloor(floor: number) {
     setExpandedFloors((prev) => {
       const next = new Set(prev);
       if (next.has(floor)) next.delete(floor);
       else next.add(floor);
+      return next;
+    });
+  }
+
+  function toggleTower(tower: string) {
+    setExpandedTowers((prev) => {
+      const next = new Set(prev);
+      if (next.has(tower)) next.delete(tower);
+      else next.add(tower);
       return next;
     });
   }
@@ -130,6 +207,7 @@ export default function Inventory() {
   }
 
   const floors = Object.keys(filteredFloors).map(Number).sort((a, b) => b - a);
+  const towers = Object.keys(filteredTowers).sort();
 
   const FLOOR_TO_NUM: Record<string, number> = {
     ground: 0, "1st": 1, "2nd": 2, "3rd": 3, "4th": 4, "5th": 5, "6th": 6,
@@ -198,9 +276,35 @@ export default function Inventory() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold" style={{ color: "#367EC1" }}>Project Inventory</h1>
-        <p className="text-sm text-gray-500 mt-1">S F Towers — Unit availability overview</p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold" style={{ color: "#367EC1" }}>Project Inventory</h1>
+          <p className="text-sm text-gray-500 mt-1">S F Towers — Unit availability overview</p>
+        </div>
+        <div className="flex items-center bg-gray-100 rounded-xl p-1 gap-1">
+          <button
+            onClick={() => setViewMode("floor")}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+            style={{
+              backgroundColor: viewMode === "floor" ? "#367EC1" : "transparent",
+              color: viewMode === "floor" ? "white" : "#6B7280",
+            }}
+          >
+            <Layers size={14} />
+            Floor-wise
+          </button>
+          <button
+            onClick={() => setViewMode("tower")}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+            style={{
+              backgroundColor: viewMode === "tower" ? "#F76A25" : "transparent",
+              color: viewMode === "tower" ? "white" : "#6B7280",
+            }}
+          >
+            <Building2 size={14} />
+            Tower-wise
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -342,7 +446,7 @@ export default function Inventory() {
             </div>
           )}
         </div>
-      ) : (
+      ) : viewMode === "floor" ? (
       <div className="space-y-3">
         {floors.map((floor) => {
           const floorUnits = filteredFloors[floor];
@@ -420,6 +524,101 @@ export default function Inventory() {
                       );
                     })}
                   </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      ) : (
+      <div className="space-y-3">
+        {towers.map((tower) => {
+          const towerUnits = filteredTowers[tower];
+          const isExpanded = expandedTowers.has(tower);
+          const towerStats = {
+            total: towerUnits.length,
+            available: towerUnits.filter((u) => u.status === "available").length,
+            pending: towerUnits.filter((u) => u.status === "pending").length,
+            sold: towerUnits.filter((u) => u.status === "sold").length,
+          };
+          const byFloor: Record<number, InventoryUnit[]> = {};
+          towerUnits.forEach((u) => {
+            if (!byFloor[u.floorNo]) byFloor[u.floorNo] = [];
+            byFloor[u.floorNo].push(u);
+          });
+          const towerFloors = Object.keys(byFloor).map(Number).sort((a, b) => b - a);
+
+          return (
+            <div key={tower} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+              <button
+                onClick={() => toggleTower(tower)}
+                className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: "#F76A25" }}>
+                    <Building2 size={18} className="text-white" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-semibold" style={{ color: "#367EC1" }}>Tower {tower}</p>
+                    <p className="text-xs text-gray-500">{towerUnits.length} units</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="hidden sm:flex items-center gap-3 text-xs font-medium">
+                    <span className="flex items-center gap-1 text-emerald-700">{towerStats.available} available</span>
+                    <span className="flex items-center gap-1 text-amber-700">{towerStats.pending} pending</span>
+                    <span className="flex items-center gap-1 text-red-800">{towerStats.sold} sold</span>
+                  </div>
+                  {isExpanded ? <ChevronUp size={18} className="text-gray-400" /> : <ChevronDown size={18} className="text-gray-400" />}
+                </div>
+              </button>
+
+              {isExpanded && (
+                <div className="px-5 pb-5 border-t border-gray-100 pt-4 space-y-4">
+                  {towerFloors.map((floor) => (
+                    <div key={floor}>
+                      <p className="text-xs font-semibold text-gray-500 mb-2">Floor {floor}</p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                        {byFloor[floor].map((unit) => {
+                          const st = STATUS_STYLES[unit.status];
+                          return (
+                            <button
+                              key={unit.slNo}
+                              onClick={() => setSelectedUnit(unit)}
+                              className={`p-3 rounded-xl text-left border transition-all hover:shadow-md relative ${st.bg} ${st.border}`}
+                            >
+                              {leadCounts[unit.slNo] > 0 && (
+                                <span className="absolute top-1 right-1 text-[10px] font-bold text-blue-600">
+                                  {leadCounts[unit.slNo]}
+                                </span>
+                              )}
+                              <div className="flex items-center justify-between mb-1.5">
+                                <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${UNIT_TYPE_BADGE[unit.unitType]?.bg} ${UNIT_TYPE_BADGE[unit.unitType]?.text}`}>
+                                  {unit.unitType}
+                                </span>
+                                {unit.status === "sold" && (
+                                  <span className="text-[10px] font-bold text-red-600">SOLD</span>
+                                )}
+                              </div>
+                              <p className="font-bold text-sm" style={{ color: "#367EC1" }}>{unit.unitNo}</p>
+                              <p className="text-[11px] text-gray-400 mt-0.5">{unit.carpetArea} sqft</p>
+                              {unit.facing && (
+                                <p className="text-[11px] text-gray-400 flex items-center gap-0.5 mt-0.5">
+                                  <Compass size={10} />
+                                  {unit.facing}
+                                </p>
+                              )}
+                              {unit.status === "sold" && unit.buyerName && (
+                                <p className="text-[11px] text-red-700 font-medium mt-1 truncate" title={unit.buyerName}>
+                                  {unit.buyerName}
+                                </p>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

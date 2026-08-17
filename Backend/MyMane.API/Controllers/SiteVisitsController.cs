@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyMane.API.Contracts;
 using MyMane.API.Data;
+using MyMane.API.Helpers;
 using MyMane.API.Models;
 using System.Security.Claims;
 using System.Text;
@@ -19,12 +20,14 @@ public sealed class SiteVisitsController : ControllerBase
     private readonly AppDbContext dbContext;
     private readonly ActivityLogService activityLog;
     private readonly IActivityLogger legacyLogger;
+    private readonly WhatsAppService whatsAppService;
 
-    public SiteVisitsController(AppDbContext dbContext, ActivityLogService activityLog, IActivityLogger legacyLogger)
+    public SiteVisitsController(AppDbContext dbContext, ActivityLogService activityLog, IActivityLogger legacyLogger, WhatsAppService whatsAppService)
     {
         this.dbContext = dbContext;
         this.activityLog = activityLog;
         this.legacyLogger = legacyLogger;
+        this.whatsAppService = whatsAppService;
     }
 
     [HttpGet]
@@ -36,6 +39,7 @@ public sealed class SiteVisitsController : ControllerBase
         [FromQuery] string? sortBy,
         [FromQuery] string? sortDir,
         [FromQuery] int? fieldAssociateId,
+        [FromQuery] int? leadId,
         [FromQuery] string? status,
         [FromQuery] DateTime? dateFrom,
         [FromQuery] DateTime? dateTo,
@@ -49,8 +53,14 @@ public sealed class SiteVisitsController : ControllerBase
             .Include(v => v.AssignedBy)
             .AsNoTracking();
 
-        if (fieldAssociateId.HasValue)
+        var currentUserId = GetCurrentUserId();
+        if (IsFieldExecutive())
+            query = query.Where(v => v.FieldAssociateId == currentUserId);
+        else if (fieldAssociateId.HasValue)
             query = query.Where(v => v.FieldAssociateId == fieldAssociateId.Value);
+
+        if (leadId.HasValue)
+            query = query.Where(v => v.LeadId == leadId.Value);
 
         // Capture the query before the status filter to compute cross-status counts
         var countsQuery = query;
@@ -124,17 +134,22 @@ public sealed class SiteVisitsController : ControllerBase
     // [Authorize(Roles = "Founder,CRS")]
     public async Task<ActionResult<SiteVisit>> Assign(SiteVisitAssignRequest request, CancellationToken ct)
     {
+        if (IsFieldExecutive())
+            return Forbid();
+
         // Validate lead
         var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == request.LeadId, ct);
         if (lead is null)
             return BadRequest("Lead not found.");
 
-        // Validate FieldAssociate exists and has correct role
+        // Validate FieldAssociate exists and has the Field Executive role
         var fieldAssociate = await dbContext.Users
             .Include(u => u.Role)
             .FirstOrDefaultAsync(u => u.Id == request.FieldAssociateId, ct);
         if (fieldAssociate is null)
             return BadRequest("Assigned user not found.");
+        if (fieldAssociate.Role?.Name != "Field Executive")
+            return BadRequest("Only Field Executive users can be assigned to site visits.");
 
         // Validate PropertyIds: optional, max 3 unique
         var existingProperties = new List<Property>();
@@ -201,6 +216,8 @@ public sealed class SiteVisitsController : ControllerBase
         await activityLog.LogAsync(assignerId, $"Assigned site visit #{visit.Id} to {fieldAssociate.FullName} for lead {request.LeadId}", "SiteVisit", visit.Id.ToString(), ct);
         await legacyLogger.LogAsync("SiteVisit", $"Assigned site visit #{visit.Id} to {fieldAssociate.FullName} for lead {request.LeadId}", assignerId, null);
 
+        await SendSchedulingNotificationsAsync(lead, fieldAssociate, visit, ct);
+
         // Reload with includes
         var created = await dbContext.SiteVisits
             .Include(v => v.SiteVisitProperties)
@@ -223,6 +240,9 @@ public sealed class SiteVisitsController : ControllerBase
         if (visit.Status != SiteVisitStatus.Assigned)
             return BadRequest("Only assigned visits can be started.");
 
+        if (!CanManageVisit(visit))
+            return Forbid();
+
         visit.Status = SiteVisitStatus.InProgress;
         await dbContext.SaveChangesAsync(ct);
         await activityLog.LogAsync(uid, $"Started site visit #{id}", "SiteVisit", id.ToString(), ct);
@@ -239,6 +259,9 @@ public sealed class SiteVisitsController : ControllerBase
 
         if (visit.Status != SiteVisitStatus.InProgress && visit.Status != SiteVisitStatus.Assigned && visit.Status != SiteVisitStatus.Scheduled)
             return BadRequest("Only active visits (Assigned/Scheduled/InProgress) can be completed.");
+
+        if (!CanManageVisit(visit))
+            return Forbid();
 
         visit.Status = SiteVisitStatus.Completed;
         visit.Remarks = request.Remarks ?? visit.Remarks;
@@ -264,6 +287,31 @@ public sealed class SiteVisitsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:int}/feedback")]
+    public async Task<IActionResult> SubmitFeedback(int id, SiteVisitFeedbackRequest request, CancellationToken ct)
+    {
+        var uid = GetCurrentUserId();
+        var visit = await dbContext.SiteVisits.FirstOrDefaultAsync(v => v.Id == id, ct);
+        if (visit is null) return NotFound();
+
+        if (!CanManageVisit(visit))
+            return Forbid();
+
+        if (request.Rating is not null && (request.Rating < 1 || request.Rating > 5))
+            return BadRequest("Rating must be between 1 and 5.");
+
+        visit.ClientReaction = request.Reaction;
+        visit.Feedback = request.Feedback;
+        visit.ClientRating = request.Rating;
+        visit.FeedbackSubmittedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(uid, $"Submitted client feedback for site visit #{id}", "SiteVisit", id.ToString(), ct);
+        await legacyLogger.LogAsync("SiteVisit", $"Submitted client feedback for site visit #{id}", uid, null);
+
+        return NoContent();
+    }
+
     [HttpGet("{id:int}/outcome")]
     // [Authorize(Roles = "Founder,CRS")]
     public async Task<ActionResult> GetOutcome(int id, CancellationToken ct)
@@ -285,6 +333,9 @@ public sealed class SiteVisitsController : ControllerBase
                 Console.WriteLine($"[MyMane Backend Log] GetOutcome: Visit {id} not found.");
                 return NotFound();
             }
+
+            if (!CanManageVisit(visit))
+                return Forbid();
 
             var propertyIds = visit.SiteVisitProperties
                 .Select(svp => svp.PropertyId)
@@ -327,6 +378,9 @@ public sealed class SiteVisitsController : ControllerBase
 
         if (visit.Status == SiteVisitStatus.Completed || visit.Status == SiteVisitStatus.Cancelled)
             return BadRequest("Cannot reschedule a completed or cancelled visit.");
+
+        if (!CanManageVisit(visit))
+            return Forbid();
 
         var newScheduledUtc = request.NewScheduledAt.Kind == DateTimeKind.Unspecified
             ? DateTime.SpecifyKind(request.NewScheduledAt, DateTimeKind.Local).ToUniversalTime()
@@ -373,6 +427,9 @@ public sealed class SiteVisitsController : ControllerBase
         if (visit.Status == SiteVisitStatus.Completed || visit.Status == SiteVisitStatus.Cancelled)
             return BadRequest("Visit is already completed or cancelled.");
 
+        if (!CanManageVisit(visit))
+            return Forbid();
+
         visit.Status = SiteVisitStatus.Cancelled;
         visit.CancelledAt = DateTime.UtcNow;
         visit.CancellationReason = request.CancellationReason;
@@ -404,7 +461,10 @@ public sealed class SiteVisitsController : ControllerBase
             .Where(v => v.Status != SiteVisitStatus.Cancelled)
             .AsNoTracking();
 
-        if (fieldAssociateId.HasValue)
+        var currentUserId = GetCurrentUserId();
+        if (IsFieldExecutive())
+            query = query.Where(v => v.FieldAssociateId == currentUserId);
+        else if (fieldAssociateId.HasValue)
             query = query.Where(v => v.FieldAssociateId == fieldAssociateId.Value);
 
         var visits = await query.OrderBy(v => v.ScheduledAt).ToListAsync(ct);
@@ -419,6 +479,9 @@ public sealed class SiteVisitsController : ControllerBase
         [FromQuery] DateTime date,
         CancellationToken ct)
     {
+        if (IsFieldExecutive())
+            fieldAssociateId = GetCurrentUserId();
+
         var dayStart = new DateTime(date.Year, date.Month, date.Day, 0, 0, 0, DateTimeKind.Utc);
         var dayEnd = dayStart.AddDays(1);
 
@@ -474,6 +537,9 @@ public sealed class SiteVisitsController : ControllerBase
 
         if (visit is null) return NotFound();
 
+        if (!CanManageVisit(visit))
+            return Forbid();
+
         var dtStart = visit.ScheduledAt.ToString("yyyyMMddTHHmmssZ");
         var dtEnd = visit.ScheduledAt.AddMinutes(visit.DurationMinutes).ToString("yyyyMMddTHHmmssZ");
         var now = DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ");
@@ -513,4 +579,106 @@ END:VCALENDAR
         int.Parse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier)
                   ?? User.FindFirstValue("sub")
                   ?? "1");
+
+    private bool IsFieldExecutive() =>
+        User.FindFirstValue(System.Security.Claims.ClaimTypes.Role) == "Field Executive";
+
+    private bool CanManageVisit(SiteVisit visit) =>
+        !IsFieldExecutive() || visit.FieldAssociateId == GetCurrentUserId();
+
+    private static TimeZoneInfo GetIstTimeZone()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("India Standard Time"); }
+        catch { return TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata"); }
+    }
+
+    private static string FormatIst(DateTime utc)
+    {
+        var ist = TimeZoneInfo.ConvertTimeFromUtc(utc, GetIstTimeZone());
+        return ist.ToString("dd MMM yyyy, hh:mm tt");
+    }
+
+    private const string VisitMapLink = "https://maps.app.goo.gl/yRRVRW6nAAmeAyu56";
+
+    private async Task SendSchedulingNotificationsAsync(Lead lead, AppUser fieldAssociate, SiteVisit visit, CancellationToken ct)
+    {
+        var location = string.IsNullOrWhiteSpace(visit.MeetingPoint) ? "SF Towers" : visit.MeetingPoint;
+        var when = FormatIst(visit.ScheduledAt);
+        var mapLink = VisitMapLink;
+
+        var leadPhone = PhoneNormalizer.Normalize(lead.MobileNumber);
+        var execPhone = PhoneNormalizer.Normalize(fieldAssociate.MobileNumber);
+
+        await SendLeadNotificationAsync(leadPhone, when, mapLink, ct);
+        await SendExecNotificationAsync(execPhone, when, mapLink, fieldAssociate.Id, ct);
+    }
+
+    private async Task SendLeadNotificationAsync(string phone, string when, string mapLink, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(phone) || phone.Length < 12) return;
+        try
+        {
+            var waMessageId = await whatsAppService.SendTemplateWithTextParamsAsync(phone, "sendmessage_lead", "en", new[] { ("date_time", when), ("location", mapLink) });
+            await LogOutgoingAsync(phone, "template", "Site visit scheduled (template: sendmessage_lead)", waMessageId, null, ct);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SiteVisit] Template 'sendmessage_lead' failed for {phone}: {ex.Message}. Falling back to text.");
+            await SendAndLogAsync(phone, $"Your site visit has been scheduled at {when} at {mapLink}.", null, ct);
+        }
+    }
+
+    private async Task SendExecNotificationAsync(string phone, string when, string mapLink, int userId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(phone) || phone.Length < 12) return;
+        try
+        {
+            var waMessageId = await whatsAppService.SendTemplateWithTextParamsAsync(phone, "sendmessage_fe", "en", new[] { ("date_time", when), ("location", mapLink) });
+            await LogOutgoingAsync(phone, "template", "Site visit assignment (template: sendmessage_fe)", waMessageId, userId, ct);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SiteVisit] Template 'sendmessage_fe' failed for {phone}: {ex.Message}. Falling back to text.");
+            await SendAndLogAsync(phone, $"You have been assigned to the site visit at {when} at {mapLink}.", userId, ct);
+        }
+    }
+
+    private async Task LogOutgoingAsync(string phone, string messageType, string messageBody, string waMessageId, int? userId, CancellationToken ct)
+    {
+        dbContext.WhatsAppMessages.Add(new WhatsAppMessage
+        {
+            PhoneNumber = phone,
+            Direction = "OUT",
+            MessageType = messageType,
+            MessageBody = messageBody,
+            WaMessageId = waMessageId,
+            UserId = userId,
+            CreatedAt = DateTime.UtcNow
+        });
+        await dbContext.SaveChangesAsync(ct);
+    }
+
+    private async Task SendAndLogAsync(string phone, string message, int? userId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(phone) || phone.Length < 12) return;
+        try
+        {
+            var waMessageId = await whatsAppService.SendTextMessageAsync(phone, message);
+            dbContext.WhatsAppMessages.Add(new WhatsAppMessage
+            {
+                PhoneNumber = phone,
+                Direction = "OUT",
+                MessageType = "text",
+                MessageBody = message,
+                WaMessageId = waMessageId,
+                UserId = userId,
+                CreatedAt = DateTime.UtcNow
+            });
+            await dbContext.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SiteVisit] WhatsApp notification failed for {phone}: {ex.Message}");
+        }
+    }
 }

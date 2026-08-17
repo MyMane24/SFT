@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useLeads } from '../hooks/useLeads';
 import { Lead, LeadStatusLabels, LeadTypeLabels, LeadQualityLabels } from '../types';
@@ -6,11 +7,12 @@ import { Card } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import AddLeadModal from '../components/AddLeadModal';
-import { PhoneCall, Target, Star, Clock, UserCheck } from 'lucide-react';
+import { PhoneCall, Star, Clock, UserCheck, ChevronRight } from 'lucide-react';
 
 export default function LeadsPage() {
   const { user } = useAuth();
   const { data: leads, isLoading, error, refetch } = useLeads();
+  const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -103,7 +105,11 @@ export default function LeadsPage() {
       ) : leads && leads.length > 0 ? (
         <div className="grid gap-4">
           {leads.map((lead: Lead) => (
-            <Card key={lead.id}>
+            <Card
+              key={lead.id}
+              onClick={() => navigate(`/lead/${lead.id}`)}
+              className="cursor-pointer hover:shadow-md hover:border-blue-200 transition-all duration-200"
+            >
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-3">
@@ -140,6 +146,9 @@ export default function LeadsPage() {
                 </div>
                 <div className="flex items-center gap-2 ml-4">
                   {lead.quality === 3 && <span className="px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-700">HOT</span>}
+                  <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); navigate(`/lead/${lead.id}`); }}>
+                    View <ChevronRight size={14} />
+                  </Button>
                 </div>
               </div>
             </Card>

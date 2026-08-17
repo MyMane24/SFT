@@ -1,5 +1,10 @@
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:5080";
 
+function handleUnauthorized() {
+  localStorage.removeItem("token");
+  window.dispatchEvent(new Event("auth:session-expired"));
+}
+
 interface FetchOptions extends RequestInit {
   token?: string;
   signal?: AbortSignal;
@@ -26,6 +31,10 @@ async function request<T = any>(
     headers,
     signal,
   });
+
+  if (res.status === 401 && token) {
+    handleUnauthorized();
+  }
 
   if (!res.ok) {
     const text = await res.text();
@@ -202,6 +211,12 @@ export const apiService = {
       token,
       body: JSON.stringify(data),
     }),
+  submitSiteVisitFeedback: (token: string, id: number, data: any) =>
+    request(`/api/SiteVisits/${id}/feedback`, {
+      method: "POST",
+      token,
+      body: JSON.stringify(data),
+    }),
   getSiteVisitOutcome: (token: string, id: number) =>
     request(`/api/SiteVisits/${id}/outcome`, { token }),
   getSiteVisitsCalendar: (token: string, params?: Record<string, string>, opts?: SignalOpts) => {
@@ -213,7 +228,12 @@ export const apiService = {
     return request(`/api/SiteVisits/availability?${qs}`, { token });
   },
   getSiteVisitIcsUrl: (id: number) => {
-    const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:5080";
+const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:5080";
+
+function handleUnauthorized() {
+  localStorage.removeItem("token");
+  window.dispatchEvent(new Event("auth:session-expired"));
+}
     return `${BASE}/api/SiteVisits/${id}/ics`;
   },
 

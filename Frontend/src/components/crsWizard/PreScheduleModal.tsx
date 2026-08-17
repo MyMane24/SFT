@@ -24,8 +24,6 @@ interface Props {
 const DURATION_OPTIONS = [
   { label: "30 min", value: 30 },
   { label: "1 hour", value: 60 },
-  { label: "1.5 hours", value: 90 },
-  { label: "2 hours", value: 120 },
 ];
 
 export function PreScheduleModal({ open, onClose, onConfirm, leadName }: Props) {
@@ -57,8 +55,8 @@ export function PreScheduleModal({ open, onClose, onConfirm, leadName }: Props) 
       if (controller.signal.aborted) return;
       console.log("getUsers response:", res);
       const users = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : Array.isArray(res?.value) ? res.value : [];
-      const crsUsers = users.filter((u: any) => u.roleName === "CRS" && u.isActive);
-      console.log("CRS users found:", crsUsers.length, crsUsers);
+      const crsUsers = users.filter((u: any) => u.roleName === "Field Executive" && u.isActive);
+      console.log("Field Executive users found:", crsUsers.length, crsUsers);
       setFieldAssociates(crsUsers);
     }).catch((err) => {
       console.error("Failed to load field executives:", err);

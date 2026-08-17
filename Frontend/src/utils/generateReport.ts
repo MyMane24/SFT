@@ -151,6 +151,23 @@ function drawSummaryCard(doc: jsPDF, y: number, pageWidth: number, items: { labe
   return y + cardHeight + 6;
 }
 
+// Adds a clickable link over the lead-name cell (column 1) that opens the lead profile.
+function linkLeadNames(doc: jsPDF, baseUrl: string, getLeadId: (rowIndex: number) => number | null | undefined) {
+  return {
+    didParseCell: (data: any) => {
+      if (data.section !== "body" || data.column.index !== 1) return;
+      if (data.cell.styles) data.cell.styles.textColor = [37, 99, 235];
+    },
+    didDrawCell: (data: any) => {
+      if (data.section !== "body" || data.column.index !== 1) return;
+      const leadId = getLeadId(data.row.index);
+      if (!leadId || !baseUrl) return;
+      const { x, y, width, height } = data.cell;
+      doc.link(x, y, width, height, { url: `${baseUrl}/lead/${leadId}` });
+    },
+  };
+}
+
 export async function generateReport(data: ReportData) {
   const { period, leads, siteVisits } = data;
   const { start, end, label } = getDateRange(period);
@@ -159,6 +176,8 @@ export async function generateReport(data: ReportData) {
   const followUpLeads = leads.filter((l) => isInRange(l.followUpDate, start, end));
   const scheduledVisits = siteVisits.filter((v) => isInRange(v.scheduledAt, start, end));
   const completedVisits = siteVisits.filter((v) => v.status === "Completed" && isInRange(v.completedAt || v.scheduledAt, start, end));
+
+  const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
 
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -247,6 +266,7 @@ export async function generateReport(data: ReportData) {
         l.status || "—",
         formatDateShort(l.createdAt),
       ]),
+      ...linkLeadNames(doc, baseUrl, (rowIndex) => filteredLeads[rowIndex]?.id),
       styles: {
         fontSize: 7.5,
         cellPadding: 3.5,
@@ -287,6 +307,7 @@ export async function generateReport(data: ReportData) {
         formatDateShort(l.followUpDate),
         l.status || "—",
       ]),
+      ...linkLeadNames(doc, baseUrl, (rowIndex) => followUpLeads[rowIndex]?.id),
       styles: {
         fontSize: 7.5,
         cellPadding: 3.5,
@@ -328,6 +349,7 @@ export async function generateReport(data: ReportData) {
         new Date(v.scheduledAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }),
         v.status || "—",
       ]),
+      ...linkLeadNames(doc, baseUrl, (rowIndex) => scheduledVisits[rowIndex]?.lead?.id),
       styles: {
         fontSize: 7.5,
         cellPadding: 3.5,
@@ -372,6 +394,7 @@ export async function generateReport(data: ReportData) {
           : "—",
         "Completed",
       ]),
+      ...linkLeadNames(doc, baseUrl, (rowIndex) => completedVisits[rowIndex]?.lead?.id),
       styles: {
         fontSize: 7.5,
         cellPadding: 3.5,

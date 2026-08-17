@@ -115,6 +115,7 @@ using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var db = services.GetRequiredService<AppDbContext>();
+    var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("Database");
     try
     {
         await db.Database.MigrateAsync();
@@ -122,8 +123,8 @@ using (var scope = app.Services.CreateScope())
     }
     catch (Exception ex)
     {
-        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("Database");
-        logger.LogWarning(ex, "Database setup failed. Skipping migrations and seeding.");
+        logger.LogCritical(ex, "Database setup failed. Exiting so the container can restart and retry.");
+        throw;
     }
 }
 

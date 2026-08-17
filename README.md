@@ -20,13 +20,41 @@ MyMane_CRM/
 - PostgreSQL 16+ (see Docker section below)
 - EF Core CLI: `dotnet tool install --global dotnet-ef`
 
-## Docker (Database only)
+## Docker
+
+The repo ships a full-stack `docker-compose.yml` (PostgreSQL 16 + Backend + Frontend):
 
 ```powershell
-docker compose up -d    # starts PostgreSQL on port 5432
+docker compose up -d              # build & start all three services
+docker compose up -d --force-recreate <service>   # rebuild + restart one service
+docker compose ps                 # check container status
 ```
 
-This creates the `mymane_crm` database with user `postgres` / password `postgres`. The connection string in `appsettings.json` is `Host=localhost;Port=5432;Database=mymane_crm;Username=postgres;Password=postgres`.
+| Service | Container | Host port | Notes |
+|---|---|---|---|
+| db | `builder_agency-db-1` | 5433:5432 | `mymane_crm` DB, user `postgres` / password `crmpassword123` |
+| backend | `builder_agency-backend-1` | 7250:8080 | ASP.NET Core API |
+| frontend | `builder_agency-frontend-1` | 5174:80 | Nginx-served Vite build |
+
+The backend applies EF migrations + seed data on startup, and **fails fast** if the
+database is unreachable (the container restarts and retries automatically via
+`restart: always`).
+
+### Troubleshooting: backend can't reach the database
+
+If login returns errors like `Name or service not known` / `NpgsqlException`, the `db`
+container has likely lost its network alias. Recovery:
+
+```powershell
+docker compose up -d db
+```
+
+This recreates the `db` container on the compose network (restoring the `db` hostname
+alias), and the backend reconnects on its next restart. Verify with:
+
+```powershell
+docker exec builder_agency-backend-1 getent hosts db   # should resolve an IP
+```
 
 ## Backend
 
@@ -61,7 +89,7 @@ Migration chain:
 dotnet run
 ```
 
-The API starts on `http://localhost:5080`. At startup it:
+The API starts on `http://localhost:7250`. At startup it:
 
 1. Applies any pending EF Core migrations
 2. Seeds demo data if the database is empty (Roles table is empty)

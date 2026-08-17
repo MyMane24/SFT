@@ -9,7 +9,7 @@ import { CRSSubmitDialog } from "./CRSSubmitDialog";
 import { LeadSubmitSuccess } from "./LeadSubmitSuccess";
 import { PreScheduleModal, PendingVisitDetails } from "./PreScheduleModal";
 import { InventorySidebar } from "./InventorySidebar";
-import { CRS_SECTION_SCHEMAS, CrsFieldConfig, FieldOption } from "../../config/crsQualificationSchema";
+import { CRS_SECTION_SCHEMAS, CrsFieldConfig, FieldOption, getParkingOptions } from "../../config/crsQualificationSchema";
 import { calculateCompletion, SectionResult, NOT_DISCLOSED } from "../../utils/completionEngine";
 import { filterInventory } from "../../utils/inventoryFilter";
 import { useAuth } from "../../hooks/useAuth";
@@ -93,6 +93,8 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
   }, [initialValues]);
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [targetFieldKey, setTargetFieldKey] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [lastSaved, setLastSaved] = useState<string>("");
@@ -229,6 +231,9 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
   }
 
   async function handleConfirmSubmit() {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
     try {
       clearTimeout(saveTimer.current);
       const leadId = await onComplete?.(values);
@@ -252,6 +257,10 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
         navigate(`/lead/${foundLeadId}`);
       }
     } catch { /* Error handled by parent */ }
+    finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   }
 
   function handleCreateNew() {
@@ -401,6 +410,7 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
               onFieldChange={handleFieldChange}
               isReady={completion.isReady}
               missingCount={missingMandatoryCount}
+              submitting={submitting}
             />
           )}
         </>
@@ -433,7 +443,7 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
 }
 
 // ─── Compact Inline Review ────────────────────────────────────────
-function CompactReview({ values, completion, onEditSection, onJumpToField, onConfirm, onBack, onFieldChange, isReady, missingCount }: {
+function CompactReview({ values, completion, onEditSection, onJumpToField, onConfirm, onBack, onFieldChange, isReady, missingCount, submitting }: {
   values: Record<string, any>;
   completion: ReturnType<typeof calculateCompletion>;
   onEditSection: (id: string) => void;
@@ -443,6 +453,7 @@ function CompactReview({ values, completion, onEditSection, onJumpToField, onCon
   onFieldChange: (key: string, value: any) => void;
   isReady: boolean;
   missingCount: number;
+  submitting?: boolean;
 }) {
   const sections = CRS_SECTION_SCHEMAS.filter((s) => s.id !== "budgetFinancial");
   const LABEL_MAP: Record<string, string> = {
@@ -544,7 +555,9 @@ function CompactReview({ values, completion, onEditSection, onJumpToField, onCon
         </div>
         <div className="flex gap-2">
           <button onClick={onBack} className="px-4 py-2 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">Back</button>
-          <button onClick={onConfirm} disabled={!isReady} className="px-5 py-2 text-[13px] font-semibold text-white bg-emerald-500 rounded-lg hover:bg-emerald-600 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-500/20 disabled:shadow-none">Submit Lead</button>
+          <button onClick={onConfirm} disabled={!isReady || submitting} className="px-5 py-2 text-[13px] font-semibold text-white bg-emerald-500 rounded-lg hover:bg-emerald-600 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed transition-all shadow-sm shadow-emerald-500/20 disabled:shadow-none">
+            {submitting ? "Submitting..." : "Submit Lead"}
+          </button>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import {
-  Home, Key, FileText, Building2, Map, Briefcase, Users,
+  Home, Key, FileText, Building2, Map, Briefcase,
   Ban, Bike, Car, CarFront, Leaf, UtensilsCrossed, Dog, Cat, PawPrint,
   GraduationCap, Lock, SlidersHorizontal, Handshake,
   Clock, CalendarDays, CheckCircle, XCircle, Activity, Trophy, PauseCircle,
@@ -27,7 +27,7 @@ const FIELD_OPTION_ICONS: Record<string, Record<string, React.ReactNode>> = {
   leadCategory: { hot: <Flame size={14} />, warm: <Sun size={14} />, cold: <Snowflake size={14} /> },
   facingPreference: { north: <ArrowUp size={14} />, south: <ArrowDown size={14} />, east: <ArrowRight size={14} />, west: <ArrowLeft size={14} />, any: <Compass size={14} /> },
   expectedMoveInDate: { immediate: <Zap size={14} />, within_1month: <Calendar size={14} />, "1_3months": <CalendarRange size={14} />, "3plus_months": <CalendarClock size={14} /> },
-  occupationType: { working_professional: <Briefcase size={14} />, family: <Users size={14} />, business: <Building2 size={14} /> },
+  occupationType: { working_professional: <Briefcase size={14} />, business: <Building2 size={14} /> },
   visitStatus: { scheduled: <CalendarDays size={14} />, visit: <CalendarCheck size={14} />, not_required: <Ban size={14} /> },
   dealStatus: { active: <Activity size={14} />, closed_won: <Trophy size={14} />, closed_lost: <XCircle size={14} />, on_hold: <PauseCircle size={14} /> },
 };
@@ -316,8 +316,57 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
     );
   }
 
-  // Parking — compact chips
+  // Occupation Type — compact chips with "Other" input box
+  if (field.key === "occupationType") {
+    const baseOptions: FieldOption[] = [
+      { value: "working_professional", label: "Working Professional" },
+      { value: "business", label: "Business" },
+      { value: "other", label: "Other" },
+    ];
+    const isNd = value === NOT_DISCLOSED;
+    const isOther = !isNd && (value === "other" || (value && !baseOptions.some((o) => o.value === value)));
+    const chipClass = (active: boolean) =>
+      `inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all ${
+        active ? "bg-orange-50 text-orange-700 border-orange-300 shadow-sm" : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"
+      }`;
+    return (
+      <div id={`field-${field.key}`}>
+        <FieldLabel field={field} />
+        <div className="flex flex-wrap gap-2">
+          {baseOptions.map((opt) => (
+            <button key={opt.value} type="button"
+              className={chipClass(opt.value === "other" ? isOther : value === opt.value)}
+              onClick={() => onChange(opt.value)}>
+              {opt.label}
+            </button>
+          ))}
+          <button type="button" className={chipClass(isNd)} onClick={() => onChange(isNd ? "" : NOT_DISCLOSED)}>Not Disclosed</button>
+        </div>
+        {isOther && (
+          <input
+            type="text"
+            value={value === "other" ? "" : value}
+            onChange={(e) => onChange(e.target.value)}
+            autoFocus
+            placeholder="Enter occupation"
+            className="mt-2 w-full px-3 py-2 text-sm border border-orange-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-gray-900 placeholder-gray-400"
+          />
+        )}
+        {error && <span className="text-xs text-red-600">{error}</span>}
+      </div>
+    );
+  }
+
+  // Parking — compact chips (residential options narrow based on BHK)
   if (field.key === "parkingRequired") {
+    if (optionsOverride && optionsOverride.length > 0) {
+      return (
+        <div id={`field-${field.key}`}>
+          <FieldLabel field={field} />
+          <ChipSelector options={optionsOverride} value={value ? [value] : []} onChange={(vals) => onChange(vals.length > 0 ? vals[0] : null)} error={error} />
+        </div>
+      );
+    }
     return (
       <div id={`field-${field.key}`}>
         <FieldLabel field={field} />

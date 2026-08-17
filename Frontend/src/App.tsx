@@ -16,6 +16,7 @@ import { LeadWizardProvider } from "./contexts/LeadWizardContext";
 import AddLeadBuyer from "./pages/AddLead/AddLeadBuyer";
 import WhatsAppChat from "./pages/WhatsAppChat";
 import SiteVisitsCalendar from "./pages/SiteVisitsCalendar";
+import MySiteVisits from "./pages/MySiteVisits";
 import Inventory from "./pages/Inventory";
 import Register from "./pages/Register";
 
@@ -32,10 +33,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function homePath(role: string): string {
+  return role === "Field Executive" ? "/my-site-visits" : "/dashboard";
+}
+
 function GuestRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   if (isLoading) return null;
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) return <Navigate to={homePath(user.roleName)} replace />;
   return <>{children}</>;
 }
 
@@ -63,22 +68,32 @@ const ROLE_ACCESS: Record<string, string[]> = {
     "/site-visits",
     "/inventory",
   ],
+  "Field Executive": [
+    "/my-site-visits",
+    "/lead",
+  ],
 };
+
+function HomeRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={homePath(user?.roleName || "")} replace />;
+}
 
 function RoleGuard({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
+  const home = homePath(user.roleName);
 
   if (allowedRoles) {
     if (!allowedRoles.includes(user.roleName)) {
-      return <Navigate to="/dashboard" replace />;
+      return <Navigate to={home} replace />;
     }
     return <>{children}</>;
   }
 
   const paths = ROLE_ACCESS[user.roleName];
   if (paths && !paths.some((p) => window.location.pathname.startsWith(p))) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={home} replace />;
   }
 
   return <>{children}</>;
@@ -92,8 +107,8 @@ export default function App() {
           <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
           <Route path="/register" element={<Register />} />
           <Route element={<ProtectedRoute><SiteLayout /></ProtectedRoute>}>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/dashboard" element={<RoleGuard allowedRoles={["Founder", "CRS"]}><Dashboard /></RoleGuard>} />
             <Route path="/lead/:leadId" element={<LeadDetails />} />
             <Route path="/add-lead" element={<Navigate to="/add-lead/buyer" replace />} />
             <Route
@@ -112,6 +127,7 @@ export default function App() {
             <Route path="/users" element={<RoleGuard allowedRoles={["Founder"]}><UsersPage /></RoleGuard>} />
             <Route path="/whatsapp-chat" element={<WhatsAppChat />} />
             <Route path="/site-visits" element={<SiteVisitsCalendar />} />
+            <Route path="/my-site-visits" element={<MySiteVisits />} />
             <Route path="/inventory" element={<Inventory />} />
           </Route>
         </Routes>

@@ -1627,11 +1627,25 @@ namespace MyMane.API.Migrations
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("ClientRating")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ClientReaction")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Feedback")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("FeedbackSubmittedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("FieldAssociateId")
                         .HasColumnType("integer");

@@ -47,6 +47,12 @@ function userFromToken(token: string): User | null {
   };
 }
 
+function isTokenExpired(token: string): boolean {
+  const claims = decodeJwtPayload(token);
+  if (!claims || !claims.exp) return true;
+  return Date.now() / 1000 >= claims.exp;
+}
+
 const initialState: AuthState = {
   user: null,
   token: localStorage.getItem('token'),
@@ -86,11 +92,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = localStorage.getItem('token');
     if (token) {
       const user = userFromToken(token);
-      if (user && user.id) {
+      if (user && user.id && !isTokenExpired(token)) {
         dispatch({ type: 'RESTORE_USER', payload: user });
+      } else {
+        localStorage.removeItem('token');
       }
     }
     setIsRestoring(false);
+  }, []);
+
+  useEffect(() => {
+    const onSessionExpired = () => dispatch({ type: 'LOGOUT' });
+    window.addEventListener('auth:session-expired', onSessionExpired);
+    return () => window.removeEventListener('auth:session-expired', onSessionExpired);
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
@@ -110,6 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         type: 'LOGIN_SUCCESS',
         payload: { user, token: response.token },
       });
+      return user;
     } catch (error) {
       const message =
         error instanceof Error

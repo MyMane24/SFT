@@ -12,7 +12,7 @@ export interface AuthContext {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  login: (mobile: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   logout: () => void;
   switchRole?: (roleName: string) => void;
 }
@@ -293,6 +293,7 @@ export const SiteVisitStatusLabels: Record<number | string, string> = {
 export const RoleLabels: Record<string, string> = {
   CRS: "CRS",
   Founder: "Founder / CEO",
+  "Field Executive": "Field Executive",
 };
 
 export const EvaluationRecommendationLabels: Record<number, string> = {

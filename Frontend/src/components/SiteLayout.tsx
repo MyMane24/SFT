@@ -31,7 +31,7 @@ const allNavItems: NavItem[] = [
     label: "Dashboard",
     path: "/dashboard",
     icon: <LayoutDashboard size={20} />,
-    roles: ["*"],
+    roles: ["Founder", "CRS"],
   },
   {
     label: "Add Lead",
@@ -62,6 +62,12 @@ const allNavItems: NavItem[] = [
     path: "/site-visits",
     icon: <CalendarDays size={20} />,
     roles: ["Founder", "CRS"],
+  },
+  {
+    label: "My Site Visits",
+    path: "/my-site-visits",
+    icon: <CalendarDays size={20} />,
+    roles: ["Field Executive"],
   },
   {
     label: "Users",
@@ -95,6 +101,7 @@ export function SiteLayout() {
   const nav = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const role = user?.roleName ?? "";
+  const isFieldExecutive = role === "Field Executive";
   const navItems = getFilteredNav(role);
 
   const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + "/");
@@ -102,12 +109,13 @@ export function SiteLayout() {
   const roleDisplayName: Record<string, string> = {
     CRS: "CRS",
     Founder: "Founder / CEO",
+    "Field Executive": "Field Executive",
   };
 
   return (
     <div className="min-h-screen flex bg-brand-50">
       {/* Mobile overlay */}
-      {sidebarOpen && (
+      {!isFieldExecutive && sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
@@ -115,6 +123,7 @@ export function SiteLayout() {
       )}
 
       {/* Sidebar */}
+      {!isFieldExecutive && (
       <aside
         className={`
         fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-blue-100/60
@@ -203,23 +212,34 @@ export function SiteLayout() {
           </button>
         </div>
       </aside>
+      )}
 
       {/* Main content area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar (mobile) */}
         <header className="h-16 bg-white border-b border-blue-100/60 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="lg:hidden p-2 rounded-lg hover:bg-blue-50 text-gray-600"
-          >
-            <Menu size={24} />
-          </button>
+          {isFieldExecutive ? (
+            <div className="flex items-center gap-1.5">
+              <img src="/Asset1120.png" alt="MyMane" className="h-6 w-auto" />
+              <span className="text-blue-200 text-base font-light">&</span>
+              <img src="/SFT.png" alt="SF Towers" className="h-6 w-auto" />
+            </div>
+          ) : (
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-lg hover:bg-blue-50 text-gray-600"
+            >
+              <Menu size={24} />
+            </button>
+          )}
 
-          <div className="hidden lg:flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-blue-900">
-              {navItems.find((n) => isActive(n.path))?.label || "MyMane CRM"}
-            </h2>
-          </div>
+          {!isFieldExecutive && (
+            <div className="hidden lg:flex items-center gap-3">
+              <h2 className="text-lg font-semibold text-blue-900">
+                {navItems.find((n) => isActive(n.path))?.label || "MyMane CRM"}
+              </h2>
+            </div>
+          )}
 
           <div className="flex items-center gap-2">
             <NotificationBell />
@@ -231,6 +251,18 @@ export function SiteLayout() {
                 {user?.fullName?.charAt(0)?.toUpperCase() || "?"}
               </span>
             </div>
+            {isFieldExecutive && (
+              <button
+                onClick={() => {
+                  logout();
+                  nav("/login", { replace: true });
+                }}
+                className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-red-50 hover:text-red-700 transition-colors border border-gray-200"
+              >
+                <LogOut size={16} className="text-gray-400" />
+                <span>Logout</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -239,7 +271,7 @@ export function SiteLayout() {
           <Outlet />
         </main>
 
-        {!location.pathname.startsWith("/add-lead") && (
+        {!location.pathname.startsWith("/add-lead") && role !== "Field Executive" && (
           <button
             onClick={() => nav("/add-lead")}
             className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-transform hover:scale-105 active:scale-95"

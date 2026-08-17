@@ -1,7 +1,7 @@
 import React from "react";
 import { SectionCard } from "../form/SectionCard";
 import { CRSFieldRenderer } from "./CRSFieldRenderer";
-import { CrsSectionSchema, FieldOption } from "../../config/crsQualificationSchema";
+import { CrsSectionSchema, FieldOption, getParkingOptions } from "../../config/crsQualificationSchema";
 import { User, Building2, Users, CalendarCheck } from "lucide-react";
 
 const SECTION_ICONS: Record<string, React.ReactNode> = {
@@ -79,6 +79,9 @@ export function CRSSectionRenderer({ section, values, onChange, errors, fieldOpt
   }
   if (values.propertyCategory && !dynamicOverrides.floorPreference) {
     dynamicOverrides.floorPreference = values.propertyCategory === "commercial" ? COMMERCIAL_FLOOR_OPTIONS : RESIDENTIAL_FLOOR_OPTIONS;
+  }
+  if (values.propertyCategory && values.propertyCategory !== "commercial" && !dynamicOverrides.parkingRequired) {
+    dynamicOverrides.parkingRequired = getParkingOptions(values.propertyCategory, values.bhkConfiguration);
   }
 
   const visibleCountFields = visibleFields;

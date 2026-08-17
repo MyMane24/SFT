@@ -16,8 +16,6 @@ interface Props {
 const DURATION_OPTIONS = [
   { label: "30 min", value: 30 },
   { label: "1 hour", value: 60 },
-  { label: "1.5 hours", value: 90 },
-  { label: "2 hours", value: 120 },
 ];
 
 export function ScheduleSiteVisitModal({ open, onClose, leadId, leadName, assignedToUserId, onScheduled }: Props) {
@@ -49,7 +47,7 @@ export function ScheduleSiteVisitModal({ open, onClose, leadId, leadName, assign
     apiService.getUsers(token, { signal: controller.signal }).then((res: any) => {
       if (controller.signal.aborted) return;
       const users = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : Array.isArray(res?.value) ? res.value : [];
-      setFieldAssociates(users.filter((u: any) => u.roleName === "CRS" && u.isActive));
+      setFieldAssociates(users.filter((u: any) => u.roleName === "Field Executive" && u.isActive));
     }).catch((err) => {
       console.error("Failed to load field executives:", err);
     }).finally(() => setLoading(false));

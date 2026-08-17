@@ -41,6 +41,31 @@ export const ENQUIRY_CONTACT_FIELDS: CrsFieldConfig[] = [
   },
 ];
 
+export const PARKING_FULL_OPTIONS: FieldOption[] = [
+  { value: "none", label: "None" },
+  { value: "1slot", label: "1 Slot" },
+  { value: "2slot", label: "2 Slot" },
+  { value: "3slot", label: "3 Slot" },
+];
+
+export const PARKING_2_3_BHK_OPTIONS: FieldOption[] = [
+  { value: "none", label: "None" },
+  { value: "1slot", label: "1 Slot" },
+];
+
+export const PARKING_4_BHK_OPTIONS: FieldOption[] = [
+  { value: "none", label: "None" },
+  { value: "1slot", label: "1 Slot" },
+  { value: "2slot", label: "2 Slot" },
+];
+
+export function getParkingOptions(propertyCategory?: string, bhkConfiguration?: unknown): FieldOption[] {
+  if (propertyCategory === "commercial") return PARKING_FULL_OPTIONS;
+  if (bhkConfiguration === "4bhk") return PARKING_4_BHK_OPTIONS;
+  if (bhkConfiguration === "2bhk" || bhkConfiguration === "3bhk") return PARKING_2_3_BHK_OPTIONS;
+  return PARKING_FULL_OPTIONS;
+}
+
 export const PROPERTY_REQUIREMENT_FIELDS: CrsFieldConfig[] = [
   {
     key: "propertyCategory", label: "Property Category", type: "select", required: true, priority: "mandatory",
@@ -138,8 +163,8 @@ export const LIFESTYLE_PERSONAL_FIELDS: CrsFieldConfig[] = [
     key: "occupationType", label: "Occupation Type", type: "select", required: true, priority: "mandatory", allowUndisclosed: true,
     options: [
       { value: "working_professional", label: "Working Professional" },
-      { value: "family", label: "Family" },
       { value: "business", label: "Business" },
+      { value: "other", label: "Other" },
     ],
   },
 ];

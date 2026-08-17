@@ -39,6 +39,16 @@ public sealed class SiteVisit
     [MaxLength(500)]
     public string? CancellationReason { get; set; }
 
+    [MaxLength(500)]
+    public string? ClientReaction { get; set; }
+
+    [MaxLength(2000)]
+    public string? Feedback { get; set; }
+
+    public int? ClientRating { get; set; }
+
+    public DateTime? FeedbackSubmittedAt { get; set; }
+
     public int? RescheduledFromId { get; set; }
     public SiteVisit? RescheduledFrom { get; set; }
 

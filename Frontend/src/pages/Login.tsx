@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { Eye, EyeOff, LogIn, Crown, PhoneCall } from "lucide-react";
+import { Eye, EyeOff, LogIn, Crown, PhoneCall, MapPin } from "lucide-react";
 
 const ROLES = [
   {
@@ -19,6 +19,14 @@ const ROLES = [
     color: "from-orange-500 to-orange-600",
     hoverShadow: "hover:shadow-orange-500/20",
     description: "Lead management, properties, WhatsApp",
+  },
+  {
+    key: "fe",
+    label: "Field Executive",
+    icon: <MapPin size={24} />,
+    color: "from-teal-500 to-emerald-600",
+    hoverShadow: "hover:shadow-teal-500/20",
+    description: "My assigned site visits",
   },
 ];
 
@@ -45,8 +53,8 @@ export default function Login() {
     setError("");
     setSubmitting(true);
     try {
-      await login(email, password);
-      nav("/dashboard", { replace: true });
+      const user = await login(email, password);
+      nav(user?.roleName === "Field Executive" ? "/my-site-visits" : "/dashboard", { replace: true });
     } catch (err: any) {
       const msg = err?.message || "";
       if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
@@ -78,7 +86,7 @@ export default function Login() {
         </div>
 
         {/* Role Cards */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-3 gap-4 mb-6">
           {ROLES.map((role) => (
             <button
               key={role.key}

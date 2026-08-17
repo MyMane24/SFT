@@ -19,6 +19,11 @@ public sealed record SiteVisitRescheduleRequest(
 public sealed record SiteVisitCancelRequest(
     string? CancellationReason);
 
+public sealed record SiteVisitFeedbackRequest(
+    string? Reaction,
+    string? Feedback,
+    int? Rating);
+
 public sealed record SiteVisitAvailabilityRequest(
     int FieldAssociateId,
     DateTime Date);

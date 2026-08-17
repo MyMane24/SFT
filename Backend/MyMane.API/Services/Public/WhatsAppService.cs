@@ -223,6 +223,56 @@ namespace MyMane.API.Services.Public
             return await PostWithJsonAsync(phoneNumber, json);
         }
 
+        public async Task<string> SendTemplateWithTextParamsAsync(
+            string phoneNumber,
+            string templateName,
+            string languageCode,
+            IReadOnlyList<(string Name, string Value)> bodyParameters)
+        {
+            var payload = new JsonObject
+            {
+                ["messaging_product"] = "whatsapp",
+                ["recipient_type"] = "individual",
+                ["to"] = phoneNumber,
+                ["type"] = "template",
+                ["template"] = new JsonObject
+                {
+                    ["name"] = templateName,
+                    ["language"] = new JsonObject
+                    {
+                        ["policy"] = "deterministic",
+                        ["code"] = languageCode
+                    }
+                }
+            };
+
+            if (bodyParameters is { Count: > 0 })
+            {
+                var parameters = new JsonArray();
+                foreach (var (name, value) in bodyParameters)
+                {
+                    parameters.Add(new JsonObject
+                    {
+                        ["type"] = "text",
+                        ["parameter_name"] = name,
+                        ["text"] = value
+                    });
+                }
+
+                payload["template"]!["components"] = new JsonArray
+                {
+                    new JsonObject
+                    {
+                        ["type"] = "body",
+                        ["parameters"] = parameters
+                    }
+                };
+            }
+
+            var json = payload.ToJsonString();
+            return await PostWithJsonAsync(phoneNumber, json);
+        }
+
         private async Task<string> PostWithJsonAsync(string phoneNumber, string bodyJson)
         {
             var token = _config["WhatsApp:AccessToken"]

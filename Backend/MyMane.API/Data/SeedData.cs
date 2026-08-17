@@ -13,15 +13,27 @@ public static class SeedData
             "CREATE TABLE IF NOT EXISTS \"SiteVisitProperties\" (\"SiteVisitId\" integer NOT NULL, \"PropertyId\" integer NOT NULL, PRIMARY KEY (\"SiteVisitId\", \"PropertyId\"));",
             ct);
 
-        // ─── Only seed if Roles table is empty ───────────────────────
-        if (await dbContext.Roles.AnyAsync(ct))
-            return;
+        await dbContext.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE \"SiteVisits\" ADD COLUMN IF NOT EXISTS \"ClientReaction\" character varying(500);", ct);
+        await dbContext.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE \"SiteVisits\" ADD COLUMN IF NOT EXISTS \"Feedback\" character varying(2000);", ct);
+        await dbContext.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE \"SiteVisits\" ADD COLUMN IF NOT EXISTS \"ClientRating\" integer;", ct);
+        await dbContext.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE \"SiteVisits\" ADD COLUMN IF NOT EXISTS \"FeedbackSubmittedAt\" timestamp with time zone;", ct);
 
-        // ─── 1. Roles ────────────────────────────────────────────────
-        var roleNames = new[] { "Founder", "CRS" };
-        foreach (var n in roleNames)
+        // ─── 1. Roles (idempotent: ensure required roles exist) ─────
+        var roleNames = new[] { "Founder", "CRS", "Field Executive" };
+        var existingRoleNames = await dbContext.Roles.AsNoTracking().Select(r => r.Name).ToListAsync(ct);
+        var missingRoles = roleNames.Except(existingRoleNames).ToList();
+        foreach (var n in missingRoles)
             dbContext.Roles.Add(new Role { Name = n });
-        await dbContext.SaveChangesAsync(ct);
+        if (missingRoles.Count > 0)
+            await dbContext.SaveChangesAsync(ct);
+
+        // ─── Only seed demo data if the Roles table was empty ───────
+        if (existingRoleNames.Count > 0)
+            return;
 
         var roles = await dbContext.Roles.ToDictionaryAsync(r => r.Name, r => r.Id, ct);
 
