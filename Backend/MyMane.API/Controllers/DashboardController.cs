@@ -42,20 +42,44 @@ public sealed class DashboardController : ControllerBase
             .SumAsync(p => (decimal?)p.Amount, ct) ?? 0;
         var today = DateTime.UtcNow.Date;
         var tomorrow = today.AddDays(1);
-        var activeFollowUps = await dbContext.Leads.CountAsync(l =>
-            l.FollowUpDate != null && l.FollowUpDate >= today && l.FollowUpDate < tomorrow, ct);
-        var followUpLeads = await dbContext.Leads
-            .Where(l => l.FollowUpDate != null && l.FollowUpDate >= today && l.FollowUpDate < tomorrow)
-            .Select(l => new { l.Id, l.Name, l.MobileNumber, l.LeadNumber, l.FollowUpDate, l.Status })
+
+        // Active follow-ups: pending FollowUp records scheduled for today
+        var activeFollowUps = await dbContext.FollowUps.CountAsync(f =>
+            f.Outcome == FollowUpOutcome.Pending
+            && f.ScheduledFor >= today && f.ScheduledFor < tomorrow
+            && f.Lead != null
+            && f.Lead.Status != LeadStatus.Lost
+            && f.Lead.Status != LeadStatus.Closed
+            && f.Lead.Status != LeadStatus.Paid, ct);
+
+        var followUpLeads = await dbContext.FollowUps
+            .Where(f => f.Outcome == FollowUpOutcome.Pending
+                && f.ScheduledFor >= today && f.ScheduledFor < tomorrow
+                && f.Lead != null
+                && f.Lead.Status != LeadStatus.Lost
+                && f.Lead.Status != LeadStatus.Closed
+                && f.Lead.Status != LeadStatus.Paid)
+            .Select(f => new { f.Lead!.Id, f.Lead.Name, f.Lead.MobileNumber, f.Lead.LeadNumber, f.ScheduledFor, f.Lead.Status })
             .ToListAsync(ct);
-        var overdueFollowUps = await dbContext.Leads.CountAsync(l =>
-            l.FollowUpDate != null && l.FollowUpDate < today
-            && l.Status != LeadStatus.Lost && l.Status != LeadStatus.Closed && l.Status != LeadStatus.Paid, ct);
-        var overdueFollowUpLeads = await dbContext.Leads
-            .Where(l => l.FollowUpDate != null && l.FollowUpDate < today
-                && l.Status != LeadStatus.Lost && l.Status != LeadStatus.Closed && l.Status != LeadStatus.Paid)
-            .Select(l => new { l.Id, l.Name, l.MobileNumber, l.LeadNumber, l.FollowUpDate, l.Status, l.AssignedToUserId })
-            .OrderBy(l => l.FollowUpDate)
+
+        // Overdue follow-ups: pending FollowUp records scheduled before today
+        var overdueFollowUps = await dbContext.FollowUps.CountAsync(f =>
+            f.Outcome == FollowUpOutcome.Pending
+            && f.ScheduledFor < today
+            && f.Lead != null
+            && f.Lead.Status != LeadStatus.Lost
+            && f.Lead.Status != LeadStatus.Closed
+            && f.Lead.Status != LeadStatus.Paid, ct);
+
+        var overdueFollowUpLeads = await dbContext.FollowUps
+            .Where(f => f.Outcome == FollowUpOutcome.Pending
+                && f.ScheduledFor < today
+                && f.Lead != null
+                && f.Lead.Status != LeadStatus.Lost
+                && f.Lead.Status != LeadStatus.Closed
+                && f.Lead.Status != LeadStatus.Paid)
+            .Select(f => new { f.Lead!.Id, f.Lead.Name, f.Lead.MobileNumber, f.Lead.LeadNumber, f.ScheduledFor, f.Lead.Status, f.Lead.AssignedToUserId })
+            .OrderBy(f => f.ScheduledFor)
             .ToListAsync(ct);
         var conversionRatio = totalLeads > 0
             ? (double)paidLeads / totalLeads * 100

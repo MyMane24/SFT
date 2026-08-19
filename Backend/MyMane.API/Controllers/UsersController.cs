@@ -164,6 +164,46 @@ public sealed class UsersController : ControllerBase
         return NoContent();
     }
 
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null) return NotFound();
+
+        var currentUserId = GetCurrentUserId();
+        if (user.Id == currentUserId)
+            return BadRequest("Cannot delete your own account.");
+
+        var refreshTokens = await dbContext.UserRefreshTokens.Where(t => t.UserId == id).ToListAsync(ct);
+        dbContext.UserRefreshTokens.RemoveRange(refreshTokens);
+
+        var fallbackUserId = await dbContext.Users.Where(u => u.Id != id).Select(u => u.Id).MinAsync(ct);
+
+        await dbContext.Leads.Where(l => l.AssignedToUserId == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.AssignedToUserId, (int?)null), ct);
+
+        await dbContext.Escalations.Where(e => e.RaisedById == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.RaisedById, fallbackUserId), ct);
+
+        await dbContext.PropertyEvaluations.Where(e => e.EvaluatedById == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.EvaluatedById, fallbackUserId), ct);
+
+        await dbContext.Blogs.Where(b => b.AuthorId == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(b => b.AuthorId, (int?)null), ct);
+
+        await dbContext.Properties.Where(p => p.OwnerId == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.OwnerId, (int?)null), ct);
+
+        await dbContext.PropertyRequirements.Where(p => p.UserId == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.UserId, (int?)null), ct);
+
+        dbContext.Users.Remove(user);
+        await dbContext.SaveChangesAsync(ct);
+
+        await activityLog.LogAsync(currentUserId, $"Deleted user '{user.FullName}'", "User", id.ToString(), ct);
+        return NoContent();
+    }
+
     private int GetCurrentUserId() =>
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
                   ?? User.FindFirstValue("sub")

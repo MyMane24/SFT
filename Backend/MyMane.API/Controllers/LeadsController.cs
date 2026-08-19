@@ -208,18 +208,106 @@ public sealed class LeadsController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("{id:int}/follow-ups")]
+    public async Task<IActionResult> GetFollowUps(int id, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (lead is null) return NotFound();
+
+        var followUps = await dbContext.FollowUps
+            .Where(f => f.LeadId == id)
+            .OrderByDescending(f => f.CreatedAt)
+            .Select(f => new
+            {
+                f.Id,
+                f.ScheduledFor,
+                f.CompletedAt,
+                f.Outcome,
+                f.Notes,
+                f.CreatedAt,
+                ScheduledBy = f.ScheduledByUser != null ? f.ScheduledByUser.FullName : null,
+            })
+            .ToListAsync(ct);
+
+        return Ok(followUps);
+    }
+
     [HttpPatch("{id:int}/follow-up")]
     public async Task<IActionResult> SetFollowUp(int id, LeadFollowUpRequest request, CancellationToken ct)
     {
         var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
         if (lead is null) return NotFound();
 
+        var userId = GetCurrentUserId();
+
+        // If clearing follow-up, mark any pending follow-ups as Rescheduled
+        if (request.FollowUpDate == null)
+        {
+            var pendingFus = await dbContext.FollowUps
+                .Where(f => f.LeadId == id && f.Outcome == FollowUpOutcome.Pending)
+                .ToListAsync(ct);
+            foreach (var fu in pendingFus)
+            {
+                fu.Outcome = FollowUpOutcome.Rescheduled;
+                fu.CompletedAt = DateTime.UtcNow;
+            }
+        }
+
         lead.FollowUpDate = request.FollowUpDate;
         lead.UpdatedAt = DateTime.UtcNow;
 
+        // Create a new FollowUp record if scheduling
+        if (request.FollowUpDate.HasValue)
+        {
+            dbContext.FollowUps.Add(new FollowUp
+            {
+                LeadId = id,
+                ScheduledByUserId = userId,
+                ScheduledFor = request.FollowUpDate.Value,
+                Outcome = FollowUpOutcome.Pending,
+            });
+        }
+
         await dbContext.SaveChangesAsync(ct);
         var dateStr = request.FollowUpDate?.ToString("yyyy-MM-dd") ?? "none";
-        await activityLog.LogAsync(GetCurrentUserId(), $"Set follow-up for lead '{lead.Name}' to {dateStr}", "Lead", id.ToString(), ct);
+        await activityLog.LogAsync(userId, $"Set follow-up for lead '{lead.Name}' to {dateStr}", "Lead", id.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/follow-up/{followUpId:int}/complete")]
+    public async Task<IActionResult> CompleteFollowUp(int id, int followUpId, CompleteFollowUpRequest request, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (lead is null) return NotFound();
+
+        var followUp = await dbContext.FollowUps.FirstOrDefaultAsync(f => f.Id == followUpId && f.LeadId == id, ct);
+        if (followUp is null) return NotFound();
+
+        followUp.Outcome = request.Outcome;
+        followUp.CompletedAt = DateTime.UtcNow;
+        followUp.Notes = request.Notes;
+
+        // If rescheduled, create a new pending follow-up
+        if (request.Outcome == FollowUpOutcome.Rescheduled && request.NextScheduledFor.HasValue)
+        {
+            lead.FollowUpDate = request.NextScheduledFor.Value;
+            dbContext.FollowUps.Add(new FollowUp
+            {
+                LeadId = id,
+                ScheduledByUserId = GetCurrentUserId(),
+                ScheduledFor = request.NextScheduledFor.Value,
+                Outcome = FollowUpOutcome.Pending,
+            });
+        }
+        else if (request.Outcome != FollowUpOutcome.Rescheduled)
+        {
+            // For Called/NoAnswer, clear the FollowUpDate on lead (next follow-up needs to be scheduled)
+            lead.FollowUpDate = null;
+        }
+
+        lead.UpdatedAt = DateTime.UtcNow;
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogAsync(GetCurrentUserId(), $"Completed follow-up for lead '{lead.Name}': {request.Outcome}", "Lead", id.ToString(), ct);
         return NoContent();
     }
 
@@ -235,6 +323,9 @@ public sealed class LeadsController : ControllerBase
 
         var payments = await dbContext.Payments.Where(p => p.LeadId == id).ToListAsync(ct);
         dbContext.Payments.RemoveRange(payments);
+
+        var followUps = await dbContext.FollowUps.Where(f => f.LeadId == id).ToListAsync(ct);
+        dbContext.FollowUps.RemoveRange(followUps);
 
         dbContext.Leads.Remove(lead);
         await dbContext.SaveChangesAsync(ct);

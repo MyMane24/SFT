@@ -372,6 +372,45 @@ namespace MyMane.API.Migrations
                     b.ToTable("Escalations");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.FollowUp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("LeadId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ScheduledByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ScheduledFor")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LeadId", "Outcome");
+
+                    b.HasIndex("ScheduledByUserId");
+
+                    b.ToTable("FollowUps");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.GMaps", b =>
                 {
                     b.Property<int>("Id")
@@ -1946,6 +1985,25 @@ namespace MyMane.API.Migrations
                     b.Navigation("RaisedBy");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.FollowUp", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Lead", "Lead")
+                        .WithMany("FollowUps")
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MyMane.API.Models.AppUser", "ScheduledByUser")
+                        .WithMany()
+                        .HasForeignKey("ScheduledByUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lead");
+
+                    b.Navigation("ScheduledByUser");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.HouseFlatDetail", b =>
                 {
                     b.HasOne("MyMane.API.Models.Location", "Location")
@@ -2327,6 +2385,8 @@ namespace MyMane.API.Migrations
 
             modelBuilder.Entity("MyMane.API.Models.Lead", b =>
                 {
+                    b.Navigation("FollowUps");
+
                     b.Navigation("Payments");
 
                     b.Navigation("SiteVisits");

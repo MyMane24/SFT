@@ -6,7 +6,7 @@ import { Button } from "../components/ui/Button";
 import { RoleLabels } from "../types";
 import {
   Search, ChevronLeft, ChevronRight,
-  MoreHorizontal, ToggleRight, ToggleLeft, X, UserPlus,
+  MoreHorizontal, ToggleRight, ToggleLeft, X, UserPlus, Trash2,
 } from "lucide-react";
 
 interface UserRecord {
@@ -112,6 +112,19 @@ export default function UsersPage() {
     try {
       await apiService.toggleUserStatus(token, id);
       setSuccess(`User ${name} status toggled`);
+      setOpenDropdownId(null);
+      loadData();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleDelete = async (id: number, name: string) => {
+    if (!token) return;
+    if (!window.confirm(`Delete user "${name}"? This action cannot be undone.`)) return;
+    try {
+      await apiService.deleteUser(token, id);
+      setSuccess(`User ${name} deleted`);
       setOpenDropdownId(null);
       loadData();
     } catch (err: any) {
@@ -240,6 +253,11 @@ export default function UsersPage() {
                                 className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
                                 {u.isActive ? <ToggleRight size={13} className="text-orange-500" /> : <ToggleLeft size={13} className="text-gray-400" />}
                                 {u.isActive ? "Deactivate" : "Activate"}
+                              </button>
+                              <button onClick={() => handleDelete(u.id, u.fullName)}
+                                className="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2">
+                                <Trash2 size={13} />
+                                Delete User
                               </button>
                             </div>
                           )}

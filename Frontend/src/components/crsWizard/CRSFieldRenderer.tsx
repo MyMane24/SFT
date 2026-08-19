@@ -8,7 +8,7 @@ import {
   Flame, Sun, Snowflake, Zap, Calendar, CalendarRange, CalendarClock,
   ArrowUp, ArrowDown, ArrowLeft, ArrowRight,
   ArrowUpRight, ArrowDownRight, ArrowUpLeft, ArrowDownLeft,
-  Compass, Phone, MessageCircle, Globe, Heart, HeartOff,
+   Compass, Phone, MessageCircle, Globe, Heart, HeartOff, Footprints,
   Shield, ArrowUpDown, Store, Tag, Layers, Search,
   Minimize, HelpCircle, User, LayoutGrid, Camera, MessageSquare, ChevronDown,
 } from "lucide-react";
@@ -23,7 +23,7 @@ import { CrsFieldConfig, FieldOption } from "../../config/crsQualificationSchema
 import { NOT_DISCLOSED } from "../../utils/completionEngine";
 
 const FIELD_OPTION_ICONS: Record<string, Record<string, React.ReactNode>> = {
-  enquiryChannel: { call: <Phone size={14} />, whatsapp: <MessageCircle size={14} />, instagram: <Camera size={14} />, facebook: <MessageSquare size={14} />, website: <Globe size={14} /> },
+  enquiryChannel: { call: <Phone size={14} />, whatsapp: <MessageCircle size={14} />, instagram: <Camera size={14} />, facebook: <MessageSquare size={14} />, website: <Globe size={14} />, walkin: <Footprints size={14} /> },
   leadCategory: { hot: <Flame size={14} />, warm: <Sun size={14} />, cold: <Snowflake size={14} /> },
   facingPreference: { north: <ArrowUp size={14} />, south: <ArrowDown size={14} />, east: <ArrowRight size={14} />, west: <ArrowLeft size={14} />, any: <Compass size={14} /> },
   expectedMoveInDate: { immediate: <Zap size={14} />, within_1month: <Calendar size={14} />, "1_3months": <CalendarRange size={14} />, "3plus_months": <CalendarClock size={14} /> },
@@ -111,7 +111,7 @@ function getFieldTreatment(field: CrsFieldConfig, optionsOverride?: FieldOption[
     const opts = optionsOverride ?? field.options ?? [];
     const count = opts.length;
     if (count <= 3) return { treatment: "chips" };
-    if (count <= 5) return { treatment: "chips" };
+    if (count <= 6) return { treatment: "chips" };
     return { treatment: "dropdown" };
   }
 

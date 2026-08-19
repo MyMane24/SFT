@@ -47,105 +47,114 @@ public sealed class FollowUpReminderService : BackgroundService
         var today = DateTime.UtcNow.Date;
         var yesterday = today.AddDays(-1);
 
-        // ── 1. Overdue follow-ups (before today, not closed/lost/paid) ──
-        var overdueLeads = await db.Leads
-            .Where(l => l.FollowUpDate != null
-                && l.FollowUpDate < yesterday
-                && l.Status != LeadStatus.Lost
-                && l.Status != LeadStatus.Closed
-                && l.Status != LeadStatus.Paid)
+        // ── 1. Overdue follow-ups (pending, before today, lead not terminal) ──
+        var overdueFollowUps = await db.FollowUps
+            .Include(f => f.Lead)
+            .Where(f => f.Outcome == FollowUpOutcome.Pending
+                && f.ScheduledFor < yesterday
+                && f.Lead != null
+                && f.Lead.Status != LeadStatus.Lost
+                && f.Lead.Status != LeadStatus.Closed
+                && f.Lead.Status != LeadStatus.Paid)
             .ToListAsync(ct);
 
-        foreach (var lead in overdueLeads)
+        foreach (var fu in overdueFollowUps)
         {
-            var daysOverdue = (today - lead.FollowUpDate!.Value.Date).Days;
-            var key = $"overdue_{lead.Id}_{lead.FollowUpDate:yyyyMMdd}";
+            if (fu.Lead == null) continue;
+            var daysOverdue = (today - fu.ScheduledFor.Date).Days;
+            var key = $"overdue_{fu.Lead.Id}_{fu.ScheduledFor:yyyyMMdd}";
 
             var alreadyNotified = await db.Notifications.AnyAsync(n =>
-                n.UserId == lead.AssignedToUserId
+                n.UserId == fu.Lead.AssignedToUserId
                 && n.Message != null
                 && n.Message.Contains(key), ct);
 
-            if (alreadyNotified || lead.AssignedToUserId == null)
+            if (alreadyNotified || fu.Lead.AssignedToUserId == null)
                 continue;
 
             await notifService.CreateNotificationAsync(
-                lead.AssignedToUserId.Value,
+                fu.Lead.AssignedToUserId.Value,
                 "Alert",
-                $"⚠️ Follow-up overdue by {daysOverdue}d | {lead.Name} ({lead.LeadNumber}) [{key}]",
-                lead.Id,
+                $"⚠️ Follow-up overdue by {daysOverdue}d | {fu.Lead.Name} ({fu.Lead.LeadNumber}) [{key}]",
+                fu.Lead.Id,
                 "Lead"
             );
 
-            await hub.Clients.Group($"user_{lead.AssignedToUserId}")
-                .SendAsync("NewNotification", new { type = "followup_overdue", leadId = lead.Id }, ct);
+            await hub.Clients.Group($"user_{fu.Lead.AssignedToUserId}")
+                .SendAsync("NewNotification", new { type = "followup_overdue", leadId = fu.Lead.Id }, ct);
         }
 
-        // ── 2. Today's follow-ups ──
-        var todayLeads = await db.Leads
-            .Where(l => l.FollowUpDate != null
-                && l.FollowUpDate.Value.Date == today
-                && l.Status != LeadStatus.Lost
-                && l.Status != LeadStatus.Closed
-                && l.Status != LeadStatus.Paid)
+        // ── 2. Today's follow-ups (pending, scheduled for today) ──
+        var todayFollowUps = await db.FollowUps
+            .Include(f => f.Lead)
+            .Where(f => f.Outcome == FollowUpOutcome.Pending
+                && f.ScheduledFor.Date == today
+                && f.Lead != null
+                && f.Lead.Status != LeadStatus.Lost
+                && f.Lead.Status != LeadStatus.Closed
+                && f.Lead.Status != LeadStatus.Paid)
             .ToListAsync(ct);
 
-        foreach (var lead in todayLeads)
+        foreach (var fu in todayFollowUps)
         {
-            var key = $"today_{lead.Id}_{today:yyyyMMdd}";
+            if (fu.Lead == null) continue;
+            var key = $"today_{fu.Lead.Id}_{today:yyyyMMdd}";
 
             var alreadyNotified = await db.Notifications.AnyAsync(n =>
-                n.UserId == lead.AssignedToUserId
+                n.UserId == fu.Lead.AssignedToUserId
                 && n.Message != null
                 && n.Message.Contains(key), ct);
 
-            if (alreadyNotified || lead.AssignedToUserId == null)
+            if (alreadyNotified || fu.Lead.AssignedToUserId == null)
                 continue;
 
             await notifService.CreateNotificationAsync(
-                lead.AssignedToUserId.Value,
+                fu.Lead.AssignedToUserId.Value,
                 "Info",
-                $"📞 Follow-up due today | {lead.Name} ({lead.LeadNumber}) [{key}]",
-                lead.Id,
+                $"📞 Follow-up due today | {fu.Lead.Name} ({fu.Lead.LeadNumber}) [{key}]",
+                fu.Lead.Id,
                 "Lead"
             );
 
-            await hub.Clients.Group($"user_{lead.AssignedToUserId}")
-                .SendAsync("NewNotification", new { type = "followup_today", leadId = lead.Id }, ct);
+            await hub.Clients.Group($"user_{fu.Lead.AssignedToUserId}")
+                .SendAsync("NewNotification", new { type = "followup_today", leadId = fu.Lead.Id }, ct);
         }
 
         // ── 3. Tomorrow's follow-ups (advance reminder) ──
         var tomorrow = today.AddDays(1);
-        var tomorrowLeads = await db.Leads
-            .Where(l => l.FollowUpDate != null
-                && l.FollowUpDate.Value.Date == tomorrow
-                && l.Status != LeadStatus.Lost
-                && l.Status != LeadStatus.Closed
-                && l.Status != LeadStatus.Paid)
+        var tomorrowFollowUps = await db.FollowUps
+            .Include(f => f.Lead)
+            .Where(f => f.Outcome == FollowUpOutcome.Pending
+                && f.ScheduledFor.Date == tomorrow
+                && f.Lead != null
+                && f.Lead.Status != LeadStatus.Lost
+                && f.Lead.Status != LeadStatus.Closed
+                && f.Lead.Status != LeadStatus.Paid)
             .ToListAsync(ct);
 
-        foreach (var lead in tomorrowLeads)
+        foreach (var fu in tomorrowFollowUps)
         {
-            var key = $"tomorrow_{lead.Id}_{tomorrow:yyyyMMdd}";
+            if (fu.Lead == null) continue;
+            var key = $"tomorrow_{fu.Lead.Id}_{tomorrow:yyyyMMdd}";
 
             var alreadyNotified = await db.Notifications.AnyAsync(n =>
-                n.UserId == lead.AssignedToUserId
+                n.UserId == fu.Lead.AssignedToUserId
                 && n.Message != null
                 && n.Message.Contains(key), ct);
 
-            if (alreadyNotified || lead.AssignedToUserId == null)
+            if (alreadyNotified || fu.Lead.AssignedToUserId == null)
                 continue;
 
             await notifService.CreateNotificationAsync(
-                lead.AssignedToUserId.Value,
+                fu.Lead.AssignedToUserId.Value,
                 "Info",
-                $"📅 Follow-up tomorrow | {lead.Name} ({lead.LeadNumber}) [{key}]",
-                lead.Id,
+                $"📅 Follow-up tomorrow | {fu.Lead.Name} ({fu.Lead.LeadNumber}) [{key}]",
+                fu.Lead.Id,
                 "Lead"
             );
 
-            await hub.Clients.Group($"user_{lead.AssignedToUserId}")
-                .SendAsync("NewNotification", new { type = "followup_tomorrow", leadId = lead.Id }, ct);
+            await hub.Clients.Group($"user_{fu.Lead.AssignedToUserId}")
+                .SendAsync("NewNotification", new { type = "followup_tomorrow", leadId = fu.Lead.Id }, ct);
         }
     }
 }

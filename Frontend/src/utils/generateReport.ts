@@ -1,16 +1,14 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
-// ── Luxury Palette ──
-const NAVY = [20, 27, 45] as const;
-const GOLD = [191, 155, 81] as const;
-const GOLD_LIGHT = [245, 238, 220] as const;
-const CHARCOAL = [45, 45, 55] as const;
-const CREAM = [252, 250, 245] as const;
-const WARM_GRAY = [140, 135, 128] as const;
-const SOFT_WHITE = [248, 246, 241] as const;
-const EMERALD_DARK = [34, 85, 51] as const;
-const BURGUNDY = [120, 30, 45] as const;
+// ── Brand Palette ──
+const BLUE = [54, 126, 193] as const;           // #367EC1
+const ORANGE = [247, 106, 37] as const;         // #F76A25
+const WHITE_BG = [248, 253, 254] as const;      // #F8FDFE
+const DARK_TEXT = [30, 39, 50] as const;
+const MUTED_TEXT = [120, 135, 150] as const;
+const LIGHT_GRAY = [235, 240, 245] as const;
+const ROW_ALT = [242, 248, 252] as const;
 
 export interface ReportData {
   period: "today" | "weekly" | "monthly";
@@ -49,114 +47,112 @@ function isInRange(dateStr: string | Date | null, start: Date, end: Date): boole
   return d >= start && d <= end;
 }
 
-function drawGoldLine(doc: jsPDF, y: number, margin: number, width: number) {
-  doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.3);
-  doc.line(margin, y, width - margin, y);
+function loadImage(src: string, maxH = 14, quality = 0.92): Promise<{ dataUrl: string; w: number; h: number } | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const ratio = maxH / img.height;
+      const w = img.width * ratio;
+      const h = maxH;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(w * 6);
+      canvas.height = Math.round(h * 6);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { resolve(null); return; }
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve({ dataUrl: canvas.toDataURL("image/jpeg", quality), w, h });
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }
 
-function drawDecorativeBar(doc: jsPDF, y: number, pageWidth: number) {
-  const centerX = pageWidth / 2;
-  doc.setFillColor(...GOLD);
-  doc.circle(centerX - 20, y, 0.8, "F");
-  doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.2);
-  doc.line(centerX - 18, y, centerX - 6, y);
-  doc.setFillColor(...GOLD);
-  doc.rect(centerX - 5, y - 0.6, 10, 1.2, "F");
-  doc.setDrawColor(...GOLD);
-  doc.line(centerX + 6, y, centerX + 18, y);
-  doc.setFillColor(...GOLD);
-  doc.circle(centerX + 20, y, 0.8, "F");
-}
-
-function drawSectionHeader(doc: jsPDF, y: number, title: string, count: number, pageWidth: number, accent: readonly [number, number, number] = GOLD): number {
+function drawSectionHeader(doc: jsPDF, y: number, title: string, count: number, pageWidth: number): number {
   if (y > 250) { doc.addPage(); y = 25; }
 
-  // Gold accent bar
-  doc.setFillColor(...accent);
-  doc.rect(18, y, 2, 12, "F");
+  // Blue accent bar
+  doc.setFillColor(...BLUE);
+  doc.rect(18, y, 2.5, 12, "F");
 
   // Section title
-  doc.setTextColor(...NAVY);
+  doc.setTextColor(...DARK_TEXT);
   doc.setFontSize(12);
   doc.setFont("helvetica", "bold");
-  doc.text(`${title}`, 24, y + 5);
+  doc.text(title, 24, y + 5.5);
 
-  // Count badge
+  // Orange count badge
   const titleWidth = doc.getTextWidth(title);
-  doc.setFillColor(...GOLD_LIGHT);
-  doc.roundedRect(26 + titleWidth + 2, y - 0.5, doc.getTextWidth(`  ${count}  `) + 4, 8, 2, 2, "F");
-  doc.setFontSize(9);
-  doc.setTextColor(...GOLD);
-  doc.text(`${count}`, 28 + titleWidth + 4, y + 5);
+  const badgeText = ` ${count} `;
+  const badgeWidth = doc.getTextWidth(badgeText) + 5;
+  doc.setFillColor(...ORANGE);
+  doc.roundedRect(26 + titleWidth + 2, y + 0.5, badgeWidth, 9, 2, 2, "F");
+  doc.setFontSize(8);
+  doc.setTextColor(255, 255, 255);
+  doc.text(badgeText, 28 + titleWidth + 4.5, y + 6.5);
 
-  // Subtle underline
-  doc.setDrawColor(...GOLD_LIGHT);
+  // Subtle blue dashed line
+  doc.setDrawColor(...BLUE);
   doc.setLineWidth(0.15);
+  doc.setLineDashPattern([2, 1], 0);
   doc.line(18, y + 14, pageWidth - 18, y + 14);
+  doc.setLineDashPattern([], 0);
 
   return y + 18;
 }
 
 function drawSummaryCard(doc: jsPDF, y: number, pageWidth: number, items: { label: string; value: number; color: readonly [number, number, number] }[]) {
   const cardWidth = pageWidth - 36;
-  const cardHeight = 32;
+  const cardHeight = 30;
   const cardX = 18;
 
-  // Card background with shadow effect
-  doc.setFillColor(230, 228, 222);
-  doc.roundedRect(cardX + 1, y + 1, cardWidth, cardHeight, 4, 4, "F");
-  doc.setFillColor(...SOFT_WHITE);
-  doc.roundedRect(cardX, y, cardWidth, cardHeight, 4, 4, "F");
+  // Card shadow
+  doc.setFillColor(225, 230, 235);
+  doc.roundedRect(cardX + 0.8, y + 0.8, cardWidth, cardHeight, 3, 3, "F");
 
-  // Gold top border
-  doc.setFillColor(...GOLD);
-  doc.rect(cardX, y, cardWidth, 1.2, "F");
+  // Card background
+  doc.setFillColor(...WHITE_BG);
+  doc.roundedRect(cardX, y, cardWidth, cardHeight, 3, 3, "F");
 
-  // Title
-  doc.setFontSize(8);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(...GOLD);
-  doc.text("OVERVIEW", cardX + 8, y + 8);
-
-  // Divider
-  doc.setDrawColor(...GOLD_LIGHT);
-  doc.setLineWidth(0.1);
-  doc.line(cardX + 8, y + 10.5, cardX + cardWidth - 8, y + 10.5);
+  // Blue top border
+  doc.setFillColor(...BLUE);
+  doc.rect(cardX, y, cardWidth, 1, "F");
 
   // Stats
   const statWidth = (cardWidth - 16) / items.length;
   items.forEach((item, i) => {
     const sx = cardX + 8 + i * statWidth;
 
-    doc.setFontSize(16);
+    doc.setFontSize(18);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...item.color);
-    doc.text(String(item.value), sx, y + 20);
+    doc.text(String(item.value), sx, y + 16);
 
     doc.setFontSize(7);
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(...WARM_GRAY);
-    doc.text(item.label.toUpperCase(), sx, y + 25);
+    doc.setTextColor(...MUTED_TEXT);
+    doc.text(item.label.toUpperCase(), sx, y + 22);
 
     // Vertical separator
     if (i < items.length - 1) {
-      doc.setDrawColor(220, 218, 212);
+      doc.setDrawColor(...LIGHT_GRAY);
       doc.setLineWidth(0.1);
-      doc.line(sx + statWidth - 4, y + 14, sx + statWidth - 4, y + 28);
+      doc.line(sx + statWidth - 4, y + 9, sx + statWidth - 4, y + 25);
     }
   });
 
   return y + cardHeight + 6;
 }
 
-// Adds a clickable link over the lead-name cell (column 1) that opens the lead profile.
 function linkLeadNames(doc: jsPDF, baseUrl: string, getLeadId: (rowIndex: number) => number | null | undefined) {
   return {
     didParseCell: (data: any) => {
       if (data.section !== "body" || data.column.index !== 1) return;
-      if (data.cell.styles) data.cell.styles.textColor = [37, 99, 235];
+      if (data.cell.styles) data.cell.styles.textColor = [...BLUE];
     },
     didDrawCell: (data: any) => {
       if (data.section !== "body" || data.column.index !== 1) return;
@@ -179,73 +175,90 @@ export async function generateReport(data: ReportData) {
 
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
 
+  // Load logos in parallel
+  const [sftLogo, nhLogo, myManeLogo] = await Promise.all([
+    loadImage("/SFT.png", 16, 0.92),
+    loadImage("/NH.png", 16, 0.92),
+    loadImage("/Asset1120.png", 16, 0.92),
+  ]);
+
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   let y = 0;
 
   // ══════════════════════════════════════════════
-  // HEADER — Full-width dark navy with gold accents
+  // HEADER — Clean white with logos
   // ══════════════════════════════════════════════
-  doc.setFillColor(...NAVY);
-  doc.rect(0, 0, pageWidth, 52, "F");
 
-  // Gold accent line at top
-  doc.setFillColor(...GOLD);
+  // White header background
+  doc.setFillColor(...WHITE_BG);
+  doc.rect(0, 0, pageWidth, 50, "F");
+
+  // Blue top bar
+  doc.setFillColor(...BLUE);
   doc.rect(0, 0, pageWidth, 1.5, "F");
 
-  // Gold accent line below header
-  doc.setFillColor(...GOLD);
-  doc.rect(0, 50.5, pageWidth, 0.5, "F");
+  // Blue bottom border
+  doc.setFillColor(...BLUE);
+  doc.rect(0, 49, pageWidth, 0.4, "F");
 
-  // Company name
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(22);
+  // Orange accent stripe
+  doc.setFillColor(...ORANGE);
+  doc.rect(0, 50, pageWidth, 0.8, "F");
+
+  // Logos row
+  const logoY = 6;
+  const logoSpacing = pageWidth / 4;
+
+  if (sftLogo) {
+    doc.addImage(sftLogo.dataUrl, "JPEG", logoSpacing - sftLogo.w / 2, logoY, sftLogo.w, sftLogo.h);
+  }
+  if (nhLogo) {
+    doc.addImage(nhLogo.dataUrl, "JPEG", logoSpacing * 2 - nhLogo.w / 2, logoY, nhLogo.w, nhLogo.h);
+  }
+  if (myManeLogo) {
+    doc.addImage(myManeLogo.dataUrl, "JPEG", logoSpacing * 3 - myManeLogo.w / 2, logoY, myManeLogo.w, myManeLogo.h);
+  }
+
+  // Project name
+  doc.setTextColor(...BLUE);
+  doc.setFontSize(18);
   doc.setFont("helvetica", "bold");
-  doc.text("SF TOWERS", 22, 20);
-
-  // Gold underline under company name
-  doc.setFillColor(...GOLD);
-  doc.rect(22, 22, doc.getTextWidth("SF TOWERS"), 0.6, "F");
+  doc.text("SF TOWERS", pageWidth / 2, 26, { align: "center" });
 
   // Subtitle
-  doc.setFontSize(9);
+  doc.setFontSize(8);
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(180, 175, 165);
-  doc.text("PREMIUM  REAL  ESTATE  DEVELOPMENT", 22, 28);
+  doc.setTextColor(...MUTED_TEXT);
+  doc.text("Shree Fakkireshwara Towers  |  Premium Real Estate Development", pageWidth / 2, 32, { align: "center" });
 
-  // Report type badge
-  const periodLabel = period === "today" ? "DAILY" : period === "weekly" ? "WEEKLY" : "MONTHLY";
-  const reportTypeWidth = doc.getTextWidth(periodLabel) + 12;
-  doc.setFillColor(...GOLD);
-  doc.roundedRect(pageWidth - reportTypeWidth - 22, 10, reportTypeWidth, 10, 2, 2, "F");
-  doc.setTextColor(...NAVY);
+  // Report type badge (orange)
+  const periodLabel = period === "today" ? "DAILY REPORT" : period === "weekly" ? "WEEKLY REPORT" : "MONTHLY REPORT";
+  const badgeWidth = doc.getTextWidth(periodLabel) + 14;
+  doc.setFillColor(...ORANGE);
+  doc.roundedRect(pageWidth / 2 - badgeWidth / 2, 35.5, badgeWidth, 9, 2, 2, "F");
+  doc.setTextColor(255, 255, 255);
   doc.setFontSize(8);
   doc.setFont("helvetica", "bold");
-  doc.text(periodLabel, pageWidth - reportTypeWidth / 2 - 22, 16.5);
-
-  // Report title
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(13);
-  doc.setFont("helvetica", "bold");
-  doc.text("Activity Report", 22, 38);
+  doc.text(periodLabel, pageWidth / 2, 41.5, { align: "center" });
 
   // Date range
-  doc.setFontSize(8);
+  doc.setFontSize(7.5);
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(160, 155, 145);
-  doc.text(label, 22, 44);
+  doc.setTextColor(...MUTED_TEXT);
+  doc.text(label, pageWidth / 2, 47.5, { align: "center" });
 
-  y = 58;
+  y = 56;
 
   // ══════════════════════════════════════════════
   // SUMMARY CARD
   // ══════════════════════════════════════════════
   y = drawSummaryCard(doc, y, pageWidth, [
-    { label: "Leads Generated", value: filteredLeads.length, color: NAVY },
-    { label: "Follow-ups", value: followUpLeads.length, color: GOLD },
-    { label: "Visits Scheduled", value: scheduledVisits.length, color: BURGUNDY },
-    { label: "Visits Completed", value: completedVisits.length, color: EMERALD_DARK },
+    { label: "Leads Generated", value: filteredLeads.length, color: BLUE },
+    { label: "Follow-ups", value: followUpLeads.length, color: ORANGE },
+    { label: "Visits Scheduled", value: scheduledVisits.length, color: BLUE },
+    { label: "Visits Completed", value: completedVisits.length, color: ORANGE },
   ]);
 
   y += 2;
@@ -253,7 +266,7 @@ export async function generateReport(data: ReportData) {
   // ══════════════════════════════════════════════
   // SECTION 1: Leads Generated
   // ══════════════════════════════════════════════
-  y = drawSectionHeader(doc, y, "Leads Generated", filteredLeads.length, pageWidth, NAVY);
+  y = drawSectionHeader(doc, y, "Leads Generated", filteredLeads.length, pageWidth);
   if (filteredLeads.length > 0) {
     autoTable(doc, {
       startY: y,
@@ -270,21 +283,21 @@ export async function generateReport(data: ReportData) {
       styles: {
         fontSize: 7.5,
         cellPadding: 3.5,
-        textColor: [...CHARCOAL],
-        lineColor: [235, 232, 225],
+        textColor: [...DARK_TEXT],
+        lineColor: [...LIGHT_GRAY],
         lineWidth: 0.15,
       },
       headStyles: {
-        fillColor: [...NAVY],
+        fillColor: [...BLUE],
         textColor: [255, 255, 255],
         fontStyle: "bold",
         fontSize: 7.5,
         cellPadding: 4,
       },
-      alternateRowStyles: { fillColor: [...CREAM] },
+      alternateRowStyles: { fillColor: [...ROW_ALT] },
       margin: { left: 18, right: 18 },
       tableLineWidth: 0.15,
-      tableLineColor: [235, 232, 225],
+      tableLineColor: [...LIGHT_GRAY],
     });
     y = (doc as any).lastAutoTable.finalY + 8;
   } else {
@@ -295,7 +308,7 @@ export async function generateReport(data: ReportData) {
   // ══════════════════════════════════════════════
   // SECTION 2: Follow-ups
   // ══════════════════════════════════════════════
-  y = drawSectionHeader(doc, y, "Follow-ups Made", followUpLeads.length, pageWidth, GOLD);
+  y = drawSectionHeader(doc, y, "Follow-ups Made", followUpLeads.length, pageWidth);
   if (followUpLeads.length > 0) {
     autoTable(doc, {
       startY: y,
@@ -311,21 +324,21 @@ export async function generateReport(data: ReportData) {
       styles: {
         fontSize: 7.5,
         cellPadding: 3.5,
-        textColor: [...CHARCOAL],
-        lineColor: [235, 232, 225],
+        textColor: [...DARK_TEXT],
+        lineColor: [...LIGHT_GRAY],
         lineWidth: 0.15,
       },
       headStyles: {
-        fillColor: [171, 135, 61],
+        fillColor: [...ORANGE],
         textColor: [255, 255, 255],
         fontStyle: "bold",
         fontSize: 7.5,
         cellPadding: 4,
       },
-      alternateRowStyles: { fillColor: [252, 249, 240] },
+      alternateRowStyles: { fillColor: [255, 248, 244] },
       margin: { left: 18, right: 18 },
       tableLineWidth: 0.15,
-      tableLineColor: [235, 232, 225],
+      tableLineColor: [...LIGHT_GRAY],
     });
     y = (doc as any).lastAutoTable.finalY + 8;
   } else {
@@ -336,7 +349,7 @@ export async function generateReport(data: ReportData) {
   // ══════════════════════════════════════════════
   // SECTION 3: Site Visits Scheduled
   // ══════════════════════════════════════════════
-  y = drawSectionHeader(doc, y, "Site Visits Scheduled", scheduledVisits.length, pageWidth, BURGUNDY);
+  y = drawSectionHeader(doc, y, "Site Visits Scheduled", scheduledVisits.length, pageWidth);
   if (scheduledVisits.length > 0) {
     autoTable(doc, {
       startY: y,
@@ -353,21 +366,21 @@ export async function generateReport(data: ReportData) {
       styles: {
         fontSize: 7.5,
         cellPadding: 3.5,
-        textColor: [...CHARCOAL],
-        lineColor: [235, 232, 225],
+        textColor: [...DARK_TEXT],
+        lineColor: [...LIGHT_GRAY],
         lineWidth: 0.15,
       },
       headStyles: {
-        fillColor: [150, 38, 55],
+        fillColor: [...BLUE],
         textColor: [255, 255, 255],
         fontStyle: "bold",
         fontSize: 7.5,
         cellPadding: 4,
       },
-      alternateRowStyles: { fillColor: [252, 245, 247] },
+      alternateRowStyles: { fillColor: [...ROW_ALT] },
       margin: { left: 18, right: 18 },
       tableLineWidth: 0.15,
-      tableLineColor: [235, 232, 225],
+      tableLineColor: [...LIGHT_GRAY],
     });
     y = (doc as any).lastAutoTable.finalY + 8;
   } else {
@@ -379,7 +392,7 @@ export async function generateReport(data: ReportData) {
   // SECTION 4: Site Visits Completed
   // ══════════════════════════════════════════════
   if (y > 230) { doc.addPage(); y = 25; }
-  y = drawSectionHeader(doc, y, "Site Visits Completed", completedVisits.length, pageWidth, EMERALD_DARK);
+  y = drawSectionHeader(doc, y, "Site Visits Completed", completedVisits.length, pageWidth);
   if (completedVisits.length > 0) {
     autoTable(doc, {
       startY: y,
@@ -398,21 +411,21 @@ export async function generateReport(data: ReportData) {
       styles: {
         fontSize: 7.5,
         cellPadding: 3.5,
-        textColor: [...CHARCOAL],
-        lineColor: [235, 232, 225],
+        textColor: [...DARK_TEXT],
+        lineColor: [...LIGHT_GRAY],
         lineWidth: 0.15,
       },
       headStyles: {
-        fillColor: [...EMERALD_DARK],
+        fillColor: [...ORANGE],
         textColor: [255, 255, 255],
         fontStyle: "bold",
         fontSize: 7.5,
         cellPadding: 4,
       },
-      alternateRowStyles: { fillColor: [240, 248, 242] },
+      alternateRowStyles: { fillColor: [255, 248, 244] },
       margin: { left: 18, right: 18 },
       tableLineWidth: 0.15,
-      tableLineColor: [235, 232, 225],
+      tableLineColor: [...LIGHT_GRAY],
     });
   } else {
     drawEmptyState(doc, y, pageWidth);
@@ -425,15 +438,15 @@ export async function generateReport(data: ReportData) {
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
 
-    // Gold line
-    doc.setFillColor(...GOLD);
+    // Blue line
+    doc.setFillColor(...BLUE);
     doc.rect(18, pageHeight - 16, pageWidth - 36, 0.3, "F");
 
     // Left: confidential
     doc.setFontSize(6.5);
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(...WARM_GRAY);
-    doc.text("CONFIDENTIAL  |  SF Towers — MyMane CRM", 18, pageHeight - 11);
+    doc.setTextColor(...MUTED_TEXT);
+    doc.text("CONFIDENTIAL  |  SF Towers — Shree Fakkireshwara Towers", 18, pageHeight - 11);
 
     // Right: page number
     doc.text(`Page ${i} of ${pageCount}`, pageWidth - 18, pageHeight - 11, { align: "right" });
@@ -446,8 +459,8 @@ export async function generateReport(data: ReportData) {
       { align: "center" }
     );
 
-    // Gold bottom bar
-    doc.setFillColor(...GOLD);
+    // Orange bottom bar
+    doc.setFillColor(...ORANGE);
     doc.rect(0, pageHeight - 2, pageWidth, 2, "F");
   }
 
@@ -456,10 +469,10 @@ export async function generateReport(data: ReportData) {
 }
 
 function drawEmptyState(doc: jsPDF, y: number, pageWidth: number) {
-  doc.setFillColor(...CREAM);
+  doc.setFillColor(...ROW_ALT);
   doc.roundedRect(18, y, pageWidth - 36, 12, 2, 2, "F");
   doc.setFontSize(8);
   doc.setFont("helvetica", "italic");
-  doc.setTextColor(...WARM_GRAY);
+  doc.setTextColor(...MUTED_TEXT);
   doc.text("No data available for this period", pageWidth / 2, y + 7.5, { align: "center" });
 }

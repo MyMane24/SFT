@@ -256,6 +256,7 @@ export const SourceChannelLabels: Record<string, string> = {
   meta: "Meta Lead Ads",
   manual: "Manual Entry",
   google: "Google Ads",
+  walkin: "Walk-in",
 };
 
 export const PropertyStatusLabels: Record<number, string> = {

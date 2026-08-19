@@ -96,6 +96,14 @@ export const apiService = {
       token,
       body: JSON.stringify({ followUpDate }),
     }),
+  getLeadFollowUps: (token: string, leadId: number) =>
+    request(`/api/Leads/${leadId}/follow-ups`, { token }),
+  completeFollowUp: (token: string, leadId: number, followUpId: number, data: { outcome: number; notes?: string | null; nextScheduledFor?: string | null }) =>
+    request(`/api/Leads/${leadId}/follow-up/${followUpId}/complete`, {
+      method: "PATCH",
+      token,
+      body: JSON.stringify(data),
+    }),
 
   deleteLead: (token: string, id: number) =>
     request(`/api/Leads/${id}`, { method: "DELETE", token }),
@@ -151,6 +159,8 @@ export const apiService = {
     }),
   toggleUserStatus: (token: string, id: number) =>
     request(`/api/Users/${id}/toggle-status`, { method: "PATCH", token }),
+  deleteUser: (token: string, id: number) =>
+    request(`/api/Users/${id}`, { method: "DELETE", token }),
 
   // WhatsApp as Leads
   getWhatsAppPendingLeads: (token: string, opts?: SignalOpts) =>

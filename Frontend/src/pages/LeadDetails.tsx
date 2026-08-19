@@ -4,7 +4,7 @@ import {
   ArrowLeft, CheckCircle, PhoneCall, MessageCircle,
   AlertTriangle, Clock, CalendarCheck, MapPin, X, BookOpen,
   User, Home, Briefcase, Calendar, ChevronRight, Eye, Star,
-  Phone, Mail, DollarSign, Target, Flag,
+  Phone, Mail, DollarSign, Target, Flag, PhoneOff, RefreshCw, History,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { StatusBadge } from "../components/leads/StatusBadge";
@@ -178,6 +178,13 @@ export default function LeadDetails() {
   const [followUpDate, setFollowUpDate] = useState("");
   const [followUpTime, setFollowUpTime] = useState("");
   const [viewVisitDetails, setViewVisitDetails] = useState<any>(null);
+  const [followUps, setFollowUps] = useState<any[]>([]);
+  const [showCompleteModal, setShowCompleteModal] = useState(false);
+  const [completingFollowUp, setCompletingFollowUp] = useState<any>(null);
+  const [completeOutcome, setCompleteOutcome] = useState<number>(1);
+  const [completeNotes, setCompleteNotes] = useState("");
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleTime, setRescheduleTime] = useState("");
 
   const state = location.state as { status?: string; source?: string; openSchedule?: boolean } | undefined;
   const basePath = state?.status === "completed" ? "/completed-leads" : "/pending-leads";
@@ -185,6 +192,7 @@ export default function LeadDetails() {
   const sourceLabels: Record<string, string> = {
     website: "Website", whatsapp: "WhatsApp", call: "Phone Calls", telephony: "Phone Calls",
     instagram: "Social Media", facebook: "Social Media", social: "Social Media", meta: "Social Media", manual: "Manual Entry",
+    walkin: "Walk-in",
   };
   const rawSource = lead?.sourceChannel || state?.source || "website";
   const sourceLabel = sourceLabels[rawSource.toLowerCase()] || rawSource;
@@ -196,10 +204,12 @@ export default function LeadDetails() {
     Promise.all([
       apiService.getLead(token, parseInt(leadId)),
       apiService.getSiteVisits(token, { leadId }).catch(() => []),
-    ]).then(([l, visits]) => {
+      apiService.getLeadFollowUps(token, parseInt(leadId)).catch(() => []),
+    ]).then(([l, visits, fus]) => {
       if (controller.signal.aborted) return;
       setLead(l);
       setSiteVisits(Array.isArray(visits) ? visits : []);
+      setFollowUps(Array.isArray(fus) ? fus : []);
       if (state?.openSchedule) setScheduleModalOpen(true);
     }).catch(() => setLead(null)).finally(() => setLoading(false));
     return () => controller.abort();
@@ -269,6 +279,30 @@ export default function LeadDetails() {
       setLead({ ...lead, followUpDate: null });
       showToast("Follow-up removed");
     } catch { showToast("Failed to clear follow-up", "error"); }
+  };
+
+  const handleCompleteFollowUp = async () => {
+    if (!token || !lead || !completingFollowUp) return;
+    try {
+      const data: any = { outcome: completeOutcome, notes: completeNotes || null };
+      if (completeOutcome === 3 && rescheduleDate) {
+        data.nextScheduledFor = `${rescheduleDate}T${rescheduleTime || "10:00"}:00`;
+      }
+      await apiService.completeFollowUp(token, lead.id, completingFollowUp.id, data);
+      // Refresh follow-ups
+      const fus = await apiService.getLeadFollowUps(token, lead.id).catch(() => []);
+      setFollowUps(Array.isArray(fus) ? fus : []);
+      // Refresh lead to get updated followUpDate
+      const updatedLead = await apiService.getLead(token, lead.id);
+      setLead(updatedLead);
+      setShowCompleteModal(false);
+      setCompletingFollowUp(null);
+      setCompleteOutcome(1);
+      setCompleteNotes("");
+      setRescheduleDate("");
+      setRescheduleTime("");
+      showToast("Follow-up completed");
+    } catch { showToast("Failed to complete follow-up", "error"); }
   };
 
   const timelineEntries: TimelineEntry[] = [];
@@ -542,6 +576,62 @@ export default function LeadDetails() {
         </div>
       )}
 
+      {/* Complete Follow-up Modal */}
+      {showCompleteModal && completingFollowUp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setShowCompleteModal(false); setCompletingFollowUp(null); }}>
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-gray-900 mb-1">Complete Follow-up</h3>
+            <p className="text-sm text-gray-500 mb-4">
+              Scheduled for {new Date(completingFollowUp.scheduledFor).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+            </p>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-2">Outcome</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { value: 1, label: "Called", icon: <Phone size={14} />, color: "border-green-300 bg-green-50 text-green-700" },
+                    { value: 2, label: "No Answer", icon: <PhoneOff size={14} />, color: "border-orange-300 bg-orange-50 text-orange-700" },
+                    { value: 3, label: "Reschedule", icon: <RefreshCw size={14} />, color: "border-purple-300 bg-purple-50 text-purple-700" },
+                  ].map(opt => (
+                    <button key={opt.value} onClick={() => setCompleteOutcome(opt.value)}
+                      className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border-2 text-sm font-medium transition-all ${
+                        completeOutcome === opt.value ? opt.color : "border-gray-200 text-gray-500 hover:border-gray-300"
+                      }`}>
+                      {opt.icon} {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {completeOutcome === 3 && (
+                <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 space-y-2">
+                  <p className="text-xs font-medium text-purple-700">Reschedule to:</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input type="date" value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)}
+                      className="border border-purple-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
+                    <input type="time" value={rescheduleTime} onChange={(e) => setRescheduleTime(e.target.value)}
+                      className="border border-purple-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
+                  </div>
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Notes (optional)</label>
+                <textarea value={completeNotes} onChange={(e) => setCompleteNotes(e.target.value)}
+                  placeholder="Add any notes about this follow-up..."
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none" rows={2} />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button onClick={() => { setShowCompleteModal(false); setCompletingFollowUp(null); }}
+                  className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">Cancel</button>
+                <button onClick={handleCompleteFollowUp} disabled={completeOutcome === 3 && !rescheduleDate}
+                  className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 disabled:opacity-50 transition-colors">
+                  {completeOutcome === 3 ? "Complete & Reschedule" : "Complete"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-sm text-gray-500">
         <Link to="/dashboard" className="hover:text-blue-600 transition-colors">Dashboard</Link>
@@ -793,7 +883,11 @@ export default function LeadDetails() {
             <div className="space-y-3">
               {(() => {
                 const fuDate = lead.followUpDate || wizardData?.followUpDate;
-                if (!fuDate) {
+                const pendingFus = followUps.filter((f: any) => f.outcome === 0);
+                const nextFu = pendingFus.length > 0 ? pendingFus.reduce((a: any, b: any) => new Date(a.scheduledFor) < new Date(b.scheduledFor) ? a : b) : null;
+                const effectiveDate = nextFu ? nextFu.scheduledFor : fuDate;
+
+                if (!effectiveDate) {
                   return (
                     <>
                       <p className="text-sm text-gray-400">No follow-up scheduled</p>
@@ -803,26 +897,85 @@ export default function LeadDetails() {
                     </>
                   );
                 }
+
+                const now = new Date();
+                const fuDateTime = new Date(effectiveDate);
+                const today = new Date(); today.setHours(0, 0, 0, 0);
+                const fuDay = new Date(fuDateTime); fuDay.setHours(0, 0, 0, 0);
+                const isOverdue = fuDay < today;
+                const isToday = fuDay.getTime() === today.getTime();
+
+                const cardColor = isOverdue
+                  ? "bg-red-50 border-red-200"
+                  : isToday
+                    ? "bg-blue-50 border-blue-200"
+                    : "bg-green-50 border-green-200";
+                const textColor = isOverdue ? "text-red-700" : isToday ? "text-blue-700" : "text-green-700";
+                const dateColor = isOverdue ? "text-red-600" : isToday ? "text-blue-600" : "text-green-600";
+                const iconColor = isOverdue ? "text-red-500" : isToday ? "text-blue-500" : "text-green-500";
+
                 return (
-                  <div className="bg-blue-50 border border-blue-100 rounded-xl p-3">
-                    <div className="flex items-center gap-2">
-                      <CalendarCheck size={16} className="text-blue-500" />
-                      <span className="text-sm font-medium text-blue-700">Next Follow-up</span>
+                  <>
+                    <div className={`${cardColor} border rounded-xl p-3`}>
+                      <div className="flex items-center gap-2">
+                        <CalendarCheck size={16} className={iconColor} />
+                        <span className={`text-sm font-medium ${textColor}`}>
+                          {isOverdue ? "Overdue" : isToday ? "Due Today" : "Scheduled"}
+                        </span>
+                      </div>
+                      <p className={`text-sm mt-1 font-semibold ${dateColor}`}>
+                        {fuDateTime.toLocaleDateString("en-IN", {
+                          day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+                        })}
+                      </p>
+                      <div className="flex gap-2 mt-3">
+                        {nextFu && (
+                          <button onClick={() => { setCompletingFollowUp(nextFu); setShowCompleteModal(true); }}
+                            className="flex-1 px-3 py-1.5 text-xs font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 transition-colors">
+                            Complete
+                          </button>
+                        )}
+                        <button onClick={() => setShowFollowUpPicker(true)} className="flex-1 px-3 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                          Reschedule
+                        </button>
+                        <button onClick={handleClearFollowUp} className="px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
+                          Clear
+                        </button>
+                      </div>
                     </div>
-                    <p className="text-sm text-blue-600 mt-1 font-semibold">
-                      {new Date(fuDate).toLocaleDateString("en-IN", {
-                        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
-                      })}
-                    </p>
-                    <div className="flex gap-2 mt-3">
-                      <button onClick={() => setShowFollowUpPicker(true)} className="flex-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-white border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors">
-                        Reschedule
-                      </button>
-                      <button onClick={handleClearFollowUp} className="px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
-                        Clear
-                      </button>
-                    </div>
-                  </div>
+                    {/* Mini history */}
+                    {followUps.length > 1 && (
+                      <div className="border-t border-gray-100 pt-3">
+                        <div className="flex items-center gap-1.5 mb-2">
+                          <History size={12} className="text-gray-400" />
+                          <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">History</span>
+                        </div>
+                        <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                          {followUps.slice(0, 5).map((fu: any) => {
+                            const outcomeLabels: Record<number, { label: string; color: string; icon: React.ReactNode }> = {
+                              0: { label: "Pending", color: "text-blue-600 bg-blue-50", icon: <Clock size={10} /> },
+                              1: { label: "Called", color: "text-green-600 bg-green-50", icon: <Phone size={10} /> },
+                              2: { label: "No Answer", color: "text-orange-600 bg-orange-50", icon: <PhoneOff size={10} /> },
+                              3: { label: "Rescheduled", color: "text-purple-600 bg-purple-50", icon: <RefreshCw size={10} /> },
+                            };
+                            const oc = outcomeLabels[fu.outcome] || outcomeLabels[0];
+                            return (
+                              <div key={fu.id} className="flex items-center justify-between py-1.5">
+                                <div className="flex items-center gap-1.5">
+                                  <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${oc.color}`}>
+                                    {oc.icon} {oc.label}
+                                  </span>
+                                </div>
+                                <span className="text-[11px] text-gray-400">
+                                  {new Date(fu.scheduledFor).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 );
               })()}
             </div>

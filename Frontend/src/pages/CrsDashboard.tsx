@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Users, Clock, CheckCircle, TrendingUp,
-  Globe, MessageCircle, Phone, Share2,
+  Globe, MessageCircle, Phone, Share2, Footprints,
   CalendarCheck, Flame, Sun, Home, ChevronRight, FileText, BarChart3, Loader2,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
@@ -66,7 +66,7 @@ function WorkWidget({ icon, label, value, color, onClick }: { icon: React.ReactN
 export default function CrsDashboard({ stats: _stats }: { stats: any }) {
   const { token } = useAuth();
   const navigate = useNavigate();
-  const [data, setData] = useState({ total: 0, pending: 0, completed: 0, newToday: 0, followUps: 0, siteVisits: 0, hotLeads: 0, warmLeads: 0, sources: { website: 0, whatsapp: 0, telephony: 0, social: 0 } });
+  const [data, setData] = useState({ total: 0, pending: 0, completed: 0, newToday: 0, followUps: 0, siteVisits: 0, hotLeads: 0, warmLeads: 0, sources: { website: 0, whatsapp: 0, telephony: 0, social: 0, walkin: 0 } });
   const [followUpLeads, setFollowUpLeads] = useState<{ id: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; status: number }[]>([]);
   const [overdueFollowUpLeads, setOverdueFollowUpLeads] = useState<{ id: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; status: number }[]>([]);
   const [overdueCount, setOverdueCount] = useState(0);
@@ -96,13 +96,14 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       const completed = arr.filter(l => normalizeStatus(l.status) >= 8).length;
       const today = new Date().toDateString();
       const newToday = arr.filter(l => l.createdAt && new Date(l.createdAt).toDateString() === today).length;
-      const sources = { website: 0, whatsapp: 0, telephony: 0, social: 0 };
+      const sources = { website: 0, whatsapp: 0, telephony: 0, social: 0, walkin: 0 };
       arr.forEach(l => {
         const ch = (l.sourceChannel || "").toLowerCase();
         if (ch === "website") sources.website++;
         else if (ch === "whatsapp") sources.whatsapp++;
         else if (ch === "telephony" || ch === "call" || ch === "phone") sources.telephony++;
         else if (ch === "social" || ch === "meta" || ch === "instagram" || ch === "facebook") sources.social++;
+        else if (ch === "walkin") sources.walkin++;
       });
       setData({ total, pending, completed, newToday: newToday || 0, followUps: arr.filter(l => l.followUpDate).length, siteVisits: arr.filter(l => { const s = normalizeStatus(l.status); return s === 4 || s === 5; }).length, hotLeads: arr.filter(l => normalizeStatus(l.quality) === 3).length, warmLeads: arr.filter(l => normalizeStatus(l.quality) === 2).length, sources });
     }).catch((err) => {
@@ -143,11 +144,12 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       </div>
       <DraftsSection />
       <Card title="Lead Sources">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <SourceCard icon={<Globe className="w-5 h-5 text-blue-600" />} name="Website" count={data.sources.website} color="bg-blue-50" onClick={() => navigate("/pending-leads")} />
           <SourceCard icon={<MessageCircle className="w-5 h-5 text-green-600" />} name="WhatsApp" count={data.sources.whatsapp} color="bg-green-50" onClick={() => navigate("/pending-leads")} />
           <SourceCard icon={<Phone className="w-5 h-5 text-orange-600" />} name="Phone Calls" count={data.sources.telephony} color="bg-orange-50" onClick={() => navigate("/pending-leads")} />
           <SourceCard icon={<Share2 className="w-5 h-5 text-purple-600" />} name="Social Media" count={data.sources.social} color="bg-purple-50" onClick={() => {}} />
+          <SourceCard icon={<Footprints className="w-5 h-5 text-amber-600" />} name="Walk-in" count={data.sources.walkin} color="bg-amber-50" onClick={() => navigate("/pending-leads")} />
         </div>
       </Card>
       <Card title="Today's Work">

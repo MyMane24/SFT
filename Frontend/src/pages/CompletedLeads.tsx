@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Globe, MessageCircle, Phone, Share2, Eye, Trash2, CheckCircle, X, Search, Clock } from "lucide-react";
+import { Globe, MessageCircle, Phone, Share2, Footprints, Eye, Trash2, CheckCircle, X, Search, Clock } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
@@ -28,7 +28,7 @@ const STAGE_COLORS: Record<number, string> = {
   10: "bg-red-50 text-red-700",
 };
 
-type SourceKey = "all" | "website" | "whatsapp" | "phone" | "social";
+type SourceKey = "all" | "website" | "whatsapp" | "phone" | "social" | "walkin";
 
 const SOURCE_TABS: { key: SourceKey; label: string; icon: React.ReactNode; activeColor: string }[] = [
   { key: "all", label: "All Leads", icon: null, activeColor: "bg-gray-900 text-white" },
@@ -36,6 +36,7 @@ const SOURCE_TABS: { key: SourceKey; label: string; icon: React.ReactNode; activ
   { key: "whatsapp", label: "WhatsApp", icon: <MessageCircle size={14} />, activeColor: "bg-green-600 text-white" },
   { key: "phone", label: "Phone Calls", icon: <Phone size={14} />, activeColor: "bg-orange-600 text-white" },
   { key: "social", label: "Social Media", icon: <Share2 size={14} />, activeColor: "bg-purple-600 text-white" },
+  { key: "walkin", label: "Walk-in", icon: <Footprints size={14} />, activeColor: "bg-amber-600 text-white" },
 ];
 
 function mapSourceChannel(sc: string): SourceKey {
@@ -44,6 +45,7 @@ function mapSourceChannel(sc: string): SourceKey {
   if (s === "whatsapp") return "whatsapp";
   if (s === "call" || s === "telephony" || s === "phone") return "phone";
   if (s === "instagram" || s === "facebook" || s === "social" || s === "meta") return "social";
+  if (s === "walkin" || s === "walk-in") return "walkin";
   return "phone";
 }
 
@@ -110,6 +112,7 @@ export default function CompletedLeads() {
     whatsapp: allRows.filter(r => r.sourceChannel === "whatsapp").length,
     phone: allRows.filter(r => r.sourceChannel === "phone").length,
     social: allRows.filter(r => r.sourceChannel === "social").length,
+    walkin: allRows.filter(r => r.sourceChannel === "walkin").length,
   };
 
   const filteredRows = allRows.filter(row => {

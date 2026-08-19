@@ -56,6 +56,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<Visit> Visits => Set<Visit>();
     public DbSet<PropertyDraft> PropertyDrafts => Set<PropertyDraft>();
     public DbSet<LeadDraft> LeadDrafts => Set<LeadDraft>();
+    public DbSet<FollowUp> FollowUps => Set<FollowUp>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -180,6 +181,21 @@ public sealed class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(e => e.AssignedToId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<FollowUp>()
+            .HasOne(f => f.Lead)
+            .WithMany(l => l.FollowUps)
+            .HasForeignKey(f => f.LeadId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<FollowUp>()
+            .HasOne(f => f.ScheduledByUser)
+            .WithMany()
+            .HasForeignKey(f => f.ScheduledByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<FollowUp>()
+            .HasIndex(f => new { f.LeadId, f.Outcome });
 
         // ─── Legacy / public entity configuration ────────────────────
         modelBuilder.Entity<PublicPropertyType>()

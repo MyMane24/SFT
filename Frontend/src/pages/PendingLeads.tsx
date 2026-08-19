@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Globe, MessageCircle, Phone, Share2, Eye, Trash2, CheckCircle, X, Search, MapPin, User, Clock, ArrowRight } from "lucide-react";
+import { Globe, MessageCircle, Phone, Share2, Footprints, Eye, Trash2, CheckCircle, X, Search, MapPin, User, Clock, ArrowRight } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
@@ -24,6 +24,7 @@ type CombinedRow = {
   location: string;
   requirementType?: string;
   bhk?: string;
+  followUp?: string;
   rawData?: any;
 };
 
@@ -40,7 +41,7 @@ const STAGE_COLORS: Record<number, string> = {
   7: "bg-yellow-50 text-yellow-700",
 };
 
-type SourceKey = "all" | "website" | "whatsapp" | "phone" | "social";
+type SourceKey = "all" | "website" | "whatsapp" | "phone" | "social" | "walkin";
 
 const SOURCE_TABS: { key: SourceKey; label: string; icon: React.ReactNode; color: string; activeColor: string }[] = [
   { key: "all", label: "All Leads", icon: null, color: "text-gray-600", activeColor: "bg-gray-900 text-white" },
@@ -48,6 +49,7 @@ const SOURCE_TABS: { key: SourceKey; label: string; icon: React.ReactNode; color
   { key: "whatsapp", label: "WhatsApp", icon: <MessageCircle size={14} />, color: "text-green-600", activeColor: "bg-green-600 text-white" },
   { key: "phone", label: "Phone Calls", icon: <Phone size={14} />, color: "text-orange-600", activeColor: "bg-orange-600 text-white" },
   { key: "social", label: "Social Media", icon: <Share2 size={14} />, color: "text-purple-600", activeColor: "bg-purple-600 text-white" },
+  { key: "walkin", label: "Walk-in", icon: <Footprints size={14} />, color: "text-amber-600", activeColor: "bg-amber-600 text-white" },
 ];
 
 function mapSourceChannelToCategory(sc: string): SourceKey {
@@ -56,6 +58,7 @@ function mapSourceChannelToCategory(sc: string): SourceKey {
   if (s === "whatsapp") return "whatsapp";
   if (s === "call" || s === "telephony" || s === "phone") return "phone";
   if (s === "instagram" || s === "facebook" || s === "social" || s === "meta") return "social";
+  if (s === "walkin" || s === "walk-in") return "walkin";
   return "phone";
 }
 
@@ -107,6 +110,7 @@ export default function PendingLeads() {
             createdOn: l.createdAt ? new Date(l.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—",
             budget: l.budget ? `₹${Number(l.budget).toLocaleString("en-IN")}` : "—",
             location: l.city || "—",
+            followUp: l.followUpDate ? new Date(l.followUpDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : undefined,
             rawData: l,
           });
         });
@@ -253,6 +257,7 @@ export default function PendingLeads() {
     whatsapp: allRows.filter(r => r.sourceChannel === "whatsapp").length,
     phone: allRows.filter(r => r.sourceChannel === "phone").length,
     social: allRows.filter(r => r.sourceChannel === "social").length,
+    walkin: allRows.filter(r => r.sourceChannel === "walkin").length,
   };
 
   // Filtered rows
@@ -357,6 +362,7 @@ export default function PendingLeads() {
                     <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[130px]">Phone</th>
                     <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[100px]">Source</th>
                     <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[120px]">Status</th>
+                    <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[110px]">Follow-up</th>
                     <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[110px]">Created</th>
                     <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3 w-[130px]"></th>
                   </tr>
@@ -364,7 +370,7 @@ export default function PendingLeads() {
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={7} className="px-4 py-20">
+                      <td colSpan={8} className="px-4 py-20">
                         <div className="flex items-center justify-center gap-2 text-gray-400">
                           <div className="w-5 h-5 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin" />
                           <span>Loading leads...</span>
@@ -373,7 +379,7 @@ export default function PendingLeads() {
                     </tr>
                   ) : filteredRows.length === 0 ? (
                     <tr>
-                      <td colSpan={7}>
+                      <td colSpan={8}>
                         <div className="flex flex-col items-center justify-center py-16">
                           <Clock size={40} className="text-gray-300 mb-3" />
                           <p className="text-gray-900 font-medium">No pending leads</p>
@@ -411,6 +417,16 @@ export default function PendingLeads() {
                             }`}>
                               {row.stage}
                             </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {row.followUp ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-600">
+                              <Clock size={11} className="text-blue-400" />
+                              {row.followUp}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-gray-300">—</span>
                           )}
                         </td>
                         <td className="px-4 py-3 text-xs text-gray-500">{row.createdOn}</td>

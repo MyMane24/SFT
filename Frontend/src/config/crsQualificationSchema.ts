@@ -28,6 +28,7 @@ export const ENQUIRY_CONTACT_FIELDS: CrsFieldConfig[] = [
       { value: "instagram", label: "Instagram" },
       { value: "facebook", label: "Facebook" },
       { value: "website", label: "Website" },
+      { value: "walkin", label: "Walk-in" },
     ],
   },
   { key: "dateOfEnquiry", label: "Date of Enquiry", type: "date", required: true, priority: "mandatory" },

@@ -1,6 +1,6 @@
 import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
-import { ArrowLeft, Globe, MessageCircle, Phone, Share2, Eye, CheckCircle, X, MapPin, User } from "lucide-react";
+import { ArrowLeft, Globe, MessageCircle, Phone, Share2, Footprints, Eye, CheckCircle, X, MapPin, User } from "lucide-react";
 import { LeadSourceCard } from "../components/leads/LeadSourceCard";
 import { LeadFilterBar } from "../components/leads/LeadFilterBar";
 import { LeadDataGrid } from "../components/leads/LeadDataGrid";
@@ -16,6 +16,7 @@ const SOURCES = [
   { key: "whatsapp", label: "WhatsApp", icon: <MessageCircle size={22} className="text-green-600" />, color: "bg-green-50" },
   { key: "telephony", label: "Phone Calls", icon: <Phone size={22} className="text-orange-600" />, color: "bg-orange-50" },
   { key: "social", label: "Social Media", icon: <Share2 size={22} className="text-purple-600" />, color: "bg-purple-50" },
+  { key: "walkin", label: "Walk-in", icon: <Footprints size={22} className="text-amber-600" />, color: "bg-amber-50" },
 ];
 
 const STAGE_LABELS: Record<number, string> = {
