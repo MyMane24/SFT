@@ -13,15 +13,14 @@ function getLeadTypeLabel(values: Record<string, any>): string {
   }
 }
 
-const MOCK_LEAD_ID = `CRS-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 90000) + 10000)}`;
-
 interface LeadSubmitSuccessProps {
   values: Record<string, any>;
   onCreateNew: () => void;
   leadId?: number | null;
+  leadNumber?: string | null;
 }
 
-export function LeadSubmitSuccess({ values, onCreateNew, leadId }: LeadSubmitSuccessProps) {
+export function LeadSubmitSuccess({ values, onCreateNew, leadId, leadNumber }: LeadSubmitSuccessProps) {
   const navigate = useNavigate();
   const leadType = getLeadTypeLabel(values);
   const customerName = (values.fullName as string) || "Unknown";
@@ -81,7 +80,7 @@ export function LeadSubmitSuccess({ values, onCreateNew, leadId }: LeadSubmitSuc
           </div>
           <div className="flex items-center justify-between px-4 py-2.5">
             <span className="text-[12px] text-gray-400">Lead ID</span>
-            <span className="text-[13px] font-semibold text-gray-800 font-mono">{MOCK_LEAD_ID}</span>
+            <span className="text-[13px] font-semibold text-gray-800 font-mono">{leadNumber || (leadId ? `#${leadId}` : "—")}</span>
           </div>
         </div>
 

@@ -2,7 +2,7 @@ import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
 import { ArrowLeft, Globe, MessageCircle, Phone, Share2, Footprints, Eye, CheckCircle, X, MapPin, User } from "lucide-react";
 import { LeadSourceCard } from "../components/leads/LeadSourceCard";
-import { LeadFilterBar } from "../components/leads/LeadFilterBar";
+import { LeadFilterBar, FilterValues } from "../components/leads/LeadFilterBar";
 import { LeadDataGrid } from "../components/leads/LeadDataGrid";
 import { StatusDropdown } from "../components/leads/StatusDropdown";
 import { Button } from "../components/ui/Button";
@@ -38,6 +38,7 @@ export default function LeadSourceView() {
   const [toast, setToast] = useState<string | null>(null);
   const [viewReq, setViewReq] = useState<any>(null);
   const [viewWa, setViewWa] = useState<any>(null);
+  const [filters, setFilters] = useState<FilterValues>({ search: "", stage: "", sortBy: "newest", assignedFE: "" });
 
   const loadLeads = useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
@@ -116,7 +117,36 @@ export default function LeadSourceView() {
   const sourceData = allLeads.filter(l =>
     isPending ? l.stageValue < 8 : l.stageValue >= 8
   );
-  const filteredLeads = sourceData.filter(l => l.touchpoint === source || (source === "whatsapp" && l.sourceType === "whatsapp"));
+  let filteredLeads = sourceData.filter(l => l.touchpoint === source || (source === "whatsapp" && l.sourceType === "whatsapp"));
+
+  // Apply filters
+  if (filters.search) {
+    const q = filters.search.toLowerCase();
+    filteredLeads = filteredLeads.filter(l =>
+      (l.leadName || "").toLowerCase().includes(q) ||
+      (l.phone || "").includes(q) ||
+      (l.leadNumber || "").toLowerCase().includes(q)
+    );
+  }
+  if (filters.stage) {
+    filteredLeads = filteredLeads.filter(l => l.stage === filters.stage);
+  }
+  if (filters.assignedFE) {
+    filteredLeads = filteredLeads.filter(l => l.assignedFE === filters.assignedFE);
+  }
+
+  // Apply sort
+  if (filters.sortBy === "oldest") {
+    filteredLeads = [...filteredLeads].reverse();
+  } else if (filters.sortBy === "name_asc") {
+    filteredLeads = [...filteredLeads].sort((a, b) => (a.leadName || "").localeCompare(b.leadName || ""));
+  } else if (filters.sortBy === "name_desc") {
+    filteredLeads = [...filteredLeads].sort((a, b) => (b.leadName || "").localeCompare(a.leadName || ""));
+  }
+
+  // Unique options for filter dropdowns
+  const stageOptions = [...new Set(sourceData.map((l) => l.stage).filter(Boolean))];
+  const feOptions = [...new Set(sourceData.map((l) => l.assignedFE).filter((fe) => fe && fe !== "—"))];
   const getCount = (s: string) => {
     if (s === "whatsapp") return sourceData.filter(l => l.sourceType === "whatsapp").length;
     return sourceData.filter(l => l.touchpoint === s).length;
@@ -222,7 +252,7 @@ export default function LeadSourceView() {
           ))}
         </div>
       </div>
-      <LeadFilterBar />
+      <LeadFilterBar filters={filters} onChange={setFilters} stageOptions={stageOptions} feOptions={feOptions} />
       <LeadDataGrid columns={COLUMNS} rows={filteredLeads} loading={loading}
         emptyTitle={`No ${sourceLabel} ${isPending ? "Pending" : "Completed"} Leads`}
         emptyDescription="Try changing filters or search keywords." />

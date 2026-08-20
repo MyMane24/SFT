@@ -18,7 +18,7 @@ export const ENQUIRY_CONTACT_FIELDS: CrsFieldConfig[] = [
   { key: "fullName", label: "Full Name", type: "text", required: true, priority: "mandatory" },
   { key: "contactNumber", label: "Contact Number", type: "text", required: true, priority: "mandatory" },
   { key: "whatsappNumber", label: "WhatsApp Number", type: "text", required: true, priority: "mandatory" },
-  { key: "emailAddress", label: "Email Address", type: "text", required: true, priority: "high" },
+  { key: "emailAddress", label: "Email Address", type: "text", required: false, priority: "low" },
   { key: "currentResidenceArea", label: "Current Residence Area", type: "text", required: true, priority: "high" },
   {
     key: "enquiryChannel", label: "Enquiry Channel", type: "select", required: true, priority: "mandatory",
@@ -32,14 +32,6 @@ export const ENQUIRY_CONTACT_FIELDS: CrsFieldConfig[] = [
     ],
   },
   { key: "dateOfEnquiry", label: "Date of Enquiry", type: "date", required: true, priority: "mandatory" },
-  {
-    key: "leadCategory", label: "Lead Category", type: "chips", required: true, priority: "mandatory",
-    options: [
-      { value: "hot", label: "HOT" },
-      { value: "warm", label: "WARM" },
-      { value: "cold", label: "COLD" },
-    ],
-  },
 ];
 
 export const PARKING_FULL_OPTIONS: FieldOption[] = [
@@ -197,7 +189,7 @@ export const VISIT_DEAL_FIELDS: CrsFieldConfig[] = [
       { value: "on_hold", label: "On Hold" },
     ],
   },
-  { key: "remarks", label: "Remarks / Notes", type: "textarea", required: true, placeholder: "Any specific conditions or CRS observations", priority: "high" },
+  { key: "remarks", label: "Remarks / Notes", type: "textarea", required: false, placeholder: "Any specific conditions or CRS observations", priority: "low" },
 ];
 
 export const CRS_SECTION_SCHEMAS: CrsSectionSchema[] = [

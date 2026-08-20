@@ -30,4 +30,18 @@ public sealed class ActivityLogService(AppDbContext dbContext) : IActivityLogger
         });
         await dbContext.SaveChangesAsync();
     }
+
+    public async Task LogForLeadAsync(int? userId, int leadId, string action, CancellationToken ct = default)
+    {
+        dbContext.ActivityLogs.Add(new ActivityLog
+        {
+            UserId = userId,
+            Action = action,
+            EntityType = "Lead",
+            EntityId = leadId.ToString(),
+            LeadId = leadId,
+            Timestamp = DateTime.UtcNow
+        });
+        await dbContext.SaveChangesAsync(ct);
+    }
 }

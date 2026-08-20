@@ -139,8 +139,6 @@ export function SiteLayout() {
             to="/dashboard"
             className="flex items-center gap-1.5"
           >
-            <img src="/Asset1120.png" alt="MyMane" className="h-7 w-auto mt-3" />
-            <span className="text-blue-200 text-lg font-light">&</span>
             <img src="/SFT.png" alt="SF Towers" className="h-7 w-auto" />
           </Link>
           <span className="text-[10px] font-medium text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded uppercase tracking-wider mt-1">
@@ -210,6 +208,12 @@ export function SiteLayout() {
             <LogOut size={20} className="text-gray-400" />
             <span>Logout</span>
           </button>
+        </div>
+
+        {/* Powered by MyMane */}
+        <div className="px-6 py-3 border-t border-blue-100/60 flex items-center justify-center gap-1.5">
+          <span className="text-[11px] text-gray-400 font-medium">Powered by</span>
+          <img src="/Asset1120.png" alt="MyMane" className="h-4 w-auto mt-2" />
         </div>
       </aside>
       )}

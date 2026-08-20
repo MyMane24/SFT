@@ -77,8 +77,6 @@ export default function Login() {
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-3">
-            <img src="/Asset1120.png" alt="MyMane" className="h-9 w-auto" />
-            <span className="text-gray-300 text-2xl font-light">&</span>
             <img src="/SFT.png" alt="SF Towers" className="h-9 w-auto" />
           </div>
           <h1 className="text-xl font-bold text-gray-900">Welcome back</h1>
@@ -173,9 +171,10 @@ export default function Login() {
         )}
 
         {/* Footer */}
-        <p className="text-center text-xs text-gray-400 mt-8">
-          MyMane CRM v1.0 &middot; &copy; {new Date().getFullYear()} MyMane
-        </p>
+        <div className="flex items-center justify-center gap-1.5 mt-8">
+          <span className="text-xs text-gray-400 font-medium">Powered by</span>
+          <img src="/Asset1120.png" alt="MyMane" className="h-4 w-auto mt-1" />
+        </div>
       </div>
     </div>
   );

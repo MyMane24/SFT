@@ -179,7 +179,7 @@ export async function generateReport(data: ReportData) {
   const [sftLogo, nhLogo, myManeLogo] = await Promise.all([
     loadImage("/SFT.png", 16, 0.92),
     loadImage("/NH.png", 16, 0.92),
-    loadImage("/Asset1120.png", 16, 0.92),
+    loadImage("/Asset1120.png", 5, 0.92),
   ]);
 
   const doc = new jsPDF();
@@ -193,7 +193,7 @@ export async function generateReport(data: ReportData) {
 
   // White header background
   doc.setFillColor(...WHITE_BG);
-  doc.rect(0, 0, pageWidth, 50, "F");
+  doc.rect(0, 0, pageWidth, 38, "F");
 
   // Blue top bar
   doc.setFillColor(...BLUE);
@@ -201,55 +201,48 @@ export async function generateReport(data: ReportData) {
 
   // Blue bottom border
   doc.setFillColor(...BLUE);
-  doc.rect(0, 49, pageWidth, 0.4, "F");
+  doc.rect(0, 37, pageWidth, 0.4, "F");
 
   // Orange accent stripe
   doc.setFillColor(...ORANGE);
-  doc.rect(0, 50, pageWidth, 0.8, "F");
+  doc.rect(0, 38, pageWidth, 0.8, "F");
 
   // Logos row
   const logoY = 6;
-  const logoSpacing = pageWidth / 4;
 
   if (sftLogo) {
-    doc.addImage(sftLogo.dataUrl, "JPEG", logoSpacing - sftLogo.w / 2, logoY, sftLogo.w, sftLogo.h);
+    doc.addImage(sftLogo.dataUrl, "JPEG", 18, logoY, sftLogo.w, sftLogo.h);
+    doc.setFontSize(7);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...BLUE);
+    doc.text("SF Towers", 18 + sftLogo.w / 2, logoY + sftLogo.h + 4, { align: "center" });
   }
   if (nhLogo) {
-    doc.addImage(nhLogo.dataUrl, "JPEG", logoSpacing * 2 - nhLogo.w / 2, logoY, nhLogo.w, nhLogo.h);
+    doc.addImage(nhLogo.dataUrl, "JPEG", pageWidth - 18 - nhLogo.w, logoY, nhLogo.w, nhLogo.h);
+    doc.setFontSize(7);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...BLUE);
+    doc.text("New Homes Realty", pageWidth - 18 - nhLogo.w / 2, logoY + nhLogo.h + 4, { align: "center" });
   }
-  if (myManeLogo) {
-    doc.addImage(myManeLogo.dataUrl, "JPEG", logoSpacing * 3 - myManeLogo.w / 2, logoY, myManeLogo.w, myManeLogo.h);
-  }
 
-  // Project name
-  doc.setTextColor(...BLUE);
-  doc.setFontSize(18);
-  doc.setFont("helvetica", "bold");
-  doc.text("SF TOWERS", pageWidth / 2, 26, { align: "center" });
-
-  // Subtitle
-  doc.setFontSize(8);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(...MUTED_TEXT);
-  doc.text("Shree Fakkireshwara Towers  |  Premium Real Estate Development", pageWidth / 2, 32, { align: "center" });
-
-  // Report type badge (orange)
+  // Report type badge (orange) — centered between logos
   const periodLabel = period === "today" ? "DAILY REPORT" : period === "weekly" ? "WEEKLY REPORT" : "MONTHLY REPORT";
   const badgeWidth = doc.getTextWidth(periodLabel) + 14;
+  const logoMidY = logoY + (sftLogo?.h ?? 16) / 2;
   doc.setFillColor(...ORANGE);
-  doc.roundedRect(pageWidth / 2 - badgeWidth / 2, 35.5, badgeWidth, 9, 2, 2, "F");
+  doc.roundedRect(pageWidth / 2 - badgeWidth / 2, logoMidY - 5, badgeWidth, 8, 2, 2, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(8);
   doc.setFont("helvetica", "bold");
-  doc.text(periodLabel, pageWidth / 2, 41.5, { align: "center" });
+  doc.text(periodLabel, pageWidth / 2, logoMidY - 0.5, { align: "center" });
 
   // Date range
   doc.setFontSize(7.5);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(...MUTED_TEXT);
-  doc.text(label, pageWidth / 2, 47.5, { align: "center" });
+  doc.text(label, pageWidth / 2, logoMidY + 7, { align: "center" });
 
-  y = 56;
+  y = 44;
 
   // ══════════════════════════════════════════════
   // SUMMARY CARD
@@ -442,11 +435,19 @@ export async function generateReport(data: ReportData) {
     doc.setFillColor(...BLUE);
     doc.rect(18, pageHeight - 16, pageWidth - 36, 0.3, "F");
 
-    // Left: confidential
+    // Left: Powered by + MyMane logo
     doc.setFontSize(6.5);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(...MUTED_TEXT);
-    doc.text("CONFIDENTIAL  |  SF Towers — Shree Fakkireshwara Towers", 18, pageHeight - 11);
+    const poweredByText = "Powered by";
+    const pbTextWidth = doc.getTextWidth(poweredByText);
+    const pbSpacing = 2;
+    if (myManeLogo) {
+      doc.text(poweredByText, 18, pageHeight - 11);
+      doc.addImage(myManeLogo.dataUrl, "JPEG", 18 + pbTextWidth + pbSpacing, pageHeight - 13.5, myManeLogo.w, myManeLogo.h);
+    } else {
+      doc.text("Powered by MyMane", 18, pageHeight - 11);
+    }
 
     // Right: page number
     doc.text(`Page ${i} of ${pageCount}`, pageWidth - 18, pageHeight - 11, { align: "right" });
@@ -465,7 +466,9 @@ export async function generateReport(data: ReportData) {
   }
 
   const fileName = `SF_Towers_${period}_${new Date().toISOString().slice(0, 10)}.pdf`;
-  doc.save(fileName);
+  const blob = doc.output("blob");
+  const url = URL.createObjectURL(blob);
+  return { url, fileName, blob };
 }
 
 function drawEmptyState(doc: jsPDF, y: number, pageWidth: number) {

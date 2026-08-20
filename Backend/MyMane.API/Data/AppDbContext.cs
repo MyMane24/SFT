@@ -197,6 +197,15 @@ public sealed class AppDbContext : DbContext
         modelBuilder.Entity<FollowUp>()
             .HasIndex(f => new { f.LeadId, f.Outcome });
 
+        modelBuilder.Entity<ActivityLog>()
+            .HasOne(a => a.User)
+            .WithMany()
+            .HasForeignKey(a => a.UserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<ActivityLog>()
+            .HasIndex(a => a.LeadId);
+
         // ─── Legacy / public entity configuration ────────────────────
         modelBuilder.Entity<PublicPropertyType>()
             .Property(p => p.Name)

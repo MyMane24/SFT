@@ -179,6 +179,7 @@ export default function LeadDetails() {
   const [followUpTime, setFollowUpTime] = useState("");
   const [viewVisitDetails, setViewVisitDetails] = useState<any>(null);
   const [followUps, setFollowUps] = useState<any[]>([]);
+  const [activities, setActivities] = useState<any[]>([]);
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [completingFollowUp, setCompletingFollowUp] = useState<any>(null);
   const [completeOutcome, setCompleteOutcome] = useState<number>(1);
@@ -205,11 +206,13 @@ export default function LeadDetails() {
       apiService.getLead(token, parseInt(leadId)),
       apiService.getSiteVisits(token, { leadId }).catch(() => []),
       apiService.getLeadFollowUps(token, parseInt(leadId)).catch(() => []),
-    ]).then(([l, visits, fus]) => {
+      apiService.getLeadActivities(token, parseInt(leadId)).catch(() => []),
+    ]).then(([l, visits, fus, acts]) => {
       if (controller.signal.aborted) return;
       setLead(l);
       setSiteVisits(Array.isArray(visits) ? visits : []);
       setFollowUps(Array.isArray(fus) ? fus : []);
+      setActivities(Array.isArray(acts) ? acts : []);
       if (state?.openSchedule) setScheduleModalOpen(true);
     }).catch(() => setLead(null)).finally(() => setLoading(false));
     return () => controller.abort();
@@ -244,6 +247,9 @@ export default function LeadDetails() {
       setLead({ ...lead, notes: lead.notes ? `${entry}\n---\n${lead.notes}` : entry });
       setNoteText("");
       showToast("Note added");
+      apiService.getLeadActivities(token, lead.id).then((acts) => {
+        setActivities(Array.isArray(acts) ? acts : []);
+      }).catch(() => {});
     }).catch(() => showToast("Failed to add note", "error")).finally(() => setSavingNote(false));
   }
 
@@ -272,15 +278,6 @@ export default function LeadDetails() {
     } catch { showToast("Failed to set follow-up", "error"); }
   };
 
-  const handleClearFollowUp = async () => {
-    if (!token || !lead) return;
-    try {
-      await apiService.setLeadFollowUp(token, lead.id, null);
-      setLead({ ...lead, followUpDate: null });
-      showToast("Follow-up removed");
-    } catch { showToast("Failed to clear follow-up", "error"); }
-  };
-
   const handleCompleteFollowUp = async () => {
     if (!token || !lead || !completingFollowUp) return;
     try {
@@ -295,6 +292,9 @@ export default function LeadDetails() {
       // Refresh lead to get updated followUpDate
       const updatedLead = await apiService.getLead(token, lead.id);
       setLead(updatedLead);
+      // Refresh activities
+      const acts = await apiService.getLeadActivities(token, lead.id).catch(() => []);
+      setActivities(Array.isArray(acts) ? acts : []);
       setShowCompleteModal(false);
       setCompletingFollowUp(null);
       setCompleteOutcome(1);
@@ -578,33 +578,73 @@ export default function LeadDetails() {
 
       {/* Complete Follow-up Modal */}
       {showCompleteModal && completingFollowUp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setShowCompleteModal(false); setCompletingFollowUp(null); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setShowCompleteModal(false); setCompletingFollowUp(null); setCompleteOutcome(1); setCompleteNotes(""); setRescheduleDate(""); setRescheduleTime(""); }}>
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">Complete Follow-up</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-1">Follow-up Feedback</h3>
             <p className="text-sm text-gray-500 mb-4">
               Scheduled for {new Date(completingFollowUp.scheduledFor).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
             </p>
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-2">Outcome</label>
+                <label className="block text-xs font-semibold text-gray-600 mb-2">Did you call the lead?</label>
                 <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { value: 1, label: "Called", icon: <Phone size={14} />, color: "border-green-300 bg-green-50 text-green-700" },
-                    { value: 2, label: "No Answer", icon: <PhoneOff size={14} />, color: "border-orange-300 bg-orange-50 text-orange-700" },
-                    { value: 3, label: "Reschedule", icon: <RefreshCw size={14} />, color: "border-purple-300 bg-purple-50 text-purple-700" },
-                  ].map(opt => (
-                    <button key={opt.value} onClick={() => setCompleteOutcome(opt.value)}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border-2 text-sm font-medium transition-all ${
-                        completeOutcome === opt.value ? opt.color : "border-gray-200 text-gray-500 hover:border-gray-300"
-                      }`}>
-                      {opt.icon} {opt.label}
-                    </button>
-                  ))}
+                  <button onClick={() => { setCompleteOutcome(1); setCompleteNotes(""); }}
+                    className={`flex items-center gap-2 px-3 py-3 rounded-lg border-2 text-sm font-medium transition-all ${completeOutcome === 1 ? "border-green-400 bg-green-50 text-green-700" : "border-gray-200 text-gray-500 hover:border-gray-300"}`}>
+                    <Phone size={16} /> Called
+                  </button>
+                  <button onClick={() => { setCompleteOutcome(4); setCompleteNotes(""); }}
+                    className={`flex items-center gap-2 px-3 py-3 rounded-lg border-2 text-sm font-medium transition-all ${completeOutcome === 4 ? "border-red-400 bg-red-50 text-red-700" : "border-gray-200 text-gray-500 hover:border-gray-300"}`}>
+                    <PhoneOff size={16} /> Not Called
+                  </button>
                 </div>
               </div>
+
+              {completeOutcome === 1 && (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3 space-y-2">
+                  <label className="text-xs font-medium text-green-700">Call Remarks</label>
+                  <textarea value={completeNotes} onChange={(e) => setCompleteNotes(e.target.value)}
+                    placeholder="What was discussed? Client's feedback, interests, concerns..."
+                    className="w-full border border-green-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 resize-none" rows={3} />
+                </div>
+              )}
+
+              {completeOutcome === 4 && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3 space-y-2">
+                  <label className="text-xs font-medium text-red-700">Reason for not calling</label>
+                  <select value={completeNotes} onChange={(e) => setCompleteNotes(e.target.value)}
+                    className="w-full border border-red-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 bg-white">
+                    <option value="">Select reason...</option>
+                    <option value="Busy — client was busy">Busy — client was busy</option>
+                    <option value="Switched Off — phone was switched off">Switched Off — phone was switched off</option>
+                    <option value="Wrong Number — unable to reach">Wrong Number — unable to reach</option>
+                    <option value="Not Interested — client not interested">Not Interested — client not interested</option>
+                    <option value="Client Rejected — declined the offer">Client Rejected — declined the offer</option>
+                    <option value="Could Not Connect — network issues">Could Not Connect — network issues</option>
+                    <option value="Postponed — client asked to call later">Postponed — client asked to call later</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  {completeNotes === "Other" && (
+                    <textarea value={completeNotes} onChange={(e) => setCompleteNotes(e.target.value)}
+                      placeholder="Specify the reason..."
+                      className="w-full border border-red-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 resize-none" rows={2} />
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button onClick={() => { setCompleteOutcome(2); setCompleteNotes("No Answer"); }}
+                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border-2 text-xs font-medium transition-all ${completeOutcome === 2 ? "border-orange-400 bg-orange-50 text-orange-700" : "border-gray-200 text-gray-400 hover:border-gray-300"}`}>
+                  <PhoneOff size={13} /> No Answer
+                </button>
+                <button onClick={() => { setCompleteOutcome(3); setCompleteNotes(""); }}
+                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border-2 text-xs font-medium transition-all ${completeOutcome === 3 ? "border-purple-400 bg-purple-50 text-purple-700" : "border-gray-200 text-gray-400 hover:border-gray-300"}`}>
+                  <RefreshCw size={13} /> Reschedule
+                </button>
+              </div>
+
               {completeOutcome === 3 && (
                 <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 space-y-2">
-                  <p className="text-xs font-medium text-purple-700">Reschedule to:</p>
+                  <label className="text-xs font-medium text-purple-700">Reschedule to:</label>
                   <div className="grid grid-cols-2 gap-2">
                     <input type="date" value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)}
                       className="border border-purple-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
@@ -613,18 +653,13 @@ export default function LeadDetails() {
                   </div>
                 </div>
               )}
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Notes (optional)</label>
-                <textarea value={completeNotes} onChange={(e) => setCompleteNotes(e.target.value)}
-                  placeholder="Add any notes about this follow-up..."
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none" rows={2} />
-              </div>
+
               <div className="flex gap-2 pt-2">
-                <button onClick={() => { setShowCompleteModal(false); setCompletingFollowUp(null); }}
+                <button onClick={() => { setShowCompleteModal(false); setCompletingFollowUp(null); setCompleteOutcome(1); setCompleteNotes(""); }}
                   className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">Cancel</button>
                 <button onClick={handleCompleteFollowUp} disabled={completeOutcome === 3 && !rescheduleDate}
                   className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 disabled:opacity-50 transition-colors">
-                  {completeOutcome === 3 ? "Complete & Reschedule" : "Complete"}
+                  {completeOutcome === 3 ? "Reschedule" : "Submit Feedback"}
                 </button>
               </div>
             </div>
@@ -718,11 +753,30 @@ export default function LeadDetails() {
       </div>
 
       {/* ── Site Visit Details ── */}
-      {wizardData?.visitStatus !== "not_required" && (wizardData?.visitStatus === "scheduled" || siteVisits.length > 0) && (() => {
+      {(wizardData?.visitStatus === "scheduled" || wizardData?.visitStatus === "not_required" || siteVisits.length > 0) && (() => {
         const normStatus = (s: any) => { const n = Number(s); return isNaN(n) ? String(s) : n; };
-        const isPending = wizardData?.visitStatus === "scheduled" && !siteVisits.some((s: any) => { const st = normStatus(s.status); return st === 1 || st === 2 || st === 3 || st === "Scheduled" || st === "Assigned" || st === "InProgress"; });
+        const isPending = (wizardData?.visitStatus === "scheduled") && !siteVisits.some((s: any) => { const st = normStatus(s.status); return st === 1 || st === 2 || st === 3 || st === "Scheduled" || st === "Assigned" || st === "InProgress"; });
+        const isNotRequiredNoVisits = wizardData?.visitStatus === "not_required" && siteVisits.length === 0;
         const sv = isPending ? null : siteVisits.sort((a: any, b: any) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())[0];
-        if (!sv && !isPending) return null;
+        if (!sv && !isPending && !isNotRequiredNoVisits) return null;
+        if (isNotRequiredNoVisits) {
+          return (
+            <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CalendarCheck size={20} className="text-gray-400" />
+                  <div>
+                    <h2 className="text-sm font-semibold text-gray-700">Site Visit Not Scheduled</h2>
+                    <p className="text-xs text-gray-500">Marked as "Not Required" — you can still schedule one.</p>
+                  </div>
+                </div>
+                <button onClick={() => setScheduleModalOpen(true)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors">
+                  <CalendarCheck size={14} /> Schedule Site Visit
+                </button>
+              </div>
+            </div>
+          );
+        }
         const st = normStatus(sv?.status);
         const svDate = isPending ? (lead.followUpDate ? new Date(lead.followUpDate) : null) : (sv?.scheduledAt ? new Date(sv.scheduledAt) : null);
         const svStatusLabel = !sv ? "" : st === 1 || st === "Scheduled" ? "Scheduled" : st === 2 || st === "Assigned" ? "Assigned" : st === 3 || st === "InProgress" ? "In Progress" : st === 4 || st === "Completed" ? "Completed" : "Cancelled";
@@ -883,7 +937,7 @@ export default function LeadDetails() {
             <div className="space-y-3">
               {(() => {
                 const fuDate = lead.followUpDate || wizardData?.followUpDate;
-                const pendingFus = followUps.filter((f: any) => f.outcome === 0);
+                const pendingFus = followUps.filter((f: any) => f.outcome === 0 || f.outcome === "Pending");
                 const nextFu = pendingFus.length > 0 ? pendingFus.reduce((a: any, b: any) => new Date(a.scheduledFor) < new Date(b.scheduledFor) ? a : b) : null;
                 const effectiveDate = nextFu ? nextFu.scheduledFor : fuDate;
 
@@ -938,9 +992,6 @@ export default function LeadDetails() {
                         <button onClick={() => setShowFollowUpPicker(true)} className="flex-1 px-3 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
                           Reschedule
                         </button>
-                        <button onClick={handleClearFollowUp} className="px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
-                          Clear
-                        </button>
                       </div>
                     </div>
                     {/* Mini history */}
@@ -952,11 +1003,17 @@ export default function LeadDetails() {
                         </div>
                         <div className="space-y-1.5 max-h-32 overflow-y-auto">
                           {followUps.slice(0, 5).map((fu: any) => {
-                            const outcomeLabels: Record<number, { label: string; color: string; icon: React.ReactNode }> = {
+                            const outcomeLabels: Record<string | number, { label: string; color: string; icon: React.ReactNode }> = {
                               0: { label: "Pending", color: "text-blue-600 bg-blue-50", icon: <Clock size={10} /> },
                               1: { label: "Called", color: "text-green-600 bg-green-50", icon: <Phone size={10} /> },
                               2: { label: "No Answer", color: "text-orange-600 bg-orange-50", icon: <PhoneOff size={10} /> },
                               3: { label: "Rescheduled", color: "text-purple-600 bg-purple-50", icon: <RefreshCw size={10} /> },
+                              4: { label: "Not Called", color: "text-red-600 bg-red-50", icon: <PhoneOff size={10} /> },
+                              "Pending": { label: "Pending", color: "text-blue-600 bg-blue-50", icon: <Clock size={10} /> },
+                              "Called": { label: "Called", color: "text-green-600 bg-green-50", icon: <Phone size={10} /> },
+                              "NoAnswer": { label: "No Answer", color: "text-orange-600 bg-orange-50", icon: <PhoneOff size={10} /> },
+                              "Rescheduled": { label: "Rescheduled", color: "text-purple-600 bg-purple-50", icon: <RefreshCw size={10} /> },
+                              "NotCalled": { label: "Not Called", color: "text-red-600 bg-red-50", icon: <PhoneOff size={10} /> },
                             };
                             const oc = outcomeLabels[fu.outcome] || outcomeLabels[0];
                             return (
@@ -986,8 +1043,8 @@ export default function LeadDetails() {
         </div>
       </div>
 
-      {/* Notes & Activity */}
-      <Card title="Notes">
+      {/* Notes & Activity Timeline */}
+      <Card title="Activity Timeline">
         <div className="flex gap-2 mb-4">
           <input
             value={noteText}
@@ -1000,7 +1057,86 @@ export default function LeadDetails() {
             {savingNote ? "Saving..." : "Add"}
           </button>
         </div>
-        {timelineEntries.length > 0 ? (
+
+        {activities.length > 0 ? (
+          <div className="space-y-0 max-h-[500px] overflow-y-auto pr-1">
+            {(() => {
+              const grouped: { dateKey: string; label: string; items: any[] }[] = [];
+              for (const act of activities) {
+                const d = new Date(act.timestamp);
+                const dateKey = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+                const today = new Date();
+                const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+                const label = dateKey === today.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) ? "Today"
+                  : dateKey === yesterday.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) ? "Yesterday"
+                  : dateKey;
+                let group = grouped.find((g) => g.dateKey === dateKey);
+                if (!group) { group = { dateKey, label, items: [] }; grouped.push(group); }
+                group.items.push(act);
+              }
+              return grouped.map((group) => (
+                <div key={group.dateKey}>
+                  <div className="sticky top-0 bg-white z-10 text-[11px] font-semibold text-gray-400 uppercase tracking-wider py-2 border-b border-gray-100 mb-1">{group.label}</div>
+                  {group.items.map((act) => {
+                    const action = act.action || "";
+                    const lowerAction = action.toLowerCase();
+                    const d = new Date(act.timestamp);
+                    let icon: React.ReactNode;
+                    let iconBg: string;
+
+                    if (lowerAction.includes("follow-up") && lowerAction.includes("completed")) {
+                      const isCalled = lowerAction.includes("called");
+                      const isNoAnswer = lowerAction.includes("noanswer");
+                      const isNotCalled = lowerAction.includes("notcalled");
+                      const isRescheduled = lowerAction.includes("rescheduled");
+                      if (isCalled) { icon = <Phone size={12} className="text-green-600" />; iconBg = "bg-green-100"; }
+                      else if (isNoAnswer) { icon = <PhoneOff size={12} className="text-orange-600" />; iconBg = "bg-orange-100"; }
+                      else if (isNotCalled) { icon = <PhoneOff size={12} className="text-red-600" />; iconBg = "bg-red-100"; }
+                      else if (isRescheduled) { icon = <RefreshCw size={12} className="text-purple-600" />; iconBg = "bg-purple-100"; }
+                      else { icon = <CheckCircle size={12} className="text-blue-600" />; iconBg = "bg-blue-100"; }
+                    } else if (lowerAction.includes("follow-up") && lowerAction.includes("scheduled")) {
+                      icon = <CalendarCheck size={12} className="text-blue-600" />; iconBg = "bg-blue-100";
+                    } else if (lowerAction.includes("note")) {
+                      icon = <BookOpen size={12} className="text-gray-600" />; iconBg = "bg-gray-100";
+                    } else if (lowerAction.includes("status")) {
+                      icon = <Flag size={12} className="text-indigo-600" />; iconBg = "bg-indigo-100";
+                    } else if (lowerAction.includes("created")) {
+                      icon = <User size={12} className="text-emerald-600" />; iconBg = "bg-emerald-100";
+                    } else if (lowerAction.includes("assigned")) {
+                      icon = <User size={12} className="text-cyan-600" />; iconBg = "bg-cyan-100";
+                    } else if (lowerAction.includes("deleted")) {
+                      icon = <AlertTriangle size={12} className="text-red-600" />; iconBg = "bg-red-100";
+                    } else {
+                      icon = <Clock size={12} className="text-gray-500" />; iconBg = "bg-gray-100";
+                    }
+
+                    const cleanAction = action.replace(/^Completed follow-up for lead '[^']*': /, "");
+                    const displayAction = cleanAction.length > 120 ? cleanAction.substring(0, 120) + "..." : cleanAction;
+
+                    return (
+                      <div key={act.id} className="flex gap-3 py-2.5 border-b border-gray-50 last:border-0">
+                        <div className="shrink-0 mt-0.5">
+                          <div className={`w-7 h-7 rounded-full ${iconBg} flex items-center justify-center`}>{icon}</div>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm text-gray-700">{displayAction}</p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="text-[11px] text-gray-400">
+                              {d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                            {act.userName && (
+                              <span className="text-[11px] text-gray-400">by {act.userName}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ));
+            })()}
+          </div>
+        ) : timelineEntries.length > 0 ? (
           <div className="space-y-1 max-h-96 overflow-y-auto pr-1">
             {(() => {
               const grouped: { dateKey: string; label: string; entries: typeof timelineEntries }[] = [];
@@ -1049,7 +1185,7 @@ export default function LeadDetails() {
           <div className="flex flex-col items-center py-8 text-center">
             <MessageCircle size={28} className="text-gray-200 mb-2" />
             <p className="text-sm text-gray-400">No activity yet</p>
-            <p className="text-xs text-gray-300 mt-0.5">Notes and system events will appear here</p>
+            <p className="text-xs text-gray-300 mt-0.5">Follow-ups, notes and system events will appear here</p>
           </div>
         )}
       </Card>

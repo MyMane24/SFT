@@ -8,6 +8,7 @@ public enum FollowUpOutcome
     Called = 1,
     NoAnswer = 2,
     Rescheduled = 3,
+    NotCalled = 4,
 }
 
 public sealed class FollowUp

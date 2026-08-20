@@ -1,6 +1,38 @@
-import { Search, ChevronDown } from "lucide-react";
+import { Search, X } from "lucide-react";
 
-export function LeadFilterBar() {
+export interface FilterValues {
+  search: string;
+  stage: string;
+  sortBy: string;
+  assignedFE: string;
+}
+
+interface LeadFilterBarProps {
+  filters: FilterValues;
+  onChange: (filters: FilterValues) => void;
+  stageOptions?: string[];
+  feOptions?: string[];
+  sortOptions?: { label: string; value: string }[];
+}
+
+export function LeadFilterBar({
+  filters,
+  onChange,
+  stageOptions = [],
+  feOptions = [],
+  sortOptions = [
+    { label: "Newest First", value: "newest" },
+    { label: "Oldest First", value: "oldest" },
+    { label: "Name A-Z", value: "name_asc" },
+    { label: "Name Z-A", value: "name_desc" },
+  ],
+}: LeadFilterBarProps) {
+  const update = (patch: Partial<FilterValues>) => {
+    onChange({ ...filters, ...patch });
+  };
+
+  const hasFilters = filters.search || filters.stage || filters.sortBy || filters.assignedFE;
+
   return (
     <div className="bg-white rounded-lg border border-gray-200 shadow-sm px-4 py-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -8,49 +40,54 @@ export function LeadFilterBar() {
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Search leads..."
-            className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400"
-            readOnly
+            value={filters.search}
+            onChange={(e) => update({ search: e.target.value })}
+            placeholder="Search by name, phone, or ID..."
+            className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400 transition-colors"
           />
         </div>
 
         <select
-          className="text-sm border border-gray-300 rounded-lg bg-gray-50 px-3 py-2 text-gray-500 cursor-not-allowed"
-          disabled
+          value={filters.stage}
+          onChange={(e) => update({ stage: e.target.value })}
+          className="text-sm border border-gray-300 rounded-lg bg-gray-50 px-3 py-2 text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer"
         >
-          <option>Touchpoint</option>
+          <option value="">All Stages</option>
+          {stageOptions.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
         </select>
 
         <select
-          className="text-sm border border-gray-300 rounded-lg bg-gray-50 px-3 py-2 text-gray-500 cursor-not-allowed"
-          disabled
+          value={filters.assignedFE}
+          onChange={(e) => update({ assignedFE: e.target.value })}
+          className="text-sm border border-gray-300 rounded-lg bg-gray-50 px-3 py-2 text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer"
         >
-          <option>Sort By</option>
+          <option value="">All Team</option>
+          {feOptions.map((fe) => (
+            <option key={fe} value={fe}>{fe}</option>
+          ))}
         </select>
 
         <select
-          className="text-sm border border-gray-300 rounded-lg bg-gray-50 px-3 py-2 text-gray-500 cursor-not-allowed"
-          disabled
+          value={filters.sortBy}
+          onChange={(e) => update({ sortBy: e.target.value })}
+          className="text-sm border border-gray-300 rounded-lg bg-gray-50 px-3 py-2 text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer"
         >
-          <option>Assigned FE</option>
+          {sortOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
         </select>
 
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="Date Range"
-            className="text-sm border border-gray-300 rounded-lg bg-gray-50 px-3 py-2 text-gray-500 w-32 cursor-not-allowed"
-            readOnly
-          />
-          <ChevronDown size={14} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-        </div>
-
-        <select
-          className="text-sm border border-gray-300 rounded-lg bg-gray-50 px-3 py-2 text-gray-500 cursor-not-allowed"
-          disabled
-        >
-          <option>Lead Stage</option>
-        </select>
+        {hasFilters && (
+          <button
+            onClick={() => onChange({ search: "", stage: "", sortBy: "", assignedFE: "" })}
+            className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+          >
+            <X size={14} />
+            Clear
+          </button>
+        )}
       </div>
     </div>
   );

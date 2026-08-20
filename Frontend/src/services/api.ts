@@ -98,6 +98,8 @@ export const apiService = {
     }),
   getLeadFollowUps: (token: string, leadId: number) =>
     request(`/api/Leads/${leadId}/follow-ups`, { token }),
+  getLeadActivities: (token: string, leadId: number) =>
+    request(`/api/Leads/${leadId}/activities`, { token }),
   completeFollowUp: (token: string, leadId: number, followUpId: number, data: { outcome: number; notes?: string | null; nextScheduledFor?: string | null }) =>
     request(`/api/Leads/${leadId}/follow-up/${followUpId}/complete`, {
       method: "PATCH",

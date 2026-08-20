@@ -127,7 +127,7 @@ public sealed class LeadsController : ControllerBase
         await dbContext.SaveChangesAsync(ct);
 
         var userId = GetCurrentUserId();
-        await activityLog.LogAsync(userId, $"Created lead '{lead.Name}'", "Lead", lead.Id.ToString(), ct);
+        await activityLog.LogForLeadAsync(GetCurrentUserId(), lead.Id, $"Created lead '{lead.Name}'", ct);
 
         return CreatedAtAction(nameof(GetById), new { id = lead.Id }, lead);
     }
@@ -155,7 +155,7 @@ public sealed class LeadsController : ControllerBase
         lead.UpdatedAt = DateTime.UtcNow;
 
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(GetCurrentUserId(), $"Updated lead '{lead.Name}'", "Lead", id.ToString(), ct);
+        await activityLog.LogForLeadAsync(GetCurrentUserId(), id, $"Updated lead '{lead.Name}'", ct);
         return NoContent();
     }
 
@@ -169,7 +169,7 @@ public sealed class LeadsController : ControllerBase
         lead.UpdatedAt = DateTime.UtcNow;
 
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(GetCurrentUserId(), $"Updated lead '{lead.Name}' status to {request.Status}", "Lead", id.ToString(), ct);
+        await activityLog.LogForLeadAsync(GetCurrentUserId(), id, $"Updated lead '{lead.Name}' status to {request.Status}", ct);
         return NoContent();
     }
 
@@ -184,7 +184,7 @@ public sealed class LeadsController : ControllerBase
         lead.UpdatedAt = DateTime.UtcNow;
 
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(GetCurrentUserId(), $"Assigned lead '{lead.Name}' to user {request.AssignedToUserId}", "Lead", id.ToString(), ct);
+        await activityLog.LogForLeadAsync(GetCurrentUserId(), id, $"Assigned lead '{lead.Name}' to user {request.AssignedToUserId}", ct);
         return NoContent();
     }
 
@@ -204,7 +204,7 @@ public sealed class LeadsController : ControllerBase
         lead.UpdatedAt = DateTime.UtcNow;
 
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(GetCurrentUserId(), $"Added note to lead '{lead.Name}'", "Lead", id.ToString(), ct);
+        await activityLog.LogForLeadAsync(GetCurrentUserId(), id, $"Added note to lead '{lead.Name}': {request.Notes?.Substring(0, Math.Min(request.Notes?.Length ?? 0, 100))}", ct);
         return NoContent();
     }
 
@@ -230,6 +230,30 @@ public sealed class LeadsController : ControllerBase
             .ToListAsync(ct);
 
         return Ok(followUps);
+    }
+
+    [HttpGet("{id:int}/activities")]
+    public async Task<IActionResult> GetActivities(int id, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (lead is null) return NotFound();
+
+        var activities = await dbContext.ActivityLogs
+            .Where(a => a.LeadId == id)
+            .OrderByDescending(a => a.Timestamp)
+            .Take(100)
+            .Select(a => new
+            {
+                a.Id,
+                a.Action,
+                a.EntityType,
+                a.EntityId,
+                a.Timestamp,
+                UserName = a.User != null ? a.User.FullName : null
+            })
+            .ToListAsync(ct);
+
+        return Ok(activities);
     }
 
     [HttpPatch("{id:int}/follow-up")]
@@ -270,7 +294,7 @@ public sealed class LeadsController : ControllerBase
 
         await dbContext.SaveChangesAsync(ct);
         var dateStr = request.FollowUpDate?.ToString("yyyy-MM-dd") ?? "none";
-        await activityLog.LogAsync(userId, $"Set follow-up for lead '{lead.Name}' to {dateStr}", "Lead", id.ToString(), ct);
+        await activityLog.LogForLeadAsync(userId, id, $"Scheduled follow-up for lead '{lead.Name}' to {dateStr}", ct);
         return NoContent();
     }
 
@@ -307,7 +331,7 @@ public sealed class LeadsController : ControllerBase
 
         lead.UpdatedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(GetCurrentUserId(), $"Completed follow-up for lead '{lead.Name}': {request.Outcome}", "Lead", id.ToString(), ct);
+        await activityLog.LogForLeadAsync(GetCurrentUserId(), id, $"Completed follow-up for lead '{lead.Name}': {request.Outcome}{(string.IsNullOrEmpty(request.Notes) ? "" : $" — {request.Notes}")}", ct);
         return NoContent();
     }
 
@@ -330,7 +354,7 @@ public sealed class LeadsController : ControllerBase
         dbContext.Leads.Remove(lead);
         await dbContext.SaveChangesAsync(ct);
 
-        await activityLog.LogAsync(GetCurrentUserId(), $"Deleted lead '{lead.Name}'", "Lead", id.ToString(), ct);
+        await activityLog.LogForLeadAsync(GetCurrentUserId(), id, $"Deleted lead '{lead.Name}'", ct);
         return NoContent();
     }
 

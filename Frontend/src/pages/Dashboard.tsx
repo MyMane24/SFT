@@ -43,6 +43,7 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
   const { token, user } = useAuth();
   const firstName = user?.fullName?.split(' ')[0] || 'there';
   const [reportLoading, setReportLoading] = useState<string | null>(null);
+  const [reportPreview, setReportPreview] = useState<{ url: string; fileName: string; period: string } | null>(null);
 
   const handleGenerateReport = async (period: "today" | "weekly" | "monthly") => {
     if (!token) return;
@@ -52,9 +53,18 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
         apiService.getLeads(token) as Promise<any[]>,
         apiService.getSiteVisits(token) as Promise<any[]>,
       ]);
-      await generateReport({ period, leads: Array.isArray(leads) ? leads : [], siteVisits: Array.isArray(siteVisits) ? siteVisits : [] });
+      const result = await generateReport({ period, leads: Array.isArray(leads) ? leads : [], siteVisits: Array.isArray(siteVisits) ? siteVisits : [] });
+      if (result) setReportPreview({ url: result.url, fileName: result.fileName, period });
     } catch { /* ignore */ }
     setReportLoading(null);
+  };
+
+  const downloadReport = () => {
+    if (!reportPreview) return;
+    const a = document.createElement("a");
+    a.href = reportPreview.url;
+    a.download = reportPreview.fileName;
+    a.click();
   };
 
   const totalLeads = stats.totalLeads ?? 0;
@@ -385,6 +395,28 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
           </div>
         </div>
       </div>
+
+      {/* Report Preview Modal */}
+      {reportPreview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => { URL.revokeObjectURL(reportPreview.url); setReportPreview(null); }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900">{reportPreview.period === "today" ? "Today's" : reportPreview.period === "weekly" ? "Weekly" : "Monthly"} Report Preview</h3>
+              <div className="flex items-center gap-2">
+                <button onClick={downloadReport} className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors">
+                  <FileText size={16} /> Download PDF
+                </button>
+                <button onClick={() => { URL.revokeObjectURL(reportPreview.url); setReportPreview(null); }} className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors">
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-auto p-4">
+              <iframe src={reportPreview.url} className="w-full h-[75vh] rounded-lg border border-gray-200" title="Report Preview" />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

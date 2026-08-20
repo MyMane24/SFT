@@ -53,10 +53,8 @@ export function PreScheduleModal({ open, onClose, onConfirm, leadName }: Props) 
     setLoading(true);
     apiService.getUsers(token, { signal: controller.signal }).then((res: any) => {
       if (controller.signal.aborted) return;
-      console.log("getUsers response:", res);
       const users = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : Array.isArray(res?.value) ? res.value : [];
       const crsUsers = users.filter((u: any) => u.roleName === "Field Executive" && u.isActive);
-      console.log("Field Executive users found:", crsUsers.length, crsUsers);
       setFieldAssociates(crsUsers);
     }).catch((err) => {
       console.error("Failed to load field executives:", err);

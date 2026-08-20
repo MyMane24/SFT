@@ -68,6 +68,7 @@ builder.Services.AddScoped<GcsService>();
 builder.Services.AddScoped<TokenService>();
 
 builder.Services.AddHostedService<FollowUpReminderService>();
+builder.Services.AddHostedService<SiteVisitReminderService>();
 
 builder.Services.AddHttpClient<WhatsAppService>();
 builder.Services.AddHttpClient<WhatsAppApiService>();

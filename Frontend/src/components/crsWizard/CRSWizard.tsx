@@ -62,9 +62,10 @@ interface CRSWizardProps {
   fieldOptionsOverrides?: Record<string, FieldOption[]>;
   lockedFields?: string[];
   createdLeadId?: number | null;
+  createdLeadNumber?: string | null;
 }
 
-export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, initialValues = {}, initialStep, fieldOptionsOverrides, lockedFields, createdLeadId }: CRSWizardProps) {
+export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, initialValues = {}, initialStep, fieldOptionsOverrides, lockedFields, createdLeadId, createdLeadNumber }: CRSWizardProps) {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(initialStep && initialStep >= 1 && initialStep <= 3 ? initialStep : 1);
@@ -334,7 +335,7 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
     return (
       <div className="max-w-2xl mx-auto">
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8">
-          <LeadSubmitSuccess values={values} onCreateNew={handleCreateNew} leadId={createdLeadId} />
+          <LeadSubmitSuccess values={values} onCreateNew={handleCreateNew} leadId={createdLeadId} leadNumber={createdLeadNumber} />
         </div>
       </div>
     );
@@ -520,7 +521,7 @@ function CompactReview({ values, completion, onEditSection, onJumpToField, onCon
           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-orange-50 text-orange-600 border border-orange-200/60 leading-none">Required</span>
         </div>
         <CRSFieldRenderer
-          field={CRS_SECTION_SCHEMAS.flatMap((s) => s.fields).find((f) => f.key === "leadCategory")!}
+          field={{ key: "leadCategory", label: "Lead Category", type: "chips" as const, required: true, priority: "mandatory" as const, options: [{ value: "hot", label: "HOT" }, { value: "warm", label: "WARM" }, { value: "cold", label: "COLD" }] }}
           value={values.leadCategory}
           onChange={(val) => onFieldChange("leadCategory", val)}
           allValues={values}

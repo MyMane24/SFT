@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ClipboardList, ChevronLeft, ChevronRight } from "lucide-react";
 
 export interface ColumnDef {
@@ -13,6 +14,7 @@ interface LeadDataGridProps {
   loading?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
+  pageSize?: number;
 }
 
 export function LeadDataGrid({
@@ -21,7 +23,13 @@ export function LeadDataGrid({
   loading = false,
   emptyTitle = "No leads found",
   emptyDescription = "Leads matching the selected criteria will appear here.",
+  pageSize = 15,
 }: LeadDataGridProps) {
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const start = (page - 1) * pageSize;
+  const visibleRows = rows.slice(start, start + pageSize);
+
   return (
     <div>
       <div className="overflow-x-auto">
@@ -49,8 +57,8 @@ export function LeadDataGrid({
                   </div>
                 </td>
               </tr>
-            ) : rows.length > 0 ? (
-              rows.map((row, i) => (
+            ) : visibleRows.length > 0 ? (
+              visibleRows.map((row, i) => (
                 <tr key={row.id || i} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                   {columns.map((col) => (
                     <td key={col.key} className="px-4 py-3 text-gray-700">
@@ -76,25 +84,34 @@ export function LeadDataGrid({
         </table>
       </div>
 
-      <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3">
-        <span className="text-sm text-gray-500">Page 1 of 1</span>
-        <div className="flex items-center gap-2">
-          <button
-            disabled
-            className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-400 border border-gray-200 rounded-lg cursor-not-allowed"
-          >
-            <ChevronLeft size={14} />
-            Previous
-          </button>
-          <button
-            disabled
-            className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-400 border border-gray-200 rounded-lg cursor-not-allowed"
-          >
-            Next
-            <ChevronRight size={14} />
-          </button>
+      {rows.length > 0 && (
+        <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3">
+          <span className="text-sm text-gray-500">
+            Showing {start + 1}–{Math.min(start + pageSize, rows.length)} of {rows.length}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronLeft size={14} />
+              Previous
+            </button>
+            <span className="text-sm text-gray-500">
+              {page} / {totalPages}
+            </span>
+            <button
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => p + 1)}
+              className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors"
+            >
+              Next
+              <ChevronRight size={14} />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

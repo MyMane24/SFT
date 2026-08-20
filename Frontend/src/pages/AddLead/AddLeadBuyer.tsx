@@ -21,6 +21,7 @@ export default function AddLeadBuyer() {
   const [initialStep, setInitialStep] = useState(1);
   const [loaded, setLoaded] = useState(false);
   const [createdLeadId, setCreatedLeadId] = useState<number | null>(null);
+  const [createdLeadNumber, setCreatedLeadNumber] = useState<string | null>(null);
   const [showDraftDialog, setShowDraftDialog] = useState(false);
   const [draftInfo, setDraftInfo] = useState<{ name: string; mobile: string } | null>(null);
   const [wizardKey, setWizardKey] = useState(0);
@@ -121,7 +122,9 @@ export default function AddLeadBuyer() {
       const payload = mapWizardToLeadRequest(values, 2);
       const res = await apiService.createLead(token, payload);
       const leadId = (res as any)?.id ?? (res as any)?.data?.id;
+      const leadNumber = (res as any)?.leadNumber ?? (res as any)?.data?.leadNumber;
       if (leadId) setCreatedLeadId(leadId);
+      if (leadNumber) setCreatedLeadNumber(leadNumber);
 
       // Always clear draft — both backend and localStorage
       localStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -203,6 +206,7 @@ export default function AddLeadBuyer() {
         initialValues={initialValues}
         initialStep={initialStep}
         createdLeadId={createdLeadId}
+        createdLeadNumber={createdLeadNumber}
         fieldOptionsOverrides={{}}
       />
     </div>
