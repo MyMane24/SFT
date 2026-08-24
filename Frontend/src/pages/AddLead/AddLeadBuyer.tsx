@@ -27,6 +27,7 @@ export default function AddLeadBuyer() {
   const [wizardKey, setWizardKey] = useState(0);
   const draftIdRef = useRef<number | null>(null);
   const whatsappPhoneRef = useRef<string | null>(null);
+  const qualificationLeadIdRef = useRef<number | null>(null);
 
   const draftParam = searchParams.get("draft");
 
@@ -43,6 +44,23 @@ export default function AddLeadBuyer() {
         contactNumber: waData.phone?.replace(/^91/, "") || "",
         enquiryChannel: "whatsapp",
         dateOfEnquiry: dateStr,
+      });
+      setLoaded(true);
+      window.history.replaceState({}, document.title);
+      return;
+    }
+
+    const qData = (location.state as any)?.qualificationData;
+    if (qData) {
+      qualificationLeadIdRef.current = qData.leadId ?? null;
+      setInitialValues({
+        fullName: qData.name || "",
+        contactNumber: qData.mobileNumber || "",
+        whatsappNumber: qData.mobileNumber || "",
+        emailAddress: qData.email || "",
+        currentResidenceArea: qData.city || "",
+        enquiryChannel: qData.sourceChannel || "bulk_import",
+        dateOfEnquiry: new Date().toISOString().slice(0, 10),
       });
       setLoaded(true);
       window.history.replaceState({}, document.title);
@@ -141,6 +159,14 @@ export default function AddLeadBuyer() {
           console.error("Failed to complete WhatsApp conversation", err);
         });
         whatsappPhoneRef.current = null;
+      }
+
+      // Delete old unqualified stub lead if created from qualification queue
+      if (qualificationLeadIdRef.current) {
+        apiService.deleteLead(token, qualificationLeadIdRef.current).catch((err) => {
+          console.error("Failed to delete old qualification lead", err);
+        });
+        qualificationLeadIdRef.current = null;
       }
 
       reset();

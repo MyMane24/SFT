@@ -18,6 +18,9 @@ import WhatsAppChat from "./pages/WhatsAppChat";
 import SiteVisitsCalendar from "./pages/SiteVisitsCalendar";
 import MySiteVisits from "./pages/MySiteVisits";
 import Inventory from "./pages/Inventory";
+import ImportLeads from "./pages/ImportLeads";
+import QualificationQueue from "./pages/QualificationQueue";
+import BulkActivity from "./pages/BulkActivity";
 import Register from "./pages/Register";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -129,6 +132,9 @@ export default function App() {
             <Route path="/site-visits" element={<SiteVisitsCalendar />} />
             <Route path="/my-site-visits" element={<MySiteVisits />} />
             <Route path="/inventory" element={<Inventory />} />
+            <Route path="/import-leads" element={<RoleGuard allowedRoles={["Founder", "CRS"]}><ImportLeads /></RoleGuard>} />
+            <Route path="/qualification-queue" element={<RoleGuard allowedRoles={["Founder", "CRS"]}><QualificationQueue /></RoleGuard>} />
+            <Route path="/bulk-activity" element={<RoleGuard allowedRoles={["Founder", "CRS"]}><BulkActivity /></RoleGuard>} />
           </Route>
         </Routes>
       </AuthProvider>

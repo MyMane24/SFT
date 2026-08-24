@@ -5,10 +5,10 @@ const STATUS_STRING_TO_NUMBER: Record<string, number> = {
   SiteVisitScheduled: 4,
   VisitCompleted: 5,
   Negotiation: 6,
-  PaymentPending: 7,
   Paid: 8,
   Closed: 9,
   Lost: 10,
+  Unqualified: 11,
 };
 
 export function normalizeStatus(status: any): number {

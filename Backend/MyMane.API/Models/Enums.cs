@@ -22,10 +22,10 @@ public enum LeadStatus
     SiteVisitScheduled = 4,
     VisitCompleted = 5,
     Negotiation = 6,
-    PaymentPending = 7,
     Paid = 8,
     Closed = 9,
-    Lost = 10
+    Lost = 10,
+    Unqualified = 11
 }
 
 public enum RequirementType
@@ -53,14 +53,6 @@ public enum SiteVisitStatus
     InProgress = 3,
     Completed = 4,
     Cancelled = 5
-}
-
-public enum PaymentStatus
-{
-    Pending = 1,
-    Paid = 2,
-    Failed = 3,
-    Expired = 4
 }
 
 public enum LeadType

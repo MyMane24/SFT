@@ -21,7 +21,7 @@ public sealed class DashboardController : ControllerBase
     {
         var totalLeads = await dbContext.Leads.CountAsync(ct);
         var activeLeads = await dbContext.Leads.CountAsync(l =>
-            l.Status >= LeadStatus.NewLead && l.Status <= LeadStatus.PaymentPending, ct);
+            l.Status >= LeadStatus.NewLead && l.Status <= LeadStatus.Negotiation, ct);
         var newLeadsToday = await dbContext.Leads.CountAsync(l =>
             l.CreatedAt >= DateTime.UtcNow.Date, ct);
         var totalProperties = await dbContext.Properties.CountAsync(ct);
@@ -37,9 +37,6 @@ public sealed class DashboardController : ControllerBase
             ? (double)await dbContext.SiteVisits.CountAsync(v => v.Status == SiteVisitStatus.Completed, ct)
               / await dbContext.SiteVisits.CountAsync(ct) * 100
             : 0;
-        var revenue = await dbContext.Payments
-            .Where(p => p.Status == PaymentStatus.Paid)
-            .SumAsync(p => (decimal?)p.Amount, ct) ?? 0;
         var today = DateTime.UtcNow.Date;
         var tomorrow = today.AddDays(1);
 
@@ -82,7 +79,7 @@ public sealed class DashboardController : ControllerBase
             .OrderBy(f => f.ScheduledFor)
             .ToListAsync(ct);
         var conversionRatio = totalLeads > 0
-            ? (double)paidLeads / totalLeads * 100
+            ? (double)closedLeads / totalLeads * 100
             : 0;
         var sourcePerformance = await dbContext.Leads
             .GroupBy(l => l.SourceChannel ?? "Unknown")
@@ -96,13 +93,11 @@ public sealed class DashboardController : ControllerBase
             NewLeadsToday = newLeadsToday,
             TotalProperties = totalProperties,
             PublishedProperties = publishedProperties,
-            PaidLeads = paidLeads,
             ClosedLeads = closedLeads,
             LostLeads = lostLeads,
             ActiveVisits = activeVisits,
             VisitsToday = visitsToday,
             VisitCompletionRate = Math.Round(visitCompletionRate, 1),
-            Revenue = revenue,
             ActiveFollowUps = activeFollowUps,
             FollowUpLeads = followUpLeads,
             OverdueFollowUps = overdueFollowUps,

@@ -843,62 +843,6 @@ namespace MyMane.API.Migrations
                     b.ToTable("notifications");
                 });
 
-            modelBuilder.Entity("MyMane.API.Models.Payment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Amount")
-                        .HasColumnType("numeric");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("CreditsGranted")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("GatewayReference")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<int>("LeadId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("PaidAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("RazorpayPaymentId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("RazorpayPaymentLinkId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("RazorpayPaymentLinkUrl")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<string>("RazorpayQrCodeUrl")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("LeadId");
-
-                    b.ToTable("Payments");
-                });
-
             modelBuilder.Entity("MyMane.API.Models.PgDetail", b =>
                 {
                     b.Property<int>("PropertyId")
@@ -1086,9 +1030,6 @@ namespace MyMane.API.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<DateTime?>("FeePaymentDate")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<bool>("IsCrystalClearTitle")
                         .HasColumnType("boolean");
 
@@ -1100,12 +1041,6 @@ namespace MyMane.API.Migrations
 
                     b.Property<decimal?>("Latitude")
                         .HasColumnType("numeric");
-
-                    b.Property<decimal?>("ListingFee")
-                        .HasColumnType("numeric");
-
-                    b.Property<bool>("ListingFeePaid")
-                        .HasColumnType("boolean");
 
                     b.Property<int?>("ListingTypeId")
                         .HasColumnType("integer");
@@ -2074,17 +2009,6 @@ namespace MyMane.API.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("MyMane.API.Models.Payment", b =>
-                {
-                    b.HasOne("MyMane.API.Models.Lead", "Lead")
-                        .WithMany("Payments")
-                        .HasForeignKey("LeadId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Lead");
-                });
-
             modelBuilder.Entity("MyMane.API.Models.PgDetail", b =>
                 {
                     b.HasOne("MyMane.API.Models.Location", "Location")
@@ -2398,8 +2322,6 @@ namespace MyMane.API.Migrations
             modelBuilder.Entity("MyMane.API.Models.Lead", b =>
                 {
                     b.Navigation("FollowUps");
-
-                    b.Navigation("Payments");
 
                     b.Navigation("SiteVisits");
                 });

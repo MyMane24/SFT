@@ -42,10 +42,6 @@ public sealed class Property
 
     public bool IsCrystalClearTitle { get; set; }
 
-    public decimal? ListingFee { get; set; }
-    public bool ListingFeePaid { get; set; }
-    public DateTime? FeePaymentDate { get; set; }
-
     public DateTime? OwnerOfficeVisitScheduledAt { get; set; }
     public DateTime? OwnerOfficeVisitCompletedAt { get; set; }
 

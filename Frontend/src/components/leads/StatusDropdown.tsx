@@ -6,13 +6,13 @@ const STAGE_COLORS: Record<number, string> = {
   1: "bg-blue-100 text-blue-700", 2: "bg-cyan-100 text-cyan-700",
   3: "bg-green-100 text-green-700", 4: "bg-purple-100 text-purple-700",
   5: "bg-teal-100 text-teal-700", 6: "bg-orange-100 text-orange-700",
-  7: "bg-yellow-100 text-yellow-700", 8: "bg-emerald-100 text-emerald-700",
-  9: "bg-gray-100 text-gray-700", 10: "bg-red-100 text-red-700",
+  8: "bg-emerald-100 text-emerald-700", 9: "bg-gray-100 text-gray-700",
+  10: "bg-red-100 text-red-700",
 };
 
 const STAGE_LABELS: Record<number, string> = {
   1: "New Lead", 2: "Contacted", 3: "Interested", 4: "Site Visit Scheduled",
-  5: "Visit Completed", 6: "Negotiation", 7: "Payment Pending",
+  5: "Visit Completed", 6: "Negotiation",
   8: "Paid", 9: "Closed", 10: "Lost",
 };
 

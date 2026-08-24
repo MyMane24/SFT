@@ -44,10 +44,6 @@ public sealed record EvaluationReviewRequest(
 
 public sealed record PropertyOfficeVisitRequest(DateTime? ScheduledAt);
 
-public sealed record PropertyListingFeeRequest(decimal ListingFee);
-
-public sealed record PropertyFeePaymentRequest(DateTime PaymentDate);
-
 public sealed record CrystalClearTitleRequest(bool IsCrystalClearTitle);
 
 // ─── Public-facing DTOs ──────────────────────────────────────────

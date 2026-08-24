@@ -5,7 +5,12 @@ using MyMane.API.Contracts;
 using MyMane.API.Data;
 using MyMane.API.Models;
 using MyMane.API.Services;
+using System.Globalization;
 using System.Security.Claims;
+using System.Text;
+using CsvHelper;
+using CsvHelper.Configuration;
+using ClosedXML.Excel;
 
 namespace MyMane.API.Controllers;
 
@@ -34,6 +39,9 @@ public sealed class LeadsController : ControllerBase
         [FromQuery] bool? hasFollowUp,
         [FromQuery] string? leadType,
         [FromQuery] string? quality,
+        [FromQuery] string? city,
+        [FromQuery] string? requirementType,
+        [FromQuery] string? apartmentType,
         CancellationToken ct)
     {
         var query = dbContext.Leads
@@ -74,6 +82,21 @@ public sealed class LeadsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(quality) && Enum.TryParse<LeadQuality>(quality, true, out var lq))
             query = query.Where(l => l.Quality == lq);
 
+        if (!string.IsNullOrWhiteSpace(city))
+        {
+            var cityTerm = city.Trim().ToLower();
+            query = query.Where(l => l.City != null && l.City.ToLower().Contains(cityTerm));
+        }
+
+        if (!string.IsNullOrWhiteSpace(requirementType) && Enum.TryParse<RequirementType>(requirementType, true, out var rt))
+            query = query.Where(l => l.RequirementType == rt);
+
+        if (!string.IsNullOrWhiteSpace(apartmentType))
+        {
+            var apt = apartmentType.Trim().ToLower();
+            query = query.Where(l => l.ApartmentType != null && l.ApartmentType.ToLower() == apt);
+        }
+
         var leads = await query.OrderByDescending(l => l.CreatedAt).ToListAsync(ct);
         return Ok(leads);
     }
@@ -84,7 +107,6 @@ public sealed class LeadsController : ControllerBase
         var lead = await dbContext.Leads
             .Include(l => l.AssignedToUser)
             .Include(l => l.SiteVisits)
-            .Include(l => l.Payments)
             .AsNoTracking()
             .FirstOrDefaultAsync(l => l.Id == id, ct);
         return lead is null ? NotFound() : Ok(lead);
@@ -114,16 +136,6 @@ public sealed class LeadsController : ControllerBase
         };
 
         dbContext.Leads.Add(lead);
-        await dbContext.SaveChangesAsync(ct);
-
-        dbContext.Payments.Add(new Payment
-        {
-            LeadId = lead.Id,
-            Amount = 300m,
-            CreditsGranted = 0,
-            Status = PaymentStatus.Pending,
-            ExpiresAt = DateTime.UtcNow.AddDays(7)
-        });
         await dbContext.SaveChangesAsync(ct);
 
         var userId = GetCurrentUserId();
@@ -185,6 +197,20 @@ public sealed class LeadsController : ControllerBase
 
         await dbContext.SaveChangesAsync(ct);
         await activityLog.LogForLeadAsync(GetCurrentUserId(), id, $"Assigned lead '{lead.Name}' to user {request.AssignedToUserId}", ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{id:int}/skip")]
+    public async Task<IActionResult> Skip(int id, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (lead is null) return NotFound();
+
+        lead.Status = LeadStatus.Lost;
+        lead.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        await activityLog.LogForLeadAsync(GetCurrentUserId(), id, $"Skipped from qualification queue", ct);
         return NoContent();
     }
 
@@ -345,9 +371,6 @@ public sealed class LeadsController : ControllerBase
         var siteVisits = await dbContext.SiteVisits.Where(sv => sv.LeadId == id).ToListAsync(ct);
         dbContext.SiteVisits.RemoveRange(siteVisits);
 
-        var payments = await dbContext.Payments.Where(p => p.LeadId == id).ToListAsync(ct);
-        dbContext.Payments.RemoveRange(payments);
-
         var followUps = await dbContext.FollowUps.Where(f => f.LeadId == id).ToListAsync(ct);
         dbContext.FollowUps.RemoveRange(followUps);
 
@@ -356,6 +379,311 @@ public sealed class LeadsController : ControllerBase
 
         await activityLog.LogForLeadAsync(GetCurrentUserId(), id, $"Deleted lead '{lead.Name}'", ct);
         return NoContent();
+    }
+
+    // ─────────────────────────────────────────────────────
+    //  BULK LEAD IMPORT
+    // ─────────────────────────────────────────────────────
+
+    [HttpGet("import/template")]
+    [AllowAnonymous]
+    public IActionResult DownloadTemplate()
+    {
+        var csv = "Name,Mobile Number,Email,City,Quality,Source Channel,Notes\n";
+        csv += "Rahul Sharma,9876543210,rahul@gmail.com,Mumbai,Hot,website,Interested in 2BHK\n";
+        var bytes = Encoding.UTF8.GetBytes(csv);
+        return File(bytes, "text/csv", "lead_import_template.csv");
+    }
+
+    private sealed class CsvRow
+    {
+        public string Name { get; set; } = string.Empty;
+        [CsvHelper.Configuration.Attributes.Name("Mobile Number")]
+        public string MobileNumber { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string City { get; set; } = string.Empty;
+        public string Quality { get; set; } = string.Empty;
+        [CsvHelper.Configuration.Attributes.Name("Source Channel")]
+        public string SourceChannel { get; set; } = string.Empty;
+        public string Notes { get; set; } = string.Empty;
+    }
+
+    [HttpPost("import")]
+    [DisableRequestSizeLimit]
+    public async Task<ActionResult<LeadImportPreviewResponse>> PreviewImport(
+        [FromForm] IFormFile file, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest("No file uploaded.");
+
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (ext != ".csv" && ext != ".xlsx")
+            return BadRequest("Only CSV and XLSX files are supported.");
+
+        List<CsvRow> rows;
+        try
+        {
+            rows = ext == ".csv"
+                ? await ParseCsvAsync(file, ct)
+                : ParseExcel(file);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest($"Failed to parse file: {ex.Message}");
+        }
+
+        if (rows.Count == 0)
+            return BadRequest("File contains no data rows.");
+
+        var mobiles = rows
+            .Select(r => r.MobileNumber.Replace(" ", "").Replace("-", "").Replace("+91", ""))
+            .ToList();
+
+        var existingLeads = await dbContext.Leads
+            .Where(l => mobiles.Contains(l.MobileNumber))
+            .Select(l => new { l.Id, l.MobileNumber, l.Name })
+            .ToListAsync(ct);
+
+        var existingMap = existingLeads
+            .GroupBy(l => l.MobileNumber)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var result = new LeadImportPreviewResponse { TotalRows = rows.Count };
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            var cleanMobile = mobiles[i];
+            var previewRow = new LeadImportPreviewRow
+            {
+                RowIndex = i + 1,
+                Data = new LeadImportRow
+                {
+                    Name = row.Name,
+                    MobileNumber = cleanMobile,
+                    Email = NullIfEmpty(row.Email),
+                    City = NullIfEmpty(row.City),
+                    Quality = NullIfEmpty(row.Quality),
+                    SourceChannel = NullIfEmpty(row.SourceChannel),
+                    Notes = NullIfEmpty(row.Notes)
+                }
+            };
+
+            if (string.IsNullOrWhiteSpace(row.Name) || string.IsNullOrWhiteSpace(cleanMobile))
+            {
+                previewRow.Status = "error";
+                previewRow.ErrorMessage = "Name and Mobile Number are required.";
+                result.ErrorRows++;
+            }
+            else if (existingMap.TryGetValue(cleanMobile, out var existing))
+            {
+                previewRow.Status = "duplicate";
+                previewRow.ExistingLeadId = existing.Id;
+                previewRow.ExistingLeadName = existing.Name;
+                result.DuplicateRows++;
+            }
+            else
+            {
+                previewRow.Status = "valid";
+                result.ValidRows++;
+            }
+
+            result.Rows.Add(previewRow);
+        }
+
+        return Ok(result);
+    }
+
+    [HttpPost("import/confirm")]
+    public async Task<ActionResult<LeadImportConfirmResponse>> ConfirmImport(
+        [FromBody] LeadImportFullRequest request, CancellationToken ct)
+    {
+        var result = new LeadImportConfirmResponse();
+        var userId = GetCurrentUserId();
+
+        var today = DateTime.UtcNow.ToString("yyyyMMdd");
+        var sequenceBase = await dbContext.Leads
+            .Where(l => l.LeadNumber != null && l.LeadNumber!.StartsWith($"L-{today}"))
+            .CountAsync(ct);
+
+        var sequence = sequenceBase;
+
+        foreach (var decision in request.Decisions)
+        {
+            if (decision.Action == "skip")
+            {
+                result.Skipped++;
+                continue;
+            }
+
+            if (decision.Action == "update" && decision.ExistingLeadId.HasValue)
+            {
+                var existing = await dbContext.Leads.FindAsync(decision.ExistingLeadId.Value, ct);
+                if (existing is not null)
+                {
+                    existing.Name = decision.Data.Name;
+                    existing.MobileNumber = decision.Data.MobileNumber;
+                    existing.Email = NullIfEmpty(decision.Data.Email);
+                    existing.City = NullIfEmpty(decision.Data.City);
+                    existing.Quality = ParseNullableEnum<LeadQuality>(decision.Data.Quality);
+                    existing.SourceChannel = NullIfEmpty(decision.Data.SourceChannel) ?? existing.SourceChannel;
+                    existing.Notes = NullIfEmpty(decision.Data.Notes);
+                    existing.UpdatedAt = DateTime.UtcNow;
+                    result.Created++;
+                }
+                else
+                {
+                    result.Errors++;
+                    result.ErrorMessages.Add($"Row {decision.RowIndex}: Existing lead not found.");
+                }
+                continue;
+            }
+
+            // "import" — create new lead as Unqualified
+            sequence++;
+            var leadNumber = $"L-{today}{sequence:D3}";
+
+            var lead = new Lead
+            {
+                LeadNumber = leadNumber,
+                Name = decision.Data.Name,
+                MobileNumber = decision.Data.MobileNumber,
+                Email = NullIfEmpty(decision.Data.Email),
+                City = NullIfEmpty(decision.Data.City),
+                Quality = ParseNullableEnum<LeadQuality>(decision.Data.Quality),
+                SourceChannel = NullIfEmpty(decision.Data.SourceChannel) ?? "bulk_import",
+                CampaignId = null,
+                AdSource = null,
+                UtmData = null,
+                Notes = NullIfEmpty(decision.Data.Notes),
+                WizardData = null,
+                AssignedToUserId = null,
+                Status = LeadStatus.Unqualified,
+                FollowUpDate = null,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            dbContext.Leads.Add(lead);
+            result.Created++;
+        }
+
+        if (result.Created > 0)
+        {
+            await dbContext.SaveChangesAsync(ct);
+            await activityLog.LogForLeadAsync(userId, 0,
+                $"Bulk imported {result.Created} leads ({result.Skipped} skipped, {result.Errors} errors)", ct);
+        }
+
+        return Ok(result);
+    }
+
+    [HttpPatch("{id:int}/qualify")]
+    public async Task<IActionResult> QualifyLead(
+        int id, [FromBody] LeadQualifyRequest request, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FindAsync(id, ct);
+        if (lead is null) return NotFound();
+        if (lead.Status != LeadStatus.Unqualified)
+            return BadRequest("Lead is not in Unqualified status.");
+
+        lead.Email = NullIfEmpty(request.Email);
+        lead.City = NullIfEmpty(request.City);
+        lead.Budget = request.Budget;
+        if (!string.IsNullOrWhiteSpace(request.ApartmentType))
+            lead.ApartmentType = NullIfEmpty(request.ApartmentType);
+        lead.RequirementType = request.RequirementType;
+        lead.LeadType = request.LeadType;
+        lead.Quality = request.Quality;
+        lead.SourceChannel = NullIfEmpty(request.SourceChannel) ?? lead.SourceChannel;
+        lead.Notes = NullIfEmpty(request.Notes);
+        lead.WizardData = NullIfEmpty(request.WizardData);
+        lead.Status = LeadStatus.NewLead;
+        lead.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+
+        var userId = GetCurrentUserId();
+        await activityLog.LogForLeadAsync(userId, id, $"Qualified lead — changed status from Unqualified to New Lead", ct);
+
+        return Ok(lead);
+    }
+
+    // ── Helpers ──
+
+    private static async Task<List<CsvRow>> ParseCsvAsync(IFormFile file, CancellationToken ct)
+    {
+        using var reader = new StreamReader(file.OpenReadStream());
+        using var csv = new CsvReader(reader, new CsvConfiguration(CultureInfo.InvariantCulture)
+        {
+            HeaderValidated = null,
+            MissingFieldFound = null,
+            TrimOptions = TrimOptions.Trim,
+            DetectDelimiter = true
+        });
+        return await csv.GetRecordsAsync<CsvRow>(ct).ToListAsync(ct);
+    }
+
+    private static List<CsvRow> ParseExcel(IFormFile file)
+    {
+        using var stream = file.OpenReadStream();
+        using var workbook = new XLWorkbook(stream);
+        var sheet = workbook.Worksheet(1);
+        var rows = new List<CsvRow>();
+
+        var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
+        for (int r = 2; r <= lastRow; r++)
+        {
+            var row = sheet.Row(r);
+            if (row.CellsUsed().All(c => string.IsNullOrWhiteSpace(c.GetString())))
+                continue;
+
+            rows.Add(new CsvRow
+            {
+                Name = GetCell(row, 1),
+                MobileNumber = GetCell(row, 2),
+                Email = GetCell(row, 3),
+                City = GetCell(row, 4),
+                Quality = GetCell(row, 5),
+                SourceChannel = GetCell(row, 6),
+                Notes = GetCell(row, 7)
+            });
+        }
+        return rows;
+    }
+
+    private static string GetCell(IXLRow row, int col)
+        => row.Cell(col).GetString().Trim();
+
+    private static string? NullIfEmpty(string? s)
+        => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private static T ParseEnum<T>(string? value, T fallback) where T : struct
+    {
+        if (string.IsNullOrWhiteSpace(value)) return fallback;
+
+        // Try numeric first
+        if (int.TryParse(value, out var num) && Enum.IsDefined(typeof(T), num))
+            return (T)(object)num;
+
+        // Try string match (case-insensitive)
+        if (Enum.TryParse<T>(value, ignoreCase: true, out var result))
+            return result;
+
+        return fallback;
+    }
+
+    private static T? ParseNullableEnum<T>(string? value) where T : struct
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+
+        if (int.TryParse(value, out var num) && Enum.IsDefined(typeof(T), num))
+            return (T)(object)num;
+
+        if (Enum.TryParse<T>(value, ignoreCase: true, out var result))
+            return result;
+
+        return null;
     }
 
     private int GetCurrentUserId() =>

@@ -21,7 +21,7 @@ const SOURCES = [
 
 const STAGE_LABELS: Record<number, string> = {
   1: "New Lead", 2: "Contacted", 3: "Interested", 4: "Site Visit Scheduled",
-  5: "Visit Completed", 6: "Negotiation", 7: "Payment Pending",
+  5: "Visit Completed", 6: "Negotiation",
   8: "Paid", 9: "Closed", 10: "Lost",
 };
 

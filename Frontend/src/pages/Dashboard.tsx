@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import {
-  DollarSign, Users, Activity,
+  Users, Activity,
   PhoneCall, BarChart3,
   ChevronRight,
   Handshake, UserCog, Zap, CalendarDays, MessageCircle, FileText, Loader2
@@ -14,13 +14,6 @@ import { Alert } from '../components/ui/Alert';
 import CrsDashboard from './CrsDashboard';
 
 /* ─── Helpers ─────────────────────────────────────────────── */
-function formatRevenue(amount: number): string {
-  if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(1)}Cr`;
-  if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)}L`;
-  if (amount >= 1000) return `₹${(amount / 1000).toFixed(0)}K`;
-  return `₹${amount}`;
-}
-
 function getGreeting() {
   const h = new Date().getHours();
   if (h < 12) return 'Good morning';
@@ -71,7 +64,6 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
   const activeLeads = stats.activeLeads ?? 0;
   const closedLeads = stats.closedLeads ?? 0;
   const lostLeads = stats.lostLeads ?? 0;
-  const revenue = stats.revenue ?? 0;
   const conversion = stats.conversionRatio ?? 0;
   const totalProperties = stats.totalProperties ?? 0;
   const publishedProperties = stats.publishedProperties ?? 0;
@@ -120,10 +112,6 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
                 <p className="text-blue-300 text-xs mt-1 font-medium group-hover:text-blue-200 transition-colors">Conversion</p>
               </button>
               <div className="w-px bg-blue-700" />
-              <button onClick={() => navigate('/pending-leads')} className="text-center group cursor-pointer">
-                <p className="text-3xl font-bold text-orange-400 group-hover:text-orange-200 transition-colors">{formatRevenue(revenue)}</p>
-                <p className="text-blue-300 text-xs mt-1 font-medium group-hover:text-blue-200 transition-colors">Revenue</p>
-              </button>
             </div>
           </div>
         </div>
@@ -158,12 +146,6 @@ function ExecutiveDashboard({ stats }: { stats: any }) {
             sub={`${stats.visitsToday ?? 0} today`}
             accent="orange"
             onClick={() => navigate('/site-visits')}
-          />
-          <KPICard
-            icon={<DollarSign className="w-5 h-5" />}
-            label="Revenue"
-            value={formatRevenue(revenue)}
-            accent="amber"
           />
         </div>
 

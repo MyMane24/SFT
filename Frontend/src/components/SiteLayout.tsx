@@ -16,6 +16,9 @@ import {
   CheckCircle,
   CalendarDays,
   Building2,
+  Upload,
+  ClipboardList,
+  Send,
 } from "lucide-react";
 import NotificationBell from "./NotificationBell";
 
@@ -58,6 +61,18 @@ const allNavItems: NavItem[] = [
     roles: ["Founder"],
   },
   {
+    label: "Import Leads",
+    path: "/import-leads",
+    icon: <Upload size={20} />,
+    roles: ["Founder", "CRS"],
+  },
+  {
+    label: "Qualification Queue",
+    path: "/qualification-queue",
+    icon: <ClipboardList size={20} />,
+    roles: ["Founder", "CRS"],
+  },
+  {
     label: "Site Visits",
     path: "/site-visits",
     icon: <CalendarDays size={20} />,
@@ -85,6 +100,12 @@ const allNavItems: NavItem[] = [
     label: "WhatsApp Chat",
     path: "/whatsapp-chat",
     icon: <MessageCircle size={20} />,
+    roles: ["Founder", "CRS"],
+  },
+  {
+    label: "Bulk Activity",
+    path: "/bulk-activity",
+    icon: <Send size={20} />,
     roles: ["Founder", "CRS"],
   },
 ];

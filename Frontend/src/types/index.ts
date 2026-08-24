@@ -75,8 +75,6 @@ export interface Property {
   urgencyScore: number;
   isPublished: boolean;
   isCrystalClearTitle: boolean;
-  listingFee: number | null;
-  listingFeePaid: boolean;
   ownerOfficeVisitScheduledAt: string | null;
   ownerOfficeVisitCompletedAt: string | null;
   status: number;
@@ -212,7 +210,6 @@ export interface DashboardSummary {
   activeVisits: number;
   visitsToday: number;
   visitCompletionRate: number;
-  revenue: number;
   activeFollowUps: number;
   conversionRatio: number;
   sourcePerformance: { source: string; count: number }[];
@@ -225,7 +222,6 @@ export const LeadStatusLabels: Record<number, string> = {
   4: "Site Visit Scheduled",
   5: "Visit Completed",
   6: "Negotiation",
-  7: "Payment Pending",
   8: "Paid",
   9: "Closed",
   10: "Lost",

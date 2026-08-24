@@ -110,6 +110,9 @@ export const apiService = {
   deleteLead: (token: string, id: number) =>
     request(`/api/Leads/${id}`, { method: "DELETE", token }),
 
+  skipLead: (token: string, id: number) =>
+    request(`/api/Leads/${id}/skip`, { method: "PATCH", token }),
+
   // Properties (minimal - kept for website enquiry requirements)
   getProperties: (token: string, params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
@@ -190,6 +193,17 @@ export const apiService = {
       method: "POST",
       token,
       body: JSON.stringify({ leadId, type }),
+    }),
+  bulkSendTemplate: (
+    token: string,
+    leadIds: number[],
+    templateName: string,
+    params: Record<string, string>
+  ) =>
+    request("/api/whatsapp/send/bulk-template", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ leadIds, templateName, params }),
     }),
 
   // Site Visits
@@ -289,5 +303,44 @@ function handleUnauthorized() {
       method: "PATCH",
       token,
       body: JSON.stringify({ status, buyerName, buyerPhone }),
+    }),
+
+  // ── Bulk Lead Import ──
+  downloadImportTemplate: () => {
+    return `${BASE}/api/Leads/import/template`;
+  },
+  importLeadsPreview: async (token: string, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch(`${BASE}/api/Leads/import`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(text || `${res.status} ${res.statusText}`);
+    }
+    return res.json();
+  },
+  importLeadsConfirm: (token: string, decisions: any[]) =>
+    request("/api/Leads/import/confirm", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ decisions }),
+    }),
+  getUnqualifiedLeads: (token: string, params?: { search?: string; page?: number; pageSize?: number }, opts?: SignalOpts) => {
+    const p = new URLSearchParams();
+    p.append("status", "Unqualified");
+    if (params?.search) p.append("search", params.search);
+    if (params?.page) p.append("page", String(params.page));
+    if (params?.pageSize) p.append("pageSize", String(params.pageSize));
+    return request(`/api/Leads?${p.toString()}`, { token, signal: opts?.signal });
+  },
+  qualifyLead: (token: string, leadId: number, data: any) =>
+    request(`/api/Leads/${leadId}/qualify`, {
+      method: "PATCH",
+      token,
+      body: JSON.stringify(data),
     }),
 };

@@ -83,8 +83,6 @@ public sealed class PropertiesController : ControllerBase
             p.UrgencyScore,
             p.IsPublished,
             p.IsCrystalClearTitle,
-            p.ListingFee,
-            p.ListingFeePaid,
             p.OwnerOfficeVisitScheduledAt,
             p.OwnerOfficeVisitCompletedAt,
             p.Status,
@@ -124,9 +122,6 @@ public sealed class PropertiesController : ControllerBase
             p.UrgencyScore,
             p.IsPublished,
             p.IsCrystalClearTitle,
-            p.ListingFee,
-            p.ListingFeePaid,
-            p.FeePaymentDate,
             p.OwnerOfficeVisitScheduledAt,
             p.OwnerOfficeVisitCompletedAt,
             p.Status,
@@ -283,36 +278,6 @@ public sealed class PropertiesController : ControllerBase
 
         await dbContext.SaveChangesAsync(ct);
         await activityLog.LogAsync(GetCurrentUserId(), $"Completed office visit for property '{property.PropertyCode}'", "Property", id.ToString(), ct);
-        return NoContent();
-    }
-
-    [HttpPatch("{id:int}/listing-fee")]
-    // [Authorize(Roles = "OpsHead")]
-    public async Task<IActionResult> SetListingFee(int id, PropertyListingFeeRequest request, CancellationToken ct)
-    {
-        var property = await dbContext.Properties.FirstOrDefaultAsync(p => p.Id == id, ct);
-        if (property is null) return NotFound();
-
-        property.ListingFee = request.ListingFee;
-        property.UpdatedAt = DateTime.UtcNow;
-
-        await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(GetCurrentUserId(), $"Set listing fee for property '{property.PropertyCode}' to {request.ListingFee}", "Property", id.ToString(), ct);
-        return NoContent();
-    }
-
-    [HttpPatch("{id:int}/listing-fee/pay")]
-    public async Task<IActionResult> MarkFeePaid(int id, PropertyFeePaymentRequest request, CancellationToken ct)
-    {
-        var property = await dbContext.Properties.FirstOrDefaultAsync(p => p.Id == id, ct);
-        if (property is null) return NotFound();
-
-        property.ListingFeePaid = true;
-        property.FeePaymentDate = request.PaymentDate;
-        property.UpdatedAt = DateTime.UtcNow;
-
-        await dbContext.SaveChangesAsync(ct);
-        await activityLog.LogAsync(GetCurrentUserId(), $"Marked listing fee as paid for property '{property.PropertyCode}'", "Property", id.ToString(), ct);
         return NoContent();
     }
 

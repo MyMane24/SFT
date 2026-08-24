@@ -61,6 +61,5 @@ public sealed class Lead
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<SiteVisit> SiteVisits { get; set; } = new List<SiteVisit>();
-    public ICollection<Payment> Payments { get; set; } = new List<Payment>();
     public ICollection<FollowUp> FollowUps { get; set; } = new List<FollowUp>();
 }

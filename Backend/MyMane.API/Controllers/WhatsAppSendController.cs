@@ -21,6 +21,13 @@ public class SendDocumentToLeadDto
     public string Type { get; set; } = string.Empty;
 }
 
+public class BulkTemplateSendDto
+{
+    public List<int> LeadIds { get; set; } = new();
+    public string TemplateName { get; set; } = string.Empty;
+    public Dictionary<string, string> Params { get; set; } = new();
+}
+
 [ApiController]
 [Route("api/whatsapp/send")]
 public class WhatsAppSendController : ControllerBase
@@ -155,6 +162,73 @@ public class WhatsAppSendController : ControllerBase
             success = true,
             message = $"Document '{type}' sent to {lead.Name}",
             waMessageId
+        });
+    }
+
+    [HttpPost("bulk-template")]
+    public async Task<IActionResult> BulkSendTemplate([FromBody] BulkTemplateSendDto dto)
+    {
+        if (dto.LeadIds.Count == 0)
+            return BadRequest("No leads selected.");
+
+        if (string.IsNullOrWhiteSpace(dto.TemplateName))
+            return BadRequest("Template name is required.");
+
+        var leads = _db.Leads
+            .Where(l => dto.LeadIds.Contains(l.Id))
+            .ToList();
+
+        var results = new List<object>();
+        var sent = 0;
+        var failed = 0;
+
+        foreach (var lead in leads)
+        {
+            var phone = PhoneNormalizer.Normalize(lead.MobileNumber);
+
+            var bodyParams = dto.Params
+                .Select(p => (p.Key, p.Value))
+                .ToList();
+
+            try
+            {
+                var waMessageId = await _whatsAppService.SendTemplateWithTextParamsAsync(
+                    phone,
+                    dto.TemplateName,
+                    "en",
+                    bodyParams);
+
+                _db.WhatsAppMessages.Add(new WhatsAppMessage
+                {
+                    PhoneNumber = phone,
+                    Direction = "OUT",
+                    MessageType = "template",
+                    MessageBody = $"Bulk: {dto.TemplateName} to {lead.Name}",
+                    WaMessageId = waMessageId,
+                    CreatedAt = DateTime.UtcNow
+                });
+
+                sent++;
+                results.Add(new { leadId = lead.Id, leadName = lead.Name, status = "sent" });
+
+                // Throttle: 1s delay between sends
+                await Task.Delay(1000);
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                results.Add(new { leadId = lead.Id, leadName = lead.Name, status = "failed", error = ex.Message });
+            }
+        }
+
+        await _db.SaveChangesAsync();
+
+        return Ok(new
+        {
+            sent,
+            failed,
+            total = leads.Count,
+            results
         });
     }
 }

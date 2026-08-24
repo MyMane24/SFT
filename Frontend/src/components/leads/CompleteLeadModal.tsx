@@ -8,8 +8,8 @@ interface CompleteLeadModalProps {
 }
 
 const OPTIONS = [
-  { value: "Paid", label: "Paid", desc: "Customer completed payment successfully.", color: "bg-emerald-500" },
-  { value: "Closed", label: "Closed", desc: "Lead completed successfully without payment pending.", color: "bg-gray-500" },
+  { value: "Paid", label: "Paid", desc: "Lead has been successfully converted.", color: "bg-emerald-500" },
+  { value: "Closed", label: "Closed", desc: "Lead completed successfully.", color: "bg-gray-500" },
   { value: "Lost", label: "Lost", desc: "Lead could not be converted.", color: "bg-red-500" },
 ];
 

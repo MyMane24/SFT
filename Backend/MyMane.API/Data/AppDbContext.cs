@@ -17,7 +17,6 @@ public sealed class AppDbContext : DbContext
     public DbSet<Property> Properties => Set<Property>();
     public DbSet<SiteVisit> SiteVisits => Set<SiteVisit>();
     public DbSet<SiteVisitProperty> SiteVisitProperties => Set<SiteVisitProperty>();
-    public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
     public DbSet<PropertyEvaluation> PropertyEvaluations => Set<PropertyEvaluation>();
     public DbSet<DocumentSubmission> DocumentSubmissions => Set<DocumentSubmission>();
@@ -120,12 +119,6 @@ public sealed class AppDbContext : DbContext
             .HasOne(svp => svp.Property)
             .WithMany(p => p.SiteVisitProperties)
             .HasForeignKey(svp => svp.PropertyId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<Payment>()
-            .HasOne(p => p.Lead)
-            .WithMany(l => l.Payments)
-            .HasForeignKey(p => p.LeadId)
             .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<Property>()

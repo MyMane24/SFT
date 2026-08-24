@@ -3,7 +3,6 @@ const STAGE_COLORS: Record<string, string> = {
   "Interested": "bg-emerald-100 text-emerald-700",
   "Negotiation": "bg-orange-100 text-orange-700",
   "Site Visit Scheduled": "bg-purple-100 text-purple-700",
-  "Payment Pending": "bg-amber-100 text-amber-700",
   "Paid": "bg-emerald-100 text-emerald-700",
   "Closed": "bg-gray-100 text-gray-700",
   "Lost": "bg-red-100 text-red-700",

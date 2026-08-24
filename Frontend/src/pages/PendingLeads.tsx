@@ -31,14 +31,14 @@ type CombinedRow = {
 const STAGE_LABELS: Record<number, string> = {
   1: "New Lead", 2: "Contacted", 3: "Interested",
   4: "Site Visit Scheduled", 5: "Visit Completed",
-  6: "Negotiation", 7: "Payment Pending",
+  6: "Negotiation", 11: "Unqualified",
 };
 
 const STAGE_COLORS: Record<number, string> = {
   1: "bg-blue-50 text-blue-700", 2: "bg-cyan-50 text-cyan-700",
   3: "bg-green-50 text-green-700", 4: "bg-purple-50 text-purple-700",
   5: "bg-teal-50 text-teal-700", 6: "bg-orange-50 text-orange-700",
-  7: "bg-yellow-50 text-yellow-700",
+  11: "bg-gray-100 text-gray-500",
 };
 
 type SourceKey = "all" | "website" | "whatsapp" | "phone" | "social" | "walkin";
@@ -73,6 +73,7 @@ export default function PendingLeads() {
   const [viewReq, setViewReq] = useState<any>(null);
   const [viewWa, setViewWa] = useState<any>(null);
   const [fieldAssociates, setFieldAssociates] = useState<any[]>([]);
+  const [showUnqualified, setShowUnqualified] = useState(false);
 
   const loadLeads = useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
@@ -92,7 +93,10 @@ export default function PendingLeads() {
 
       // DB Leads — classify by sourceChannel
       (Array.isArray(leadsData) ? leadsData : [])
-        .filter((l: any) => normalizeStatus(l.status) < 8)
+        .filter((l: any) => {
+          const s = normalizeStatus(l.status);
+          return s >= 1 && s <= 6 || s === 11;
+        })
         .forEach((l: any) => {
           const category = mapSourceChannelToCategory(l.sourceChannel || "");
           rows.push({
@@ -251,17 +255,20 @@ export default function PendingLeads() {
   }
 
   // Counts per category
+  const qualifiedRows = allRows.filter(r => r.stageValue !== 11);
+  const unqualifiedRows = allRows.filter(r => r.stageValue === 11);
+  const visibleRows = showUnqualified ? allRows : qualifiedRows;
   const counts = {
-    all: allRows.length,
-    website: allRows.filter(r => r.sourceChannel === "website").length,
-    whatsapp: allRows.filter(r => r.sourceChannel === "whatsapp").length,
-    phone: allRows.filter(r => r.sourceChannel === "phone").length,
-    social: allRows.filter(r => r.sourceChannel === "social").length,
-    walkin: allRows.filter(r => r.sourceChannel === "walkin").length,
+    all: visibleRows.length,
+    website: visibleRows.filter(r => r.sourceChannel === "website").length,
+    whatsapp: visibleRows.filter(r => r.sourceChannel === "whatsapp").length,
+    phone: visibleRows.filter(r => r.sourceChannel === "phone").length,
+    social: visibleRows.filter(r => r.sourceChannel === "social").length,
+    walkin: visibleRows.filter(r => r.sourceChannel === "walkin").length,
   };
 
   // Filtered rows
-  const filteredRows = allRows.filter(row => {
+  const filteredRows = visibleRows.filter(row => {
     if (activeTab !== "all" && row.sourceChannel !== activeTab) return false;
     if (search) {
       const q = search.toLowerCase();
@@ -349,6 +356,20 @@ export default function PendingLeads() {
             <span className="text-sm text-gray-500">
               {filteredRows.length} lead{filteredRows.length !== 1 ? "s" : ""}
             </span>
+            <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none ml-2">
+              <input
+                type="checkbox"
+                checked={showUnqualified}
+                onChange={() => setShowUnqualified(v => !v)}
+                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              Show unqualified
+              {unqualifiedRows.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-500">
+                  {unqualifiedRows.length}
+                </span>
+              )}
+            </label>
           </div>
 
           {/* Table */}

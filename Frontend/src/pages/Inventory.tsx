@@ -81,6 +81,7 @@ export default function Inventory() {
   const [soldModalSlNo, setSoldModalSlNo] = useState<number | null>(null);
   const [buyerName, setBuyerName] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
+  const [confirmModal, setConfirmModal] = useState<{ slNo: number; fromStatus: string; toStatus: string } | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -191,13 +192,21 @@ export default function Inventory() {
   }
 
   function handleStatusChange(slNo: number, newStatus: "available" | "pending" | "sold") {
+    const unit = units.find((u) => u.slNo === slNo);
+    if (!unit || unit.status === newStatus) return;
     if (newStatus === "sold") {
       setSoldModalSlNo(slNo);
       setBuyerName("");
       setBuyerPhone("");
       return;
     }
-    doStatusChange(slNo, newStatus);
+    setConfirmModal({ slNo, fromStatus: unit.status, toStatus: newStatus });
+  }
+
+  async function handleConfirmStatusChange() {
+    if (!confirmModal) return;
+    await doStatusChange(confirmModal.slNo, confirmModal.toStatus as any);
+    setConfirmModal(null);
   }
 
   async function handleConfirmSold() {
@@ -787,6 +796,67 @@ export default function Inventory() {
           </div>
         </div>
       )}
+      {confirmModal && (() => {
+        const unit = units.find((u) => u.slNo === confirmModal.slNo);
+        const toColor = confirmModal.toStatus === "available" ? "#2E7D32" : confirmModal.toStatus === "pending" ? "#D97706" : "#DC2626";
+        const toBg = confirmModal.toStatus === "available" ? "bg-emerald-50" : confirmModal.toStatus === "pending" ? "bg-amber-50" : "bg-red-50";
+        const toBorder = confirmModal.toStatus === "available" ? "border-emerald-200" : confirmModal.toStatus === "pending" ? "border-amber-200" : "border-red-200";
+        const isDowngrade = confirmModal.fromStatus === "sold";
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+            <div className="bg-white rounded-2xl max-w-sm w-full" style={{ boxShadow: "0 20px 60px rgba(0,0,0,0.15)" }}>
+              <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                <h2 className="text-lg font-bold" style={{ color: toColor }}>Change Status</h2>
+                <button onClick={() => setConfirmModal(null)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 transition-colors">
+                  <X size={18} className="text-gray-400" />
+                </button>
+              </div>
+              <div className="p-5 space-y-4">
+                {unit && (
+                  <div className={`${toBg} border ${toBorder} rounded-lg p-3 text-center`}>
+                    <p className="text-sm font-bold" style={{ color: "#367EC1" }}>{unit.unitNo}</p>
+                    <p className="text-[11px] text-gray-500">Floor {unit.floorNo} — {unit.unitType} — {unit.carpetArea} sqft</p>
+                  </div>
+                )}
+                <div className="flex items-center justify-center gap-3 text-sm">
+                  <span className="px-3 py-1 rounded-lg font-medium capitalize" style={{ backgroundColor: "#F3F4F6", color: "#6B7280" }}>
+                    {confirmModal.fromStatus}
+                  </span>
+                  <span className="text-gray-400">→</span>
+                  <span className="px-3 py-1 rounded-lg font-medium capitalize text-white" style={{ backgroundColor: toColor }}>
+                    {confirmModal.toStatus}
+                  </span>
+                </div>
+                {isDowngrade && (
+                  <p className="text-xs text-center text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    This will un-mark the unit as sold. The buyer details will be removed.
+                  </p>
+                )}
+                <p className="text-sm text-center text-gray-500">
+                  Are you sure you want to change this unit's status?
+                </p>
+                <div className="flex gap-2 pt-2">
+                  <button
+                    onClick={() => setConfirmModal(null)}
+                    className="flex-1 px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleConfirmStatusChange}
+                    disabled={isUpdating !== null}
+                    className="flex-1 px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                    style={{ backgroundColor: toColor }}
+                  >
+                    {isUpdating !== null ? <Loader2 size={16} className="animate-spin" /> : null}
+                    Confirm
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

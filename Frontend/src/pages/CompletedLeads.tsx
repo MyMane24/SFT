@@ -65,7 +65,7 @@ export default function CompletedLeads() {
       const data = await apiService.getLeads(token, undefined, { signal });
       if (signal?.aborted) return;
       const rows: Row[] = (Array.isArray(data) ? data : [])
-        .filter((l: any) => normalizeStatus(l.status) >= 8)
+        .filter((l: any) => { const s = normalizeStatus(l.status); return s >= 8 && s !== 11; })
         .map((l: any) => ({
           id: l.id,
           leadNumber: l.leadNumber || "",
