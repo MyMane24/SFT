@@ -8,7 +8,6 @@ interface CompleteLeadModalProps {
 }
 
 const OPTIONS = [
-  { value: "Paid", label: "Paid", desc: "Lead has been successfully converted.", color: "bg-emerald-500" },
   { value: "Closed", label: "Closed", desc: "Lead completed successfully.", color: "bg-gray-500" },
   { value: "Lost", label: "Lost", desc: "Lead could not be converted.", color: "bg-red-500" },
 ];
@@ -35,7 +34,7 @@ export function CompleteLeadModal({ open, onClose, onConfirm }: CompleteLeadModa
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40" onClick={handleClose} />
+      <div className="absolute inset-0 bg-black/40" />
       <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
           <div>

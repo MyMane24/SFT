@@ -110,6 +110,13 @@ export const apiService = {
   deleteLead: (token: string, id: number) =>
     request(`/api/Leads/${id}`, { method: "DELETE", token }),
 
+  bulkDeleteLeads: (token: string, ids: number[]) =>
+    request("/api/Leads/bulk-delete", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ ids }),
+    }),
+
   skipLead: (token: string, id: number) =>
     request(`/api/Leads/${id}/skip`, { method: "PATCH", token }),
 
@@ -342,5 +349,11 @@ function handleUnauthorized() {
       method: "PATCH",
       token,
       body: JSON.stringify(data),
+    }),
+  updateLeadWizardData: (token: string, leadId: number, wizardData: Record<string, any>) =>
+    request(`/api/Leads/${leadId}/wizard-data`, {
+      method: "PATCH",
+      token,
+      body: JSON.stringify({ wizardData: JSON.stringify(wizardData) }),
     }),
 };

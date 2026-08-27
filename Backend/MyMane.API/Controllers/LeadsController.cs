@@ -234,6 +234,53 @@ public sealed class LeadsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPatch("{id:int}/wizard-data")]
+    public async Task<IActionResult> UpdateWizardData(int id, UpdateWizardDataRequest request, CancellationToken ct)
+    {
+        var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
+        if (lead is null) return NotFound();
+
+        var changes = new List<string>();
+        if (!string.IsNullOrWhiteSpace(lead.WizardData))
+        {
+            try
+            {
+                var oldData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(lead.WizardData);
+                var newData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(request.WizardData ?? "{}");
+                if (oldData != null && newData != null)
+                {
+                    var fieldLabels = new Dictionary<string, string> {
+                        { "propertyCategory", "Category" }, { "bhkConfiguration", "Configuration" },
+                        { "floorPreference", "Floor" }, { "facingPreference", "Facing" },
+                        { "requiredTower", "Tower" }, { "parkingRequired", "Parking" },
+                        { "occupationType", "Occupation" }, { "expectedMoveInDate", "Move-in Date" }, { "remarks", "Remarks" }
+                    };
+                    foreach (var kv in newData)
+                    {
+                        var oldVal = oldData.TryGetValue(kv.Key, out var ov) ? ov?.ToString() ?? "" : "";
+                        var newVal = kv.Value?.ToString() ?? "";
+                        if (oldVal != newVal && fieldLabels.TryGetValue(kv.Key, out var label))
+                        {
+                            var oldDisplay = string.IsNullOrEmpty(oldVal) ? "None" : oldVal;
+                            var newDisplay = string.IsNullOrEmpty(newVal) ? "None" : newVal;
+                            changes.Add($"{label}: {oldDisplay} → {newDisplay}");
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        lead.WizardData = string.IsNullOrWhiteSpace(request.WizardData) ? null : request.WizardData;
+        lead.UpdatedAt = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+
+        var changeMsg = changes.Count > 0 ? $" — {string.Join(", ", changes)}" : "";
+        await activityLog.LogForLeadAsync(GetCurrentUserId(), id, $"Updated property requirements for lead '{lead.Name}'{changeMsg}", ct);
+        return NoContent();
+    }
+
     [HttpGet("{id:int}/follow-ups")]
     public async Task<IActionResult> GetFollowUps(int id, CancellationToken ct)
     {
@@ -337,8 +384,10 @@ public sealed class LeadsController : ControllerBase
         followUp.CompletedAt = DateTime.UtcNow;
         followUp.Notes = request.Notes;
 
-        // If rescheduled, create a new pending follow-up
-        if (request.Outcome == FollowUpOutcome.Rescheduled && request.NextScheduledFor.HasValue)
+        lead.LastFollowUpCompletedAt = DateTime.UtcNow;
+
+        // If rescheduled or not called with a reschedule date, create a new pending follow-up
+        if ((request.Outcome == FollowUpOutcome.Rescheduled || request.Outcome == FollowUpOutcome.NotCalled) && request.NextScheduledFor.HasValue)
         {
             lead.FollowUpDate = request.NextScheduledFor.Value;
             dbContext.FollowUps.Add(new FollowUp
@@ -349,9 +398,9 @@ public sealed class LeadsController : ControllerBase
                 Outcome = FollowUpOutcome.Pending,
             });
         }
-        else if (request.Outcome != FollowUpOutcome.Rescheduled)
+        else
         {
-            // For Called/NoAnswer, clear the FollowUpDate on lead (next follow-up needs to be scheduled)
+            // For Called/NoAnswer/NotCalled without reschedule, clear the FollowUpDate on lead
             lead.FollowUpDate = null;
         }
 
@@ -381,6 +430,32 @@ public sealed class LeadsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("bulk-delete")]
+    public async Task<IActionResult> BulkDelete([FromBody] BulkDeleteRequest request, CancellationToken ct)
+    {
+        if (request.Ids == null || request.Ids.Count == 0) return BadRequest("No lead IDs provided.");
+
+        var leads = await dbContext.Leads.Where(l => request.Ids.Contains(l.Id)).ToListAsync(ct);
+        if (leads.Count == 0) return NotFound("No matching leads found.");
+
+        var leadIds = leads.Select(l => l.Id).ToList();
+
+        var siteVisits = await dbContext.SiteVisits.Where(sv => sv.LeadId.HasValue && leadIds.Contains(sv.LeadId.Value)).ToListAsync(ct);
+        dbContext.SiteVisits.RemoveRange(siteVisits);
+
+        var followUps = await dbContext.FollowUps.Where(f => leadIds.Contains(f.LeadId)).ToListAsync(ct);
+        dbContext.FollowUps.RemoveRange(followUps);
+
+        dbContext.Leads.RemoveRange(leads);
+        await dbContext.SaveChangesAsync(ct);
+
+        var userId = GetCurrentUserId();
+        foreach (var lead in leads)
+            await activityLog.LogForLeadAsync(userId, lead.Id, $"Bulk deleted lead '{lead.Name}'", ct);
+
+        return Ok(new { deleted = leads.Count });
+    }
+
     // ─────────────────────────────────────────────────────
     //  BULK LEAD IMPORT
     // ─────────────────────────────────────────────────────
@@ -389,10 +464,69 @@ public sealed class LeadsController : ControllerBase
     [AllowAnonymous]
     public IActionResult DownloadTemplate()
     {
-        var csv = "Name,Mobile Number,Email,City,Quality,Source Channel,Notes\n";
-        csv += "Rahul Sharma,9876543210,rahul@gmail.com,Mumbai,Hot,website,Interested in 2BHK\n";
-        var bytes = Encoding.UTF8.GetBytes(csv);
-        return File(bytes, "text/csv", "lead_import_template.csv");
+        using var wb = new XLWorkbook();
+        var ws = wb.Worksheets.Add("Import Template");
+
+        // ── Headers ──
+        string[] headers = [
+            "Name", "Mobile Number", "Email", "City", "Quality", "Source Channel", "Notes",
+            "Property Category", "BHK Configuration", "Floor Preference", "Facing Preference",
+            "Required Tower", "Parking Required", "Occupation Type", "Expected Move-In", "Remarks"
+        ];
+        for (int c = 0; c < headers.Length; c++)
+        {
+            var cell = ws.Cell(1, c + 1);
+            cell.Value = headers[c];
+            cell.Style.Font.Bold = true;
+            cell.Style.Fill.BackgroundColor = XLColor.LightGray;
+        }
+
+        // ── Sample row ──
+        string[] sample = [
+            "Rahul Sharma", "9876543210", "rahul@gmail.com", "Mumbai", "Hot", "website", "Interested in 2BHK",
+            "residential", "3bhk", "2nd", "north", "B", "1slot", "working_professional", "within_1month", "Prefers high floor"
+        ];
+        for (int c = 0; c < sample.Length; c++)
+            ws.Cell(2, c + 1).Value = sample[c];
+
+        // ── Data validations (dropdowns) ──
+        // Quality (col E)
+        AddDropdown(ws, "E2:E1000", "Cold,Warm,Hot");
+        // Source Channel (col F)
+        AddDropdown(ws, "F2:F1000", "website,whatsapp,call,instagram,facebook,walkin,bulk_import");
+        // Property Category (col H)
+        AddDropdown(ws, "H2:H1000", "residential,commercial");
+        // BHK Configuration (col I)
+        AddDropdown(ws, "I2:I1000", "2bhk,3bhk,4bhk");
+        // Floor Preference (col J)
+        AddDropdown(ws, "J2:J1000", "ground,1st,2nd,3rd,4th,5th,6th,any");
+        // Facing Preference (col K)
+        AddDropdown(ws, "K2:K1000", "north,south,east,west,any");
+        // Required Tower (col L)
+        AddDropdown(ws, "L2:L1000", "A,B,C,D,E,any");
+        // Parking Required (col M)
+        AddDropdown(ws, "M2:M1000", "none,1slot,2slot,3slot,custom");
+        // Occupation Type (col N)
+        AddDropdown(ws, "N2:N1000", "working_professional,business,other");
+        // Expected Move-In (col O)
+        AddDropdown(ws, "O2:O1000", "immediate,within_1month,1_3months,3plus_months");
+
+        // ── Column widths ──
+        ws.Columns().AdjustToContents();
+        ws.Range(1, 1, 1, headers.Length).Style.Font.Bold = true;
+
+        using var stream = new MemoryStream();
+        wb.SaveAs(stream);
+        var bytes = stream.ToArray();
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "lead_import_template.xlsx");
+    }
+
+    private static void AddDropdown(IXLWorksheet ws, string rangeStr, string csvValues)
+    {
+        var dv = ws.Range(rangeStr).CreateDataValidation();
+        dv.IgnoreBlanks = true;
+        dv.InCellDropdown = true;
+        dv.List($"\"{csvValues}\"");
     }
 
     private sealed class CsvRow
@@ -406,6 +540,24 @@ public sealed class LeadsController : ControllerBase
         [CsvHelper.Configuration.Attributes.Name("Source Channel")]
         public string SourceChannel { get; set; } = string.Empty;
         public string Notes { get; set; } = string.Empty;
+        // Step 2 CRS wizard fields
+        [CsvHelper.Configuration.Attributes.Name("Property Category")]
+        public string PropertyCategory { get; set; } = string.Empty;
+        [CsvHelper.Configuration.Attributes.Name("BHK Configuration")]
+        public string BhkConfiguration { get; set; } = string.Empty;
+        [CsvHelper.Configuration.Attributes.Name("Floor Preference")]
+        public string FloorPreference { get; set; } = string.Empty;
+        [CsvHelper.Configuration.Attributes.Name("Facing Preference")]
+        public string FacingPreference { get; set; } = string.Empty;
+        [CsvHelper.Configuration.Attributes.Name("Required Tower")]
+        public string RequiredTower { get; set; } = string.Empty;
+        [CsvHelper.Configuration.Attributes.Name("Parking Required")]
+        public string ParkingRequired { get; set; } = string.Empty;
+        [CsvHelper.Configuration.Attributes.Name("Occupation Type")]
+        public string OccupationType { get; set; } = string.Empty;
+        [CsvHelper.Configuration.Attributes.Name("Expected Move-In")]
+        public string ExpectedMoveInDate { get; set; } = string.Empty;
+        public string Remarks { get; set; } = string.Empty;
     }
 
     [HttpPost("import")]
@@ -417,15 +569,18 @@ public sealed class LeadsController : ControllerBase
             return BadRequest("No file uploaded.");
 
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (ext != ".csv" && ext != ".xlsx")
-            return BadRequest("Only CSV and XLSX files are supported.");
+        var excelExts = new[] { ".xlsx", ".xlsm", ".xlsb" };
+        var textExts = new[] { ".csv", ".tsv", ".txt" };
 
         List<CsvRow> rows;
         try
         {
-            rows = ext == ".csv"
-                ? await ParseCsvAsync(file, ct)
-                : ParseExcel(file);
+            if (excelExts.Contains(ext))
+                rows = ParseExcel(file);
+            else if (textExts.Contains(ext))
+                rows = await ParseCsvAsync(file, ct);
+            else
+                return BadRequest("Supported formats: CSV, TSV, TXT, XLSX, XLSM, XLSB");
         }
         catch (Exception ex)
         {
@@ -435,8 +590,16 @@ public sealed class LeadsController : ControllerBase
         if (rows.Count == 0)
             return BadRequest("File contains no data rows.");
 
+        // ── Normalize values ──
+        foreach (var row in rows)
+        {
+            row.MobileNumber = NormalizePhone(row.MobileNumber);
+            row.BhkConfiguration = NullIfEmpty(NormalizeBhk(row.BhkConfiguration)) ?? string.Empty;
+            row.SourceChannel = NullIfEmpty(NormalizeSource(row.SourceChannel)) ?? string.Empty;
+        }
+
         var mobiles = rows
-            .Select(r => r.MobileNumber.Replace(" ", "").Replace("-", "").Replace("+91", ""))
+            .Select(r => r.MobileNumber)
             .ToList();
 
         var existingLeads = await dbContext.Leads
@@ -465,7 +628,16 @@ public sealed class LeadsController : ControllerBase
                     City = NullIfEmpty(row.City),
                     Quality = NullIfEmpty(row.Quality),
                     SourceChannel = NullIfEmpty(row.SourceChannel),
-                    Notes = NullIfEmpty(row.Notes)
+                    Notes = NullIfEmpty(row.Notes),
+                    PropertyCategory = NullIfEmpty(row.PropertyCategory),
+                    BhkConfiguration = NullIfEmpty(row.BhkConfiguration),
+                    FloorPreference = NullIfEmpty(row.FloorPreference),
+                    FacingPreference = NullIfEmpty(row.FacingPreference),
+                    RequiredTower = NullIfEmpty(row.RequiredTower),
+                    ParkingRequired = NullIfEmpty(row.ParkingRequired),
+                    OccupationType = NullIfEmpty(row.OccupationType),
+                    ExpectedMoveInDate = NullIfEmpty(row.ExpectedMoveInDate),
+                    Remarks = NullIfEmpty(row.Remarks),
                 }
             };
 
@@ -528,6 +700,9 @@ public sealed class LeadsController : ControllerBase
                     existing.Quality = ParseNullableEnum<LeadQuality>(decision.Data.Quality);
                     existing.SourceChannel = NullIfEmpty(decision.Data.SourceChannel) ?? existing.SourceChannel;
                     existing.Notes = NullIfEmpty(decision.Data.Notes);
+                    var updatedWizard = BuildWizardData(decision.Data);
+                    if (updatedWizard is not null)
+                        existing.WizardData = updatedWizard;
                     existing.UpdatedAt = DateTime.UtcNow;
                     result.Created++;
                 }
@@ -543,6 +718,8 @@ public sealed class LeadsController : ControllerBase
             sequence++;
             var leadNumber = $"L-{today}{sequence:D3}";
 
+            var wizardData = BuildWizardData(decision.Data);
+
             var lead = new Lead
             {
                 LeadNumber = leadNumber,
@@ -556,7 +733,7 @@ public sealed class LeadsController : ControllerBase
                 AdSource = null,
                 UtmData = null,
                 Notes = NullIfEmpty(decision.Data.Notes),
-                WizardData = null,
+                WizardData = wizardData,
                 AssignedToUserId = null,
                 Status = LeadStatus.Unqualified,
                 FollowUpDate = null,
@@ -611,17 +788,67 @@ public sealed class LeadsController : ControllerBase
 
     // ── Helpers ──
 
+    private static string? BuildWizardData(LeadImportRow data)
+    {
+        var hasWizardFields = !string.IsNullOrWhiteSpace(data.PropertyCategory)
+            || !string.IsNullOrWhiteSpace(data.BhkConfiguration)
+            || !string.IsNullOrWhiteSpace(data.FloorPreference)
+            || !string.IsNullOrWhiteSpace(data.FacingPreference)
+            || !string.IsNullOrWhiteSpace(data.RequiredTower)
+            || !string.IsNullOrWhiteSpace(data.ParkingRequired)
+            || !string.IsNullOrWhiteSpace(data.OccupationType)
+            || !string.IsNullOrWhiteSpace(data.ExpectedMoveInDate)
+            || !string.IsNullOrWhiteSpace(data.Remarks);
+
+        if (!hasWizardFields) return null;
+
+        var dict = new Dictionary<string, object>();
+        if (!string.IsNullOrWhiteSpace(data.PropertyCategory)) dict["propertyCategory"] = data.PropertyCategory!;
+        if (!string.IsNullOrWhiteSpace(data.BhkConfiguration)) dict["bhkConfiguration"] = data.BhkConfiguration!;
+        if (!string.IsNullOrWhiteSpace(data.FloorPreference)) dict["floorPreference"] = data.FloorPreference!;
+        if (!string.IsNullOrWhiteSpace(data.FacingPreference)) dict["facingPreference"] = data.FacingPreference!;
+        if (!string.IsNullOrWhiteSpace(data.RequiredTower)) dict["requiredTower"] = data.RequiredTower!;
+        if (!string.IsNullOrWhiteSpace(data.ParkingRequired)) dict["parkingRequired"] = data.ParkingRequired!;
+        if (!string.IsNullOrWhiteSpace(data.OccupationType)) dict["occupationType"] = data.OccupationType!;
+        if (!string.IsNullOrWhiteSpace(data.ExpectedMoveInDate)) dict["expectedMoveInDate"] = data.ExpectedMoveInDate!;
+        if (!string.IsNullOrWhiteSpace(data.Remarks)) dict["remarks"] = data.Remarks!;
+
+        return System.Text.Json.JsonSerializer.Serialize(dict, new System.Text.Json.JsonSerializerOptions
+        {
+            PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+        });
+    }
+
     private static async Task<List<CsvRow>> ParseCsvAsync(IFormFile file, CancellationToken ct)
     {
-        using var reader = new StreamReader(file.OpenReadStream());
-        using var csv = new CsvReader(reader, new CsvConfiguration(CultureInfo.InvariantCulture)
+        using var streamReader = new StreamReader(file.OpenReadStream());
+
+        // Sniff delimiter from first line
+        var firstLine = await streamReader.ReadLineAsync(ct) ?? "";
+        streamReader.BaseStream.Position = 0;
+        streamReader.DiscardBufferedData();
+
+        var delimiter = SniffDelimiter(firstLine);
+
+        using var csv = new CsvReader(streamReader, new CsvConfiguration(CultureInfo.InvariantCulture)
         {
             HeaderValidated = null,
             MissingFieldFound = null,
             TrimOptions = TrimOptions.Trim,
-            DetectDelimiter = true
+            Delimiter = delimiter
         });
         return await csv.GetRecordsAsync<CsvRow>(ct).ToListAsync(ct);
+    }
+
+    private static string SniffDelimiter(string headerLine)
+    {
+        int tabs = headerLine.Count(c => c == '\t');
+        int semicolons = headerLine.Count(c => c == ';');
+        int pipes = headerLine.Count(c => c == '|');
+        if (tabs > 0 && tabs >= semicolons && tabs >= pipes) return "\t";
+        if (semicolons > 0 && semicolons >= pipes) return ";";
+        if (pipes > 0) return "|";
+        return ",";
     }
 
     private static List<CsvRow> ParseExcel(IFormFile file)
@@ -631,6 +858,33 @@ public sealed class LeadsController : ControllerBase
         var sheet = workbook.Worksheet(1);
         var rows = new List<CsvRow>();
 
+        // ── Read headers from row 1 and build column map ──
+        var headerRow = sheet.Row(1);
+        var colMap = new Dictionary<int, string>(); // column index → CsvRow property name
+        var lastCol = sheet.LastColumnUsed()?.ColumnNumber() ?? 1;
+
+        for (int c = 1; c <= lastCol; c++)
+        {
+            var header = headerRow.Cell(c).GetString().Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(header)) continue;
+
+            // Direct CsvRow property name match
+            var propName = typeof(CsvRow).GetProperty(
+                header.Replace(" ", ""),
+                System.Reflection.BindingFlags.IgnoreCase | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance
+            );
+            if (propName != null)
+            {
+                colMap[c] = propName.Name;
+                continue;
+            }
+
+            // Alias match
+            if (HeaderAliasMap.TryGetValue(header, out var alias))
+                colMap[c] = alias;
+        }
+
+        // ── Read data rows using column map ──
         var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
         for (int r = 2; r <= lastRow; r++)
         {
@@ -640,20 +894,105 @@ public sealed class LeadsController : ControllerBase
 
             rows.Add(new CsvRow
             {
-                Name = GetCell(row, 1),
-                MobileNumber = GetCell(row, 2),
-                Email = GetCell(row, 3),
-                City = GetCell(row, 4),
-                Quality = GetCell(row, 5),
-                SourceChannel = GetCell(row, 6),
-                Notes = GetCell(row, 7)
+                Name = GetCellByHeader(row, colMap, "Name"),
+                MobileNumber = GetCellByHeader(row, colMap, "MobileNumber"),
+                Email = GetCellByHeader(row, colMap, "Email"),
+                City = GetCellByHeader(row, colMap, "City"),
+                Quality = GetCellByHeader(row, colMap, "Quality"),
+                SourceChannel = GetCellByHeader(row, colMap, "SourceChannel"),
+                Notes = GetCellByHeader(row, colMap, "Notes"),
+                PropertyCategory = GetCellByHeader(row, colMap, "PropertyCategory"),
+                BhkConfiguration = GetCellByHeader(row, colMap, "BhkConfiguration"),
+                FloorPreference = GetCellByHeader(row, colMap, "FloorPreference"),
+                FacingPreference = GetCellByHeader(row, colMap, "FacingPreference"),
+                RequiredTower = GetCellByHeader(row, colMap, "RequiredTower"),
+                ParkingRequired = GetCellByHeader(row, colMap, "ParkingRequired"),
+                OccupationType = GetCellByHeader(row, colMap, "OccupationType"),
+                ExpectedMoveInDate = GetCellByHeader(row, colMap, "ExpectedMoveInDate"),
+                Remarks = GetCellByHeader(row, colMap, "Remarks")
             });
         }
         return rows;
     }
 
+    // Header alias map: normalized header text → CsvRow property name
+    private static readonly Dictionary<string, string> HeaderAliasMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["name"] = "Name", ["lead name"] = "Name", ["full name"] = "Name", ["contact name"] = "Name",
+        ["phone"] = "MobileNumber", ["mobile"] = "MobileNumber", ["mobile number"] = "MobileNumber",
+        ["phone number"] = "MobileNumber", ["contact"] = "MobileNumber", ["contact number"] = "MobileNumber",
+        ["email"] = "Email", ["email address"] = "Email", ["mail"] = "Email", ["e-mail"] = "Email",
+        ["city"] = "City", ["location"] = "City", ["area"] = "City",
+        ["quality"] = "Quality", ["lead quality"] = "Quality",
+        ["source"] = "SourceChannel", ["source channel"] = "SourceChannel", ["source list"] = "SourceChannel",
+        ["enquiry channel"] = "SourceChannel", ["enquiry source"] = "SourceChannel", ["channel"] = "SourceChannel",
+        ["notes"] = "Notes", ["remark"] = "Notes", ["remarks"] = "Notes", ["comment"] = "Notes",
+        ["property category"] = "PropertyCategory", ["category"] = "PropertyCategory", ["property type"] = "PropertyCategory",
+        ["configuration"] = "BhkConfiguration", ["bhk"] = "BhkConfiguration", ["bhk configuration"] = "BhkConfiguration",
+        ["requirement"] = "BhkConfiguration", ["config"] = "BhkConfiguration", ["bedrooms"] = "BhkConfiguration",
+        ["floor preference"] = "FloorPreference", ["floor"] = "FloorPreference", ["floor req"] = "FloorPreference",
+        ["facing preference"] = "FacingPreference", ["facing"] = "FacingPreference",
+        ["required tower"] = "RequiredTower", ["tower"] = "RequiredTower", ["tower preference"] = "RequiredTower",
+        ["parking required"] = "ParkingRequired", ["parking"] = "ParkingRequired",
+        ["occupation type"] = "OccupationType", ["occupation"] = "OccupationType", ["occupationCategory"] = "OccupationType",
+        ["expected move-in"] = "ExpectedMoveInDate", ["move in"] = "ExpectedMoveInDate",
+        ["move-in date"] = "ExpectedMoveInDate", ["movein"] = "ExpectedMoveInDate", ["timeline"] = "ExpectedMoveInDate",
+    };
+
+    // Source aliases: common non-standard source names → valid values
+    private static readonly Dictionary<string, string> SourceAliasMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["register"] = "walkin", ["registration"] = "walkin", ["walk in"] = "walkin", ["walk-in"] = "walkin",
+        ["walkin"] = "walkin", ["direct"] = "walkin",
+        ["fb"] = "facebook", ["facebook"] = "facebook",
+        ["ig"] = "instagram", ["insta"] = "instagram", ["instagram"] = "instagram",
+        ["wa"] = "whatsapp", ["whatsapp"] = "whatsapp",
+        ["ph"] = "call", ["phone"] = "call", ["call"] = "call", ["telecall"] = "call",
+        ["web"] = "website", ["website"] = "website", ["online"] = "website",
+        ["referral"] = "walkin", ["reference"] = "walkin",
+        ["hoarding"] = "walkin", ["site" ] = "walkin", ["site visit"] = "walkin",
+    };
+
+    private static string NormalizeBhk(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        var v = raw.Trim().ToLowerInvariant().Replace(" ", "");
+        // "2/3bhk", "2or3bhk", "2-3bhk" → take first number
+        var firstDigit = v.FirstOrDefault(char.IsDigit);
+        if (firstDigit != '\0')
+            return $"{firstDigit}bhk";
+        return v;
+    }
+
+    private static string NormalizeSource(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        var v = raw.Trim();
+        return SourceAliasMap.TryGetValue(v, out var mapped) ? mapped : v.ToLowerInvariant();
+    }
+
+    private static string NormalizePhone(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        var digits = new string(raw.Where(char.IsDigit).ToArray());
+        // Strip leading 91 if 12 digits
+        if (digits.Length == 12 && digits.StartsWith("91"))
+            digits = digits[2..];
+        return digits;
+    }
+
     private static string GetCell(IXLRow row, int col)
         => row.Cell(col).GetString().Trim();
+
+    private static string GetCellByHeader(IXLRow row, Dictionary<int, string> colMap, string fieldName)
+    {
+        foreach (var kvp in colMap)
+        {
+            if (kvp.Value == fieldName)
+                return row.Cell(kvp.Key).GetString().Trim();
+        }
+        return string.Empty;
+    }
 
     private static string? NullIfEmpty(string? s)
         => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

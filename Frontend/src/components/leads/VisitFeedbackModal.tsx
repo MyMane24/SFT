@@ -52,7 +52,7 @@ export function VisitFeedbackModal({ open, visit, token, completing = false, onC
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" />
       <div
         className="relative bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden"

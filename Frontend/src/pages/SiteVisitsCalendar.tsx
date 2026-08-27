@@ -186,7 +186,7 @@ export default function SiteVisitsCalendar() {
 
       {/* Visit Detail Drawer */}
       {selectedVisit && (
-        <div className="fixed inset-0 z-40 flex justify-end" onClick={() => setSelectedVisit(null)}>
+        <div className="fixed inset-0 z-40 flex justify-end">
           <div className="absolute inset-0 bg-black/30" />
           <div
             className="relative bg-white w-full max-w-md shadow-2xl overflow-y-auto animate-in slide-in-from-right"
@@ -293,7 +293,7 @@ export default function SiteVisitsCalendar() {
 
       {/* Day Sidebar */}
       {selectedDay !== null && !selectedVisit && (
-        <div className="fixed inset-0 z-40 flex justify-end" onClick={() => setSelectedDay(null)}>
+        <div className="fixed inset-0 z-40 flex justify-end">
           <div className="absolute inset-0 bg-black/30" />
           <div
             className="relative bg-white w-full max-w-md shadow-2xl overflow-y-auto animate-in slide-in-from-right"

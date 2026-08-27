@@ -254,7 +254,6 @@ namespace MyMane.API.Services.Public
                     parameters.Add(new JsonObject
                     {
                         ["type"] = "text",
-                        ["parameter_name"] = name,
                         ["text"] = value
                     });
                 }

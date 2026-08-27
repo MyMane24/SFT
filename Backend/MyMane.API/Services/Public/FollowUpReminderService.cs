@@ -127,7 +127,7 @@ public sealed class FollowUpReminderService : BackgroundService
                 await notifService.CreateNotificationAsync(
                     userId,
                     "Info",
-                    $"Follow-up due today | {fu.Lead.Name} ({fu.Lead.LeadNumber}) [{key}]",
+                    $"Follow-up due today | {fu.Lead.Name} ({fu.Lead.LeadNumber})",
                     fu.Lead.Id,
                     "Lead"
                 );

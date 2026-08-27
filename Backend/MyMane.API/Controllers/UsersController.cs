@@ -174,6 +174,22 @@ public sealed class UsersController : ControllerBase
         if (user.Id == currentUserId)
             return BadRequest("Cannot delete your own account.");
 
+        // Backup user to DeletedUsers before removing
+        var roleName = await dbContext.Roles.Where(r => r.Id == user.RoleId).Select(r => r.Name).FirstOrDefaultAsync(ct);
+        dbContext.DeletedUsers.Add(new DeletedUser
+        {
+            OriginalUserId = user.Id,
+            FullName = user.FullName,
+            MobileNumber = user.MobileNumber,
+            Email = user.Email,
+            PasswordHash = user.PasswordHash,
+            RoleName = roleName,
+            IsActive = user.IsActive,
+            CreatedAt = user.CreatedAt,
+            DeletedAt = DateTime.UtcNow,
+            DeletedByUserId = currentUserId,
+        });
+
         var refreshTokens = await dbContext.UserRefreshTokens.Where(t => t.UserId == id).ToListAsync(ct);
         dbContext.UserRefreshTokens.RemoveRange(refreshTokens);
 

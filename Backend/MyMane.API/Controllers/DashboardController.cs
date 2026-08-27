@@ -56,7 +56,7 @@ public sealed class DashboardController : ControllerBase
                 && f.Lead.Status != LeadStatus.Lost
                 && f.Lead.Status != LeadStatus.Closed
                 && f.Lead.Status != LeadStatus.Paid)
-            .Select(f => new { f.Lead!.Id, f.Lead.Name, f.Lead.MobileNumber, f.Lead.LeadNumber, f.ScheduledFor, f.Lead.Status })
+            .Select(f => new { FollowUpId = f.Id, f.Lead!.Id, f.Lead.Name, f.Lead.MobileNumber, f.Lead.LeadNumber, f.ScheduledFor, f.Lead.Status })
             .ToListAsync(ct);
 
         // Overdue follow-ups: pending FollowUp records scheduled before today
@@ -75,7 +75,7 @@ public sealed class DashboardController : ControllerBase
                 && f.Lead.Status != LeadStatus.Lost
                 && f.Lead.Status != LeadStatus.Closed
                 && f.Lead.Status != LeadStatus.Paid)
-            .Select(f => new { f.Lead!.Id, f.Lead.Name, f.Lead.MobileNumber, f.Lead.LeadNumber, f.ScheduledFor, f.Lead.Status, f.Lead.AssignedToUserId })
+            .Select(f => new { FollowUpId = f.Id, f.Lead!.Id, f.Lead.Name, f.Lead.MobileNumber, f.Lead.LeadNumber, f.ScheduledFor, f.Lead.Status, f.Lead.AssignedToUserId })
             .OrderBy(f => f.ScheduledFor)
             .ToListAsync(ct);
         var conversionRatio = totalLeads > 0

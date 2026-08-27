@@ -515,19 +515,6 @@ function CompactReview({ values, completion, onEditSection, onJumpToField, onCon
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm px-4 py-3">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-[13px] font-semibold text-gray-800">Lead Classification</span>
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-orange-50 text-orange-600 border border-orange-200/60 leading-none">Required</span>
-        </div>
-        <CRSFieldRenderer
-          field={{ key: "leadCategory", label: "Lead Category", type: "chips" as const, required: true, priority: "mandatory" as const, options: [{ value: "hot", label: "HOT" }, { value: "warm", label: "WARM" }, { value: "cold", label: "COLD" }] }}
-          value={values.leadCategory}
-          onChange={(val) => onFieldChange("leadCategory", val)}
-          allValues={values}
-        />
-      </div>
-
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white rounded-xl border border-gray-200/80 shadow-sm px-4 py-3.5">
         <div className="text-[13px]">
           {isReady ? (

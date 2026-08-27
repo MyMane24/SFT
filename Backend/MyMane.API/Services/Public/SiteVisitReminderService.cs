@@ -81,7 +81,7 @@ public sealed class SiteVisitReminderService : BackgroundService
                     await notifService.CreateNotificationAsync(
                         targetUserId.Value,
                         "Info",
-                        $"Site visit tomorrow for {visit.Lead.Name} ({visit.Lead.LeadNumber}) [{key}]",
+                        $"Site visit tomorrow for {visit.Lead.Name} ({visit.Lead.LeadNumber})",
                         visit.Lead.Id,
                         "Lead"
                     );

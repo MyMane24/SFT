@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Phone, Search, ChevronLeft, ChevronRight,
-  CheckCircle, XCircle, User, Upload, Clock,
+  CheckCircle, XCircle, User, Upload, Clock, Trash2,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
@@ -39,6 +39,7 @@ export default function QualificationQueue() {
 
   const [callModal, setCallModal] = useState<{ name: string; mobileNumber: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -85,6 +86,22 @@ export default function QualificationQueue() {
         },
       },
     });
+  };
+
+  const handleDelete = async (lead: UnqualifiedLead) => {
+    if (!token || deletingId) return;
+    if (!window.confirm(`Delete "${lead.name}"? This cannot be undone.`)) return;
+    setDeletingId(lead.id);
+    try {
+      await apiService.deleteLead(token, lead.id);
+      setLeads((prev) => prev.filter((l) => l.id !== lead.id));
+      setTotalCount((prev) => Math.max(0, prev - 1));
+      showToast("Lead deleted");
+    } catch {
+      showToast("Failed to delete lead");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const timeSince = (dateStr: string) => {
@@ -203,6 +220,18 @@ export default function QualificationQueue() {
                     className={`px-3 py-1.5 text-xs font-semibold text-white rounded-lg ${accentBg} ${accentBgHover} transition-colors`}
                   >
                     Qualify
+                  </button>
+                  <button
+                    onClick={() => handleDelete(lead)}
+                    disabled={deletingId === lead.id}
+                    className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40"
+                    title="Delete lead"
+                  >
+                    {deletingId === lead.id ? (
+                      <span className="w-3.5 h-3.5 border-2 border-red-400 border-t-transparent rounded-full animate-spin inline-block" />
+                    ) : (
+                      <Trash2 size={14} />
+                    )}
                   </button>
                 </div>
               </div>

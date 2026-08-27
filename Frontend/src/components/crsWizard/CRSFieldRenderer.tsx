@@ -321,6 +321,11 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
     const baseOptions: FieldOption[] = [
       { value: "working_professional", label: "Working Professional" },
       { value: "business", label: "Business" },
+      { value: "doctor", label: "Doctor" },
+      { value: "engineer", label: "Engineer" },
+      { value: "lawyer", label: "Lawyer" },
+      { value: "govt_employee", label: "Govt Employee" },
+      { value: "it_sector", label: "IT Sector" },
       { value: "other", label: "Other" },
     ];
     const isNd = value === NOT_DISCLOSED;

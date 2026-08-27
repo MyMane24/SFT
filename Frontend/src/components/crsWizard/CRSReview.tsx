@@ -131,7 +131,7 @@ export function CRSReview({ values, completion: completionProp, onEditSection, o
     .filter((s) => s.id !== "budgetFinancial")
     .flatMap((s) =>
       s.fields
-        .filter((f) => f.key !== "leadCategory" && f.required && f.status === "missing")
+        .filter((f) => f.required && f.status === "missing")
         .map((f) => ({ ...f, sectionId: s.id, sectionLabel: s.label }))
     );
 
@@ -226,7 +226,7 @@ export function CRSReview({ values, completion: completionProp, onEditSection, o
         if (sectionResult.total === 0) return null;
         if (sectionResult.id === "budgetFinancial") return null;
 
-        let displayedFields = sectionResult.fields.filter((f) => f.key !== "leadCategory");
+        let displayedFields = sectionResult.fields;
 
         if (sectionResult.id === "timelineStatus" && values.visitStatus !== "completed") {
           displayedFields = displayedFields.filter((f) => f.key !== "postVisitFeedback");

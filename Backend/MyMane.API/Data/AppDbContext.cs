@@ -56,6 +56,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<PropertyDraft> PropertyDrafts => Set<PropertyDraft>();
     public DbSet<LeadDraft> LeadDrafts => Set<LeadDraft>();
     public DbSet<FollowUp> FollowUps => Set<FollowUp>();
+    public DbSet<DeletedUser> DeletedUsers => Set<DeletedUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

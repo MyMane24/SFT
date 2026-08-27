@@ -169,7 +169,7 @@ export async function generateReport(data: ReportData) {
   const { start, end, label } = getDateRange(period);
 
   const filteredLeads = leads.filter((l) => isInRange(l.createdAt, start, end));
-  const followUpLeads = leads.filter((l) => isInRange(l.followUpDate, start, end));
+  const followUpLeads = leads.filter((l) => isInRange((l as any).lastFollowUpCompletedAt || l.followUpDate, start, end));
   const scheduledVisits = siteVisits.filter((v) => isInRange(v.scheduledAt, start, end));
   const completedVisits = siteVisits.filter((v) => v.status === "Completed" && isInRange(v.completedAt || v.scheduledAt, start, end));
 

@@ -157,6 +157,11 @@ export const LIFESTYLE_PERSONAL_FIELDS: CrsFieldConfig[] = [
     options: [
       { value: "working_professional", label: "Working Professional" },
       { value: "business", label: "Business" },
+      { value: "doctor", label: "Doctor" },
+      { value: "engineer", label: "Engineer" },
+      { value: "lawyer", label: "Lawyer" },
+      { value: "govt_employee", label: "Govt Employee" },
+      { value: "it_sector", label: "IT Sector" },
       { value: "other", label: "Other" },
     ],
   },
@@ -187,6 +192,14 @@ export const VISIT_DEAL_FIELDS: CrsFieldConfig[] = [
       { value: "closed_won", label: "Closed-Won" },
       { value: "closed_lost", label: "Closed-Lost" },
       { value: "on_hold", label: "On Hold" },
+    ],
+  },
+  {
+    key: "leadCategory", label: "Lead Category", type: "chips", required: true, priority: "mandatory",
+    options: [
+      { value: "hot", label: "HOT" },
+      { value: "warm", label: "WARM" },
+      { value: "cold", label: "COLD" },
     ],
   },
   { key: "remarks", label: "Remarks / Notes", type: "textarea", required: false, placeholder: "Any specific conditions or CRS observations", priority: "low" },

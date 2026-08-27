@@ -259,7 +259,7 @@ export default function LeadSourceView() {
 
       {/* Requirement Detail Drawer */}
       {viewReq && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={() => setViewReq(null)}>
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/30">
           <div className="w-full max-w-lg bg-white h-full overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
             <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
               <div>
@@ -324,7 +324,7 @@ export default function LeadSourceView() {
       )}
 
       {viewWa && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={() => setViewWa(null)}>
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/30">
           <div className="w-full max-w-lg bg-white h-full overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
             <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
               <div>

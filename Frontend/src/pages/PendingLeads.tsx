@@ -600,7 +600,7 @@ function RequirementDrawer({ req, onClose, token }: { req: any; onClose: () => v
   }, [token, req]);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/30">
       <div className="w-full max-w-lg bg-white h-full overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
           <div>
@@ -649,7 +649,7 @@ function RequirementDrawer({ req, onClose, token }: { req: any; onClose: () => v
 // ─── WhatsApp Drawer ────────────────────────────────────────
 function WhatsAppDrawer({ wa, onClose, onConvert }: { wa: any; onClose: () => void; onConvert: (wa: any) => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/30">
       <div className="w-full max-w-lg bg-white h-full overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
           <div>

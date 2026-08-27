@@ -51,6 +51,8 @@ public sealed class Lead
 
     public DateTime? FollowUpDate { get; set; }
 
+    public DateTime? LastFollowUpCompletedAt { get; set; }
+
     [MaxLength(2000)]
     public string? Notes { get; set; }
 

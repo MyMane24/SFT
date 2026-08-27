@@ -23,6 +23,7 @@ public sealed record LeadAssignRequest(int? AssignedToUserId);
 public sealed record LeadFollowUpRequest(DateTime? FollowUpDate);
 public sealed record CompleteFollowUpRequest(FollowUpOutcome Outcome, string? Notes, DateTime? NextScheduledFor);
 public sealed record LeadNotesRequest(string Notes);
+public sealed record UpdateWizardDataRequest(string WizardData);
 public sealed record LeadSearchRequest(string? Search, string? Status, string? SourceChannel, int? AssignedToUserId, DateTime? FollowUpFrom, DateTime? FollowUpTo, LeadType? LeadType, LeadQuality? Quality);
 
 // ── Bulk Import DTOs ──
@@ -36,6 +37,16 @@ public sealed class LeadImportRow
     public string? Quality { get; set; }
     public string? SourceChannel { get; set; }
     public string? Notes { get; set; }
+    // Step 2 CRS wizard fields
+    public string? PropertyCategory { get; set; }
+    public string? BhkConfiguration { get; set; }
+    public string? FloorPreference { get; set; }
+    public string? FacingPreference { get; set; }
+    public string? RequiredTower { get; set; }
+    public string? ParkingRequired { get; set; }
+    public string? OccupationType { get; set; }
+    public string? ExpectedMoveInDate { get; set; }
+    public string? Remarks { get; set; }
 }
 
 public sealed class LeadImportPreviewRow
@@ -99,4 +110,9 @@ public sealed class LeadImportFullDecision
 public sealed class LeadImportFullRequest
 {
     public List<LeadImportFullDecision> Decisions { get; set; } = new();
+}
+
+public sealed class BulkDeleteRequest
+{
+    public List<int> Ids { get; set; } = new();
 }

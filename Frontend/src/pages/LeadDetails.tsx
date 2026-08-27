@@ -4,7 +4,8 @@ import {
   ArrowLeft, CheckCircle, PhoneCall, MessageCircle,
   AlertTriangle, Clock, CalendarCheck, MapPin, X, BookOpen,
   User, Home, Briefcase, Calendar, ChevronRight, Eye, Star,
-  Phone, Mail, DollarSign, Target, Flag, PhoneOff, RefreshCw, History,
+  Phone, Mail, DollarSign, Target, Flag, PhoneOff, RefreshCw, History, Loader2,
+  FileDown, Pencil, Save, XCircle,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { StatusBadge } from "../components/leads/StatusBadge";
@@ -13,6 +14,10 @@ import { ScheduleSiteVisitModal } from "../components/leads/ScheduleSiteVisitMod
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
 import { LeadStatusLabels, SourceChannelLabels } from "../types";
+import { normalizeStatus } from "../utils/normalizeStatus";
+import { generateLeadPdf } from "../utils/generateLeadPdf";
+import { CompleteFollowUpModal } from "../components/leads/CompleteFollowUpModal";
+import { getParkingOptions } from "../config/crsQualificationSchema";
 
 function FieldRow({ label, value }: { label: string; value: string }) {
   if (!value || value === "—") return null;
@@ -38,6 +43,7 @@ const LABEL_MAP: Record<string, string> = {
   floorPreference: "Floor Preference",
   facingPreference: "Facing Preference",
   parkingRequired: "Parking Required",
+  requiredTower: "Required Tower",
   occupationType: "Occupation Type",
   expectedMoveInDate: "Expected Move-In Date",
   visitStatus: "Visit Status",
@@ -182,10 +188,10 @@ export default function LeadDetails() {
   const [activities, setActivities] = useState<any[]>([]);
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [completingFollowUp, setCompletingFollowUp] = useState<any>(null);
-  const [completeOutcome, setCompleteOutcome] = useState<number>(1);
-  const [completeNotes, setCompleteNotes] = useState("");
-  const [rescheduleDate, setRescheduleDate] = useState("");
-  const [rescheduleTime, setRescheduleTime] = useState("");
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [editingProperty, setEditingProperty] = useState(false);
+  const [editPropertyValues, setEditPropertyValues] = useState<Record<string, any>>({});
+  const [savingProperty, setSavingProperty] = useState(false);
 
   const state = location.state as { status?: string; source?: string; openSchedule?: boolean } | undefined;
   const basePath = state?.status === "completed" ? "/completed-leads" : "/pending-leads";
@@ -226,7 +232,7 @@ export default function LeadDetails() {
 
   const handleComplete = async (completionStage: string) => {
     if (!token || !lead) return;
-    const statusMap: Record<string, number> = { Paid: 8, Closed: 9, Lost: 10 };
+    const statusMap: Record<string, number> = { Closed: 9, Lost: 10 };
     const stageVal = statusMap[completionStage];
     if (stageVal) {
       try {
@@ -237,6 +243,23 @@ export default function LeadDetails() {
       } catch { showToast("Failed to update lead", "error"); }
     }
   };
+
+  const handleMoveToPending = async () => {
+    if (!token || !lead) return;
+    if (!window.confirm("Move this lead back to Pending? This will revert the status to Contacted.")) return;
+    setIsUpdatingStatus(true);
+    try {
+      await apiService.updateLeadStatus(token, lead.id, 2);
+      setLead({ ...lead, status: 2 });
+      showToast("Lead moved back to Pending");
+    } catch { showToast("Failed to update lead", "error"); }
+    finally { setIsUpdatingStatus(false); }
+  };
+
+  function handleDownloadPdf() {
+    if (!wizardData) return;
+    generateLeadPdf(wizardData);
+  }
 
   function addNote() {
     if (!noteText.trim() || !token || !lead) return;
@@ -278,31 +301,48 @@ export default function LeadDetails() {
     } catch { showToast("Failed to set follow-up", "error"); }
   };
 
-  const handleCompleteFollowUp = async () => {
-    if (!token || !lead || !completingFollowUp) return;
+  const refreshAfterComplete = async () => {
+    if (!token || !lead) return;
     try {
-      const data: any = { outcome: completeOutcome, notes: completeNotes || null };
-      if (completeOutcome === 3 && rescheduleDate) {
-        data.nextScheduledFor = `${rescheduleDate}T${rescheduleTime || "10:00"}:00`;
-      }
-      await apiService.completeFollowUp(token, lead.id, completingFollowUp.id, data);
-      // Refresh follow-ups
       const fus = await apiService.getLeadFollowUps(token, lead.id).catch(() => []);
       setFollowUps(Array.isArray(fus) ? fus : []);
-      // Refresh lead to get updated followUpDate
       const updatedLead = await apiService.getLead(token, lead.id);
       setLead(updatedLead);
-      // Refresh activities
       const acts = await apiService.getLeadActivities(token, lead.id).catch(() => []);
       setActivities(Array.isArray(acts) ? acts : []);
       setShowCompleteModal(false);
       setCompletingFollowUp(null);
-      setCompleteOutcome(1);
-      setCompleteNotes("");
-      setRescheduleDate("");
-      setRescheduleTime("");
       showToast("Follow-up completed");
-    } catch { showToast("Failed to complete follow-up", "error"); }
+    } catch {       showToast("Failed to refresh lead data", "error"); }
+  };
+
+  const startEditProperty = () => {
+    if (!wizardData) return;
+    setEditPropertyValues({
+      propertyCategory: wizardData.propertyCategory || "",
+      bhkConfiguration: wizardData.bhkConfiguration || "",
+      floorPreference: wizardData.floorPreference || "",
+      facingPreference: wizardData.facingPreference || "",
+      requiredTower: wizardData.requiredTower || "",
+      parkingRequired: wizardData.parkingRequired || "",
+    });
+    setEditingProperty(true);
+  };
+
+  const saveProperty = async () => {
+    if (!token || !lead) return;
+    setSavingProperty(true);
+    try {
+      const merged = { ...(wizardData || {}), ...editPropertyValues };
+      Object.keys(merged).forEach((k) => {
+        if (merged[k] === "" || merged[k] === null || merged[k] === undefined) delete merged[k];
+      });
+      await apiService.updateLeadWizardData(token, lead.id, merged);
+      setLead({ ...lead, wizardData: JSON.stringify(merged) });
+      setEditingProperty(false);
+      showToast("Property requirements updated");
+    } catch { showToast("Failed to update", "error"); }
+    setSavingProperty(false);
   };
 
   const timelineEntries: TimelineEntry[] = [];
@@ -370,13 +410,13 @@ export default function LeadDetails() {
   }
 
   const stageStr = LeadStatusLabels[lead.status as keyof typeof LeadStatusLabels] || `Status ${lead.status}`;
-  const isCompleted = lead.status >= 8;
+  const isCompleted = normalizeStatus(lead.status) >= 8;
   const createdDate = lead.createdAt ? new Date(lead.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
   const daysSinceCreation = lead.createdAt ? Math.floor((Date.now() - new Date(lead.createdAt).getTime()) / 86400000) : 0;
   const wizardData = parseWizardData(lead.wizardData);
 
   const contactFields = ["fullName", "contactNumber", "whatsappNumber", "emailAddress", "currentResidenceArea", "enquiryChannel", "dateOfEnquiry", "leadCategory", "occupationType"];
-  const propertyFields = ["propertyCategory", "bhkConfiguration", "floorPreference", "facingPreference", "parkingRequired"];
+  const propertyFields = ["propertyCategory", "bhkConfiguration", "floorPreference", "facingPreference", "requiredTower", "parkingRequired"];
   const timelineFields = ["expectedMoveInDate", "visitStatus", "postVisitFeedback", "dealStatus", "remarks"];
 
   const renderSection = (icon: React.ReactNode, title: string, keys: string[]) => {
@@ -409,7 +449,7 @@ export default function LeadDetails() {
 
       {/* Call Modal */}
       {showCallModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShowCallModal(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-4">
               <PhoneCall size={28} className="text-blue-500" />
@@ -456,7 +496,7 @@ export default function LeadDetails() {
 
       {/* Visit Details Modal */}
       {viewVisitDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setViewVisitDetails(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
               <div className="flex items-center gap-2">
@@ -550,8 +590,8 @@ export default function LeadDetails() {
       )}
 
       {/* Follow-up Picker Modal */}
-      {showFollowUpPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShowFollowUpPicker(false)}>
+      {!isCompleted && showFollowUpPicker && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-gray-900 mb-1">Set Follow-up Reminder</h3>
             <p className="text-sm text-gray-500 mb-4">Choose date and time for the next follow-up.</p>
@@ -577,95 +617,14 @@ export default function LeadDetails() {
       )}
 
       {/* Complete Follow-up Modal */}
-      {showCompleteModal && completingFollowUp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setShowCompleteModal(false); setCompletingFollowUp(null); setCompleteOutcome(1); setCompleteNotes(""); setRescheduleDate(""); setRescheduleTime(""); }}>
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">Follow-up Feedback</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              Scheduled for {new Date(completingFollowUp.scheduledFor).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-            </p>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-2">Did you call the lead?</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => { setCompleteOutcome(1); setCompleteNotes(""); }}
-                    className={`flex items-center gap-2 px-3 py-3 rounded-lg border-2 text-sm font-medium transition-all ${completeOutcome === 1 ? "border-green-400 bg-green-50 text-green-700" : "border-gray-200 text-gray-500 hover:border-gray-300"}`}>
-                    <Phone size={16} /> Called
-                  </button>
-                  <button onClick={() => { setCompleteOutcome(4); setCompleteNotes(""); }}
-                    className={`flex items-center gap-2 px-3 py-3 rounded-lg border-2 text-sm font-medium transition-all ${completeOutcome === 4 ? "border-red-400 bg-red-50 text-red-700" : "border-gray-200 text-gray-500 hover:border-gray-300"}`}>
-                    <PhoneOff size={16} /> Not Called
-                  </button>
-                </div>
-              </div>
-
-              {completeOutcome === 1 && (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-3 space-y-2">
-                  <label className="text-xs font-medium text-green-700">Call Remarks</label>
-                  <textarea value={completeNotes} onChange={(e) => setCompleteNotes(e.target.value)}
-                    placeholder="What was discussed? Client's feedback, interests, concerns..."
-                    className="w-full border border-green-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 resize-none" rows={3} />
-                </div>
-              )}
-
-              {completeOutcome === 4 && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-3 space-y-2">
-                  <label className="text-xs font-medium text-red-700">Reason for not calling</label>
-                  <select value={completeNotes} onChange={(e) => setCompleteNotes(e.target.value)}
-                    className="w-full border border-red-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 bg-white">
-                    <option value="">Select reason...</option>
-                    <option value="Busy — client was busy">Busy — client was busy</option>
-                    <option value="Switched Off — phone was switched off">Switched Off — phone was switched off</option>
-                    <option value="Wrong Number — unable to reach">Wrong Number — unable to reach</option>
-                    <option value="Not Interested — client not interested">Not Interested — client not interested</option>
-                    <option value="Client Rejected — declined the offer">Client Rejected — declined the offer</option>
-                    <option value="Could Not Connect — network issues">Could Not Connect — network issues</option>
-                    <option value="Postponed — client asked to call later">Postponed — client asked to call later</option>
-                    <option value="Other">Other</option>
-                  </select>
-                  {completeNotes === "Other" && (
-                    <textarea value={completeNotes} onChange={(e) => setCompleteNotes(e.target.value)}
-                      placeholder="Specify the reason..."
-                      className="w-full border border-red-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 resize-none" rows={2} />
-                  )}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button onClick={() => { setCompleteOutcome(2); setCompleteNotes("No Answer"); }}
-                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border-2 text-xs font-medium transition-all ${completeOutcome === 2 ? "border-orange-400 bg-orange-50 text-orange-700" : "border-gray-200 text-gray-400 hover:border-gray-300"}`}>
-                  <PhoneOff size={13} /> No Answer
-                </button>
-                <button onClick={() => { setCompleteOutcome(3); setCompleteNotes(""); }}
-                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border-2 text-xs font-medium transition-all ${completeOutcome === 3 ? "border-purple-400 bg-purple-50 text-purple-700" : "border-gray-200 text-gray-400 hover:border-gray-300"}`}>
-                  <RefreshCw size={13} /> Reschedule
-                </button>
-              </div>
-
-              {completeOutcome === 3 && (
-                <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 space-y-2">
-                  <label className="text-xs font-medium text-purple-700">Reschedule to:</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input type="date" value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)}
-                      className="border border-purple-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
-                    <input type="time" value={rescheduleTime} onChange={(e) => setRescheduleTime(e.target.value)}
-                      className="border border-purple-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
-                  </div>
-                </div>
-              )}
-
-              <div className="flex gap-2 pt-2">
-                <button onClick={() => { setShowCompleteModal(false); setCompletingFollowUp(null); setCompleteOutcome(1); setCompleteNotes(""); }}
-                  className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">Cancel</button>
-                <button onClick={handleCompleteFollowUp} disabled={completeOutcome === 3 && !rescheduleDate}
-                  className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 disabled:opacity-50 transition-colors">
-                  {completeOutcome === 3 ? "Reschedule" : "Submit Feedback"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <CompleteFollowUpModal
+        isOpen={showCompleteModal && !!completingFollowUp}
+        leadId={lead.id}
+        followUpId={completingFollowUp?.id ?? 0}
+        scheduledFor={completingFollowUp?.scheduledFor ?? ""}
+        onClose={() => { setShowCompleteModal(false); setCompletingFollowUp(null); }}
+        onComplete={refreshAfterComplete}
+      />
 
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-sm text-gray-500">
@@ -681,7 +640,16 @@ export default function LeadDetails() {
         <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors group">
           <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform" /> Back
         </button>
-        {!isCompleted && (
+        {wizardData && (
+          <button onClick={handleDownloadPdf} className="flex items-center gap-2 px-4 py-2 border border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300 text-sm font-medium rounded-lg transition-colors">
+            <FileDown size={16} /> Download PDF
+          </button>
+        )}
+        {isCompleted ? (
+          <button onClick={handleMoveToPending} disabled={isUpdatingStatus} className="flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-colors shadow-sm shadow-amber-500/20 disabled:opacity-50">
+            {isUpdatingStatus ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Move to Pending
+          </button>
+        ) : (
           <button onClick={() => setModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors shadow-sm shadow-blue-500/20">
             <CheckCircle size={16} /> Complete Lead
           </button>
@@ -753,7 +721,7 @@ export default function LeadDetails() {
       </div>
 
       {/* ── Site Visit Details ── */}
-      {(wizardData?.visitStatus === "scheduled" || wizardData?.visitStatus === "not_required" || siteVisits.length > 0) && (() => {
+      {!isCompleted && (wizardData?.visitStatus === "scheduled" || wizardData?.visitStatus === "not_required" || siteVisits.length > 0) && (() => {
         const normStatus = (s: any) => { const n = Number(s); return isNaN(n) ? String(s) : n; };
         const isPending = (wizardData?.visitStatus === "scheduled") && !siteVisits.some((s: any) => { const st = normStatus(s.status); return st === 1 || st === 2 || st === 3 || st === "Scheduled" || st === "Assigned" || st === "InProgress"; });
         const isNotRequiredNoVisits = wizardData?.visitStatus === "not_required" && siteVisits.length === 0;
@@ -851,7 +819,7 @@ export default function LeadDetails() {
         <div className="lg:col-span-2 space-y-5">
 
           {/* Quick Actions */}
-          <Card title="Quick Actions">
+          {!isCompleted && <Card title="Quick Actions">
             <div className="grid grid-cols-4 gap-2">
               <button onClick={() => sendDocument("brochure")} disabled={sendingDoc === "brochure"} className="p-3 border border-gray-200 rounded-xl text-left hover:border-emerald-300 hover:bg-emerald-50 transition-all disabled:opacity-50 group">
                 <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
@@ -875,13 +843,100 @@ export default function LeadDetails() {
                 <p className="text-sm font-medium text-gray-900 flex items-center gap-2"><PhoneCall size={16} className="text-gray-400 group-hover:scale-110 transition-transform" /> Call Customer</p>
               </button>
             </div>
-          </Card>
+          </Card>}
 
           {/* Wizard Data Sections */}
           {wizardData ? (
             <div className="space-y-5">
               {renderSection(<User size={16} />, "Personal & Contact Details", contactFields)}
-              {renderSection(<Home size={16} />, "Property Requirement", propertyFields)}
+
+              {/* Property Requirement — with edit mode */}
+              {(() => {
+                const hasAny = propertyFields.some((k) => wizardData[k] !== null && wizardData[k] !== undefined && wizardData[k] !== "");
+                if (!hasAny && !editingProperty) return null;
+
+                const vals = editingProperty ? editPropertyValues : wizardData;
+                const cat = vals.propertyCategory || "";
+
+                const bhkOpts = cat === "commercial" ? [] : cat ? [{ value: "2bhk", label: "2BHK" }, { value: "3bhk", label: "3BHK" }, { value: "4bhk", label: "4BHK" }] : [];
+                const floorOpts = cat === "commercial"
+                  ? [{ value: "ground", label: "Ground" }, { value: "1st", label: "1st" }]
+                  : cat ? [{ value: "ground", label: "Ground" }, { value: "1st", label: "1st" }, { value: "2nd", label: "2nd" }, { value: "3rd", label: "3rd" }, { value: "4th", label: "4th" }, { value: "5th", label: "5th" }, { value: "6th", label: "6th" }, { value: "any", label: "Any" }] : [];
+                const parkingOpts = getParkingOptions(cat, vals.bhkConfiguration);
+                const towerOpts = ["A", "B", "C", "D", "E", "any"];
+
+                const EditSelect = ({ fieldKey, options, placeholder }: { fieldKey: string; options: { value: string; label: string }[]; placeholder?: string }) => (
+                  <div className="flex items-center justify-between py-2.5 border-b border-blue-50/60 last:border-0">
+                    <span className="text-sm text-gray-500">{LABEL_MAP[fieldKey] || fieldKey}</span>
+                    <select
+                      value={editPropertyValues[fieldKey] || ""}
+                      onChange={(e) => setEditPropertyValues((p) => ({ ...p, [fieldKey]: e.target.value }))}
+                      className="text-sm font-medium text-gray-900 bg-transparent border border-gray-200 rounded-lg px-3 py-1.5 text-right focus:outline-none focus:border-[#367EC1] focus:ring-1 focus:ring-[#367EC1] appearance-none cursor-pointer max-w-[180px]"
+                    >
+                      <option value="">{placeholder || "Select"}</option>
+                      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                );
+
+                return (
+                  <Card title="Property Requirement">
+                    <div className="space-y-0">
+                      {editingProperty ? (
+                        <>
+                          <EditSelect fieldKey="propertyCategory" options={[{ value: "residential", label: "Residential" }, { value: "commercial", label: "Commercial" }]} placeholder="Select Category" />
+                          {cat && <EditSelect fieldKey="bhkConfiguration" options={bhkOpts} placeholder="Select Config" />}
+                          {cat && <EditSelect fieldKey="floorPreference" options={floorOpts} placeholder="Select Floor" />}
+                          <EditSelect fieldKey="facingPreference" options={[{ value: "north", label: "North" }, { value: "south", label: "South" }, { value: "east", label: "East" }, { value: "west", label: "West" }, { value: "any", label: "Any" }]} placeholder="Select Facing" />
+                          {cat && (
+                            <div className="py-2.5 border-b border-blue-50/60">
+                              <span className="text-sm text-gray-500 block mb-2">Required Tower</span>
+                              <div className="flex flex-wrap gap-2">
+                                {towerOpts.map((t) => {
+                                  const selected = (editPropertyValues.requiredTower || "").toLowerCase() === t.toLowerCase();
+                                  return (
+                                    <button key={t} type="button" onClick={() => setEditPropertyValues((p) => ({ ...p, requiredTower: selected ? "" : t }))}
+                                      className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${selected ? "bg-[#367EC1] text-white border-[#367EC1]" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`}>
+                                      {t === "any" ? "Any" : `Tower ${t}`}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                          <EditSelect fieldKey="parkingRequired" options={parkingOpts} placeholder="Select Parking" />
+
+                          <div className="flex items-center gap-2 pt-3">
+                            <button onClick={saveProperty} disabled={savingProperty}
+                              className="flex items-center gap-1.5 px-4 py-2 bg-[#367EC1] text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50">
+                              {savingProperty ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                              {savingProperty ? "Saving..." : "Save Changes"}
+                            </button>
+                            <button onClick={() => setEditingProperty(false)}
+                              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                              <XCircle size={14} />
+                              Cancel
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {propertyFields.map((k) => wizardData[k] !== null && wizardData[k] !== undefined && wizardData[k] !== "" ? (
+                            <WizardFieldRow key={k} fieldKey={k} value={wizardData[k]} />
+                          ) : null)}
+                          <div className="pt-2 flex justify-end">
+                            <button onClick={startEditProperty}
+                              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#367EC1] hover:bg-blue-50 rounded-lg transition-colors">
+                              <Pencil size={14} />
+                              Edit
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </Card>
+                );
+              })()}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -933,7 +988,7 @@ export default function LeadDetails() {
           </Card>
 
           {/* Follow-up Card */}
-          <Card title="Follow-up">
+          {!isCompleted && <Card title="Follow-up">
             <div className="space-y-3">
               {(() => {
                 const fuDate = lead.followUpDate || wizardData?.followUpDate;
@@ -1036,7 +1091,7 @@ export default function LeadDetails() {
                 );
               })()}
             </div>
-          </Card>
+          </Card>}
 
           {wizardData && renderSection(<Calendar size={16} />, "Timeline & Status", timelineFields)}
 
@@ -1106,6 +1161,8 @@ export default function LeadDetails() {
                       icon = <User size={12} className="text-cyan-600" />; iconBg = "bg-cyan-100";
                     } else if (lowerAction.includes("deleted")) {
                       icon = <AlertTriangle size={12} className="text-red-600" />; iconBg = "bg-red-100";
+                    } else if (lowerAction.includes("property requirement")) {
+                      icon = <Home size={12} className="text-[#367EC1]" />; iconBg = "bg-blue-100";
                     } else {
                       icon = <Clock size={12} className="text-gray-500" />; iconBg = "bg-gray-100";
                     }

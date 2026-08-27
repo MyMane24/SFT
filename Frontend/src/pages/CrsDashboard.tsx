@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 import {
   Users, Clock, CheckCircle, TrendingUp,
   Globe, MessageCircle, Phone, Share2, Footprints,
-  CalendarCheck, Flame, Sun, Home, ChevronRight, FileText, BarChart3, Loader2,
+  CalendarCheck, Flame, Sun, Home, ChevronRight, FileText, BarChart3, Loader2, Eye,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { ActionCard } from "../components/dashboard/DashboardCards";
 import { DraftsSection } from "../components/dashboard/DraftsSection";
+import { CompleteFollowUpModal } from "../components/leads/CompleteFollowUpModal";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
 import { normalizeStatus } from "../utils/normalizeStatus";
@@ -67,11 +68,15 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [data, setData] = useState({ total: 0, pending: 0, completed: 0, newToday: 0, followUps: 0, siteVisits: 0, hotLeads: 0, warmLeads: 0, sources: { website: 0, whatsapp: 0, telephony: 0, social: 0, walkin: 0 } });
-  const [followUpLeads, setFollowUpLeads] = useState<{ id: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; status: number }[]>([]);
-  const [overdueFollowUpLeads, setOverdueFollowUpLeads] = useState<{ id: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; status: number }[]>([]);
+  const [followUpLeads, setFollowUpLeads] = useState<{ id: number; followUpId: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; scheduledFor: string; status: number }[]>([]);
+  const [overdueFollowUpLeads, setOverdueFollowUpLeads] = useState<{ id: number; followUpId: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; scheduledFor: string; status: number }[]>([]);
   const [overdueCount, setOverdueCount] = useState(0);
   const [reportLoading, setReportLoading] = useState<string | null>(null);
   const [reportPreview, setReportPreview] = useState<{ url: string; fileName: string; period: string } | null>(null);
+  const [completeModalOpen, setCompleteModalOpen] = useState(false);
+  const [completeModalLeadId, setCompleteModalLeadId] = useState(0);
+  const [completeModalFollowUpId, setCompleteModalFollowUpId] = useState(0);
+  const [completeModalScheduledFor, setCompleteModalScheduledFor] = useState("");
 
   const handleGenerateReport = async (period: "today" | "weekly" | "monthly") => {
     if (!token) return;
@@ -103,7 +108,7 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       const arr = Array.isArray(leads) ? leads : [];
       const total = arr.length;
       const pending = arr.filter(l => normalizeStatus(l.status) < 8).length;
-      const completed = arr.filter(l => normalizeStatus(l.status) >= 8).length;
+      const completed = arr.filter(l => { const s = normalizeStatus(l.status); return s >= 8 && s !== 11; }).length;
       const today = new Date().toDateString();
       const newToday = arr.filter(l => l.createdAt && new Date(l.createdAt).toDateString() === today).length;
       const sources = { website: 0, whatsapp: 0, telephony: 0, social: 0, walkin: 0 };
@@ -139,6 +144,25 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
     });
     return () => controller.abort();
   }, [token]);
+
+  function refreshFollowUps() {
+    if (!token) return;
+    const base = import.meta.env.VITE_API_URL ?? "http://localhost:5080";
+    fetch(`${base}/api/Dashboard/summary`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then(r => r.json()).then((d: any) => {
+      setFollowUpLeads(d.followUpLeads ?? []);
+      setOverdueFollowUpLeads(d.overdueFollowUpLeads ?? []);
+      setOverdueCount(d.overdueFollowUps ?? 0);
+    }).catch(() => {});
+  }
+
+  function openCompleteModal(leadId: number, followUpId: number, scheduledFor: string) {
+    setCompleteModalLeadId(leadId);
+    setCompleteModalFollowUpId(followUpId);
+    setCompleteModalScheduledFor(scheduledFor);
+    setCompleteModalOpen(true);
+  }
 
   return (
     <div className="space-y-8">
@@ -176,18 +200,27 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
             <h4 className="text-sm font-semibold text-gray-700 mb-3">Follow Ups Due</h4>
             <div className="space-y-2">
               {followUpLeads.map((lead) => (
-                <div key={lead.id} onClick={() => navigate(`/lead/${lead.id}`)}
-                  className="flex items-center justify-between p-3 rounded-lg bg-blue-50 border border-blue-100 cursor-pointer hover:bg-blue-100 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-blue-200 flex items-center justify-center text-[13px] font-bold text-blue-700">
+                <div key={`${lead.id}-${lead.followUpId}`}
+                  className="flex items-center justify-between p-3 rounded-lg bg-blue-50 border border-blue-100 transition-colors">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-blue-200 flex items-center justify-center text-[13px] font-bold text-blue-700 shrink-0">
                       {lead.name?.charAt(0)?.toUpperCase() || "?"}
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{lead.name}</p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{lead.name}</p>
                       <p className="text-xs text-gray-500">{lead.leadNumber} · {lead.mobileNumber}</p>
                     </div>
                   </div>
-                  <ChevronRight size={16} className="text-gray-400" />
+                  <div className="flex items-center gap-2 shrink-0 ml-2">
+                    <button onClick={() => navigate(`/lead/${lead.id}`)}
+                      className="p-2 rounded-lg text-blue-600 hover:bg-blue-100 transition-colors" title="View Lead">
+                      <Eye size={18} />
+                    </button>
+                    <button onClick={() => openCompleteModal(lead.id, lead.followUpId, lead.scheduledFor)}
+                      className="p-2 rounded-lg text-green-600 hover:bg-green-100 transition-colors" title="Complete Follow-up">
+                      <CheckCircle size={18} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -198,18 +231,27 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
             <h4 className="text-sm font-semibold text-red-700 mb-3">Overdue Follow-ups</h4>
             <div className="space-y-2">
               {overdueFollowUpLeads.map((lead) => (
-                <div key={lead.id} onClick={() => navigate(`/lead/${lead.id}`)}
-                  className="flex items-center justify-between p-3 rounded-lg bg-red-50 border border-red-200 cursor-pointer hover:bg-red-100 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-red-200 flex items-center justify-center text-[13px] font-bold text-red-700">
+                <div key={`${lead.id}-${lead.followUpId}`}
+                  className="flex items-center justify-between p-3 rounded-lg bg-red-50 border border-red-200 transition-colors">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-red-200 flex items-center justify-center text-[13px] font-bold text-red-700 shrink-0">
                       {lead.name?.charAt(0)?.toUpperCase() || "?"}
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{lead.name}</p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{lead.name}</p>
                       <p className="text-xs text-gray-500">{lead.leadNumber} · Due {lead.followUpDate ? new Date(lead.followUpDate).toLocaleDateString("en-IN") : "N/A"}</p>
                     </div>
                   </div>
-                  <ChevronRight size={16} className="text-gray-400" />
+                  <div className="flex items-center gap-2 shrink-0 ml-2">
+                    <button onClick={() => navigate(`/lead/${lead.id}`)}
+                      className="p-2 rounded-lg text-blue-600 hover:bg-blue-100 transition-colors" title="View Lead">
+                      <Eye size={18} />
+                    </button>
+                    <button onClick={() => openCompleteModal(lead.id, lead.followUpId, lead.scheduledFor)}
+                      className="p-2 rounded-lg text-green-600 hover:bg-green-100 transition-colors" title="Complete Follow-up">
+                      <CheckCircle size={18} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -268,7 +310,7 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
 
       {/* Report Preview Modal */}
       {reportPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => { URL.revokeObjectURL(reportPreview.url); setReportPreview(null); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
               <h3 className="text-lg font-semibold text-gray-900">{reportPreview.period === "today" ? "Today's" : reportPreview.period === "weekly" ? "Weekly" : "Monthly"} Report Preview</h3>
@@ -287,6 +329,15 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
           </div>
         </div>
       )}
+
+      <CompleteFollowUpModal
+        isOpen={completeModalOpen}
+        leadId={completeModalLeadId}
+        followUpId={completeModalFollowUpId}
+        scheduledFor={completeModalScheduledFor}
+        onClose={() => setCompleteModalOpen(false)}
+        onComplete={refreshFollowUps}
+      />
     </div>
   );
 }

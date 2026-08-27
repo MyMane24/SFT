@@ -47,7 +47,7 @@ export function CRSSubmitDialog({ completion, onConfirm, onCancel, onEditField }
       aria-modal="true"
       aria-labelledby="submit-dialog-title"
     >
-      <div className="absolute inset-0 bg-black/40" onClick={onCancel} aria-hidden="true" />
+      <div className="absolute inset-0 bg-black/40" aria-hidden="true" />
       <div
         ref={dialogRef}
         className="relative bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-md mx-4 overflow-hidden"

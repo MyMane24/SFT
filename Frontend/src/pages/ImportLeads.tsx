@@ -14,6 +14,15 @@ interface PreviewRow {
     quality?: string;
     sourceChannel?: string;
     notes?: string;
+    propertyCategory?: string;
+    bhkConfiguration?: string;
+    floorPreference?: string;
+    facingPreference?: string;
+    requiredTower?: string;
+    parkingRequired?: string;
+    occupationType?: string;
+    expectedMoveInDate?: string;
+    remarks?: string;
   };
   status: "valid" | "duplicate" | "error";
   existingLeadId?: number;
@@ -61,8 +70,8 @@ export default function ImportLeads() {
     const file = e.target.files?.[0];
     if (!file) return;
     const ext = file.name.split(".").pop()?.toLowerCase();
-    if (ext !== "csv" && ext !== "xlsx") {
-      showToast("Only CSV and XLSX files are supported");
+    if (!["csv", "tsv", "txt", "xlsx", "xlsm", "xlsb"].includes(ext || "")) {
+      showToast("Supported formats: CSV, TSV, TXT, XLSX, XLSM, XLSB");
       return;
     }
     setSelectedFile(file);
@@ -237,8 +246,8 @@ export default function ImportLeads() {
                 const file = e.dataTransfer.files[0];
                 if (file) {
                   const ext = file.name.split(".").pop()?.toLowerCase();
-                  if (ext !== "csv" && ext !== "xlsx") {
-                    showToast("Only CSV and XLSX files are supported");
+                  if (!["csv", "tsv", "txt", "xlsx", "xlsm", "xlsb"].includes(ext || "")) {
+                    showToast("Supported formats: CSV, TSV, TXT, XLSX, XLSM, XLSB");
                     return;
                   }
                   setSelectedFile(file);
@@ -255,7 +264,7 @@ export default function ImportLeads() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".csv,.xlsx"
+                accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xlsb"
                 className="hidden"
                 onChange={handleFileSelect}
               />
@@ -284,7 +293,7 @@ export default function ImportLeads() {
                     Drop your file here or click to browse
                   </p>
                   <p className="text-sm text-gray-500 mt-2">
-                    Supports CSV and Excel (.xlsx) files
+                    Supports CSV, TSV, TXT, Excel (.xlsx, .xlsm) files
                   </p>
                 </>
               )}
@@ -386,6 +395,10 @@ export default function ImportLeads() {
                       <th className="px-4 py-3 text-left font-semibold text-gray-600">Mobile</th>
                       <th className="px-4 py-3 text-left font-semibold text-gray-600">Email</th>
                       <th className="px-4 py-3 text-left font-semibold text-gray-600">City</th>
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600">Category</th>
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600">BHK</th>
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600">Tower</th>
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600">Move-In</th>
                       <th className="px-4 py-3 text-left font-semibold text-gray-600">Source</th>
                       <th className="px-4 py-3 text-left font-semibold text-gray-600">Status</th>
                       {preview.duplicateRows > 0 && (
@@ -410,6 +423,10 @@ export default function ImportLeads() {
                         <td className="px-4 py-3 text-gray-700">{row.data.mobileNumber || "—"}</td>
                         <td className="px-4 py-3 text-gray-500">{row.data.email || "—"}</td>
                         <td className="px-4 py-3 text-gray-500">{row.data.city || "—"}</td>
+                        <td className="px-4 py-3 text-gray-500 capitalize">{row.data.propertyCategory || "—"}</td>
+                        <td className="px-4 py-3 text-gray-500 uppercase">{row.data.bhkConfiguration || "—"}</td>
+                        <td className="px-4 py-3 text-gray-500 uppercase">{row.data.requiredTower || "—"}</td>
+                        <td className="px-4 py-3 text-gray-500 capitalize">{row.data.expectedMoveInDate?.replace(/_/g, " ") || "—"}</td>
                         <td className="px-4 py-3 text-gray-500">{row.data.sourceChannel || "—"}</td>
                         <td className="px-4 py-3">
                           {row.status === "valid" && (

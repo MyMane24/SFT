@@ -187,16 +187,38 @@ public class WhatsAppSendController : ControllerBase
             var phone = PhoneNormalizer.Normalize(lead.MobileNumber);
 
             var bodyParams = dto.Params
-                .Select(p => (p.Key, p.Value))
+                .Select(p => (p.Key, p.Value == "{{lead_name}}" ? lead.Name : p.Value))
                 .ToList();
 
             try
             {
-                var waMessageId = await _whatsAppService.SendTemplateWithTextParamsAsync(
-                    phone,
-                    dto.TemplateName,
-                    "en",
-                    bodyParams);
+                string waMessageId;
+
+                var isDocumentTemplate = dto.TemplateName is "send_brochure" or "send_rera1";
+
+                if (isDocumentTemplate)
+                {
+                    var docUrl = dto.TemplateName switch
+                    {
+                        "send_brochure" => _config["LeadDocuments:BrochureUrl"],
+                        "send_rera1" => _config["LeadDocuments:ReraDocumentUrl"],
+                        _ => null
+                    };
+                    var docName = dto.TemplateName switch
+                    {
+                        "send_brochure" => "SF_Towers_Brochure.pdf",
+                        "send_rera1" => "RERA_Document.pdf",
+                        _ => "Document.pdf"
+                    };
+                    waMessageId = await _whatsAppService.SendTemplateMessageAsync(
+                        phone, dto.TemplateName, "en",
+                        lead.Name, docUrl, docName);
+                }
+                else
+                {
+                    waMessageId = await _whatsAppService.SendTemplateWithTextParamsAsync(
+                        phone, dto.TemplateName, "en", bodyParams);
+                }
 
                 _db.WhatsAppMessages.Add(new WhatsAppMessage
                 {

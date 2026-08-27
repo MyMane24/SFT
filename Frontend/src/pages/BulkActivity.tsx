@@ -3,15 +3,16 @@ import { useNavigate } from "react-router-dom";
 import {
   Search, X, CheckCircle, Send, ChevronLeft, ChevronRight,
   Filter, MessageCircle, AlertTriangle, Loader2, ArrowLeft,
+  Users, CheckSquare, Square, RotateCcw, Trash2, FileDown,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
+import { normalizeStatus } from "../utils/normalizeStatus";
 import {
   WHATSAPP_TEMPLATES,
   getTemplateByName,
-  resolveTemplateParams,
-  WhatsAppTemplate,
 } from "../config/whatsappTemplates";
+import { generateBulkLeadsPdf } from "../utils/generateBulkLeadsPdf";
 
 interface LeadRow {
   id: number;
@@ -35,45 +36,70 @@ interface LeadRow {
 const STATUS_LABELS: Record<number, string> = {
   1: "New Lead", 2: "Contacted", 3: "Interested",
   4: "Site Visit Scheduled", 5: "Visit Completed", 6: "Negotiation",
+  11: "Unqualified",
 };
-const STATUS_COLORS: Record<number, string> = {
-  1: "bg-blue-50 text-blue-700", 2: "bg-cyan-50 text-cyan-700",
-  3: "bg-green-50 text-green-700", 4: "bg-purple-50 text-purple-700",
-  5: "bg-teal-50 text-teal-700", 6: "bg-orange-50 text-orange-700",
+const STATUS_DOT: Record<number, string> = {
+  1: "bg-blue-500", 2: "bg-cyan-500", 3: "bg-green-500",
+  4: "bg-purple-500", 5: "bg-teal-500", 6: "bg-orange-500",
+  11: "bg-gray-400",
+};
+const STATUS_BG: Record<number, string> = {
+  1: "bg-blue-50 text-blue-700 ring-1 ring-blue-200/60",
+  2: "bg-cyan-50 text-cyan-700 ring-1 ring-cyan-200/60",
+  3: "bg-green-50 text-green-700 ring-1 ring-green-200/60",
+  4: "bg-purple-50 text-purple-700 ring-1 ring-purple-200/60",
+  5: "bg-teal-50 text-teal-700 ring-1 ring-teal-200/60",
+  6: "bg-orange-50 text-orange-700 ring-1 ring-orange-200/60",
+  11: "bg-gray-50 text-gray-500 ring-1 ring-gray-200/60",
 };
 const QUALITY_LABELS: Record<number, string> = { 1: "Cold", 2: "Warm", 3: "Hot" };
-const QUALITY_COLORS: Record<number, string> = {
-  1: "bg-blue-50 text-blue-600", 2: "bg-amber-50 text-amber-600", 3: "bg-red-50 text-red-600",
+const QUALITY_BG: Record<number, string> = {
+  1: "bg-slate-100 text-slate-600",
+  2: "bg-amber-50 text-amber-700",
+  3: "bg-red-50 text-red-600",
 };
-const LEAD_TYPE_LABELS: Record<number, string> = { 1: "Owner", 2: "Buyer", 3: "Tenant" };
-const REQ_TYPE_LABELS: Record<number, string> = { 1: "Rental", 2: "Purchase", 3: "Commercial" };
+
+function numKey(val: unknown): number { return normalizeStatus(val); }
+const QUALITY_MAP: Record<string, number> = { Cold: 1, Warm: 2, Hot: 3 };
+
+function toNum(val: unknown, map: Record<string, number>): number {
+  if (typeof val === "number") return val;
+  if (typeof val === "string") return map[val] ?? -1;
+  return -1;
+}
 
 const PAGE_SIZE = 20;
 
 type FilterState = {
   search: string;
-  status: string;
-  quality: string;
+  status: string[];
+  quality: string[];
   city: string;
-  bhk: string;
-  sourceChannel: string;
-  leadType: string;
-  requirementType: string;
-  tower: string;
-  floor: string;
-  moveIn: string;
-  occupation: string;
+  bhk: string[];
+  sourceChannel: string[];
+  tower: string[];
+  floor: string[];
+  moveIn: string[];
+  occupation: string[];
 };
 
 const EMPTY_FILTERS: FilterState = {
-  search: "", status: "", quality: "", city: "", bhk: "",
-  sourceChannel: "", leadType: "", requirementType: "",
-  tower: "", floor: "", moveIn: "", occupation: "",
+  search: "", status: [], quality: [], city: "",
+  bhk: [], sourceChannel: [], tower: [], floor: [], moveIn: [], occupation: [],
 };
 
 function parseWizardData(raw: string | null): Record<string, any> {
   if (!raw) return {};
   try { return JSON.parse(raw); } catch { return {}; }
+}
+
+function safeStr(val: unknown): string {
+  if (val === null || val === undefined) return "";
+  if (typeof val === "object" && "area" in val && "unit" in val) {
+    const obj = val as { area: string; unit: string };
+    return obj.area ? `${obj.area} ${obj.unit}` : "";
+  }
+  return String(val);
 }
 
 export default function BulkActivity() {
@@ -87,14 +113,16 @@ export default function BulkActivity() {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [page, setPage] = useState(1);
 
-  // Template state
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [templateParams, setTemplateParams] = useState<Record<string, string>>({});
 
-  // Send state
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number; total: number; results: any[] } | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const loadLeads = useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
@@ -115,85 +143,55 @@ export default function BulkActivity() {
     return () => c.abort();
   }, [loadLeads]);
 
-  // Parse wizard data once for filtering
   const leadsWithWizard = useMemo(() => {
-    return leads.map((l) => ({
-      ...l,
-      _wizard: parseWizardData(l.wizardData),
-    }));
+    return leads.map((l) => ({ ...l, _wizard: parseWizardData(l.wizardData) }));
   }, [leads]);
 
-  // Apply filters
   const filtered = useMemo(() => {
     return leadsWithWizard.filter((l) => {
       if (filters.search) {
         const q = filters.search.toLowerCase();
         if (!l.name.toLowerCase().includes(q) && !l.mobileNumber.includes(q) && !(l.leadNumber || "").toLowerCase().includes(q)) return false;
       }
-      if (filters.status && l.status !== Number(filters.status)) return false;
-      if (filters.quality && l.quality !== Number(filters.quality)) return false;
+      if (filters.status.length > 0) {
+        const lsk = normalizeStatus(l.status);
+        const matched = filters.status.some((s) => s === "completed" ? [8, 9, 10].includes(lsk) : s === String(lsk));
+        if (!matched) return false;
+      }
+      if (filters.quality.length > 0 && !filters.quality.includes(String(toNum(l.quality, QUALITY_MAP)))) return false;
       if (filters.city && !(l.city || "").toLowerCase().includes(filters.city.toLowerCase())) return false;
-      if (filters.sourceChannel && l.sourceChannel !== filters.sourceChannel) return false;
-      if (filters.leadType && l.leadType !== Number(filters.leadType)) return false;
-      if (filters.requirementType && l.requirementType !== Number(filters.requirementType)) return false;
-      // WizardData-based filters
-      if (filters.bhk && l._wizard.bhkConfiguration !== filters.bhk) return false;
-      if (filters.tower && l._wizard.requiredTower !== filters.tower) return false;
-      if (filters.floor && l._wizard.floorPreference !== filters.floor) return false;
-      if (filters.moveIn && l._wizard.expectedMoveInDate !== filters.moveIn) return false;
-      if (filters.occupation && l._wizard.occupationType !== filters.occupation) return false;
+      if (filters.sourceChannel.length > 0 && !filters.sourceChannel.includes(l.sourceChannel?.toLowerCase() ?? "")) return false;
+      if (filters.bhk.length > 0 && !filters.bhk.includes(safeStr(l._wizard.bhkConfiguration))) return false;
+      if (filters.tower.length > 0 && !filters.tower.includes(l._wizard.requiredTower)) return false;
+      if (filters.floor.length > 0 && !filters.floor.includes(l._wizard.floorPreference)) return false;
+      if (filters.moveIn.length > 0 && !filters.moveIn.includes(l._wizard.expectedMoveInDate)) return false;
+      if (filters.occupation.length > 0 && !filters.occupation.includes(l._wizard.occupationType)) return false;
       return true;
     });
   }, [leadsWithWizard, filters]);
 
-  // Pagination
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  // Unique cities for autocomplete
   const cities = useMemo(() => {
-    const set = new Set(leads.map((l) => l.city).filter(Boolean));
-    return Array.from(set).sort();
+    return Array.from(new Set(leads.map((l) => l.city).filter(Boolean))).sort();
   }, [leads]);
 
-  // Selection
   const allVisibleSelected = paged.length > 0 && paged.every((l) => selectedIds.has(l.id));
   const someSelected = paged.some((l) => selectedIds.has(l.id));
 
   function toggleSelectAll() {
     if (allVisibleSelected) {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        paged.forEach((l) => next.delete(l.id));
-        return next;
-      });
+      setSelectedIds((prev) => { const n = new Set(prev); paged.forEach((l) => n.delete(l.id)); return n; });
     } else {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        paged.forEach((l) => next.add(l.id));
-        return next;
-      });
+      setSelectedIds((prev) => { const n = new Set(prev); paged.forEach((l) => n.add(l.id)); return n; });
     }
   }
 
   function toggleSelect(id: number) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    setSelectedIds((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   }
 
-  function clearSelection() {
-    setSelectedIds(new Set());
-  }
-
-  function selectAllFiltered() {
-    setSelectedIds(new Set(filtered.map((l) => l.id)));
-  }
-
-  // Template handling
   const template = selectedTemplate ? getTemplateByName(selectedTemplate) : null;
 
   function handleSend() {
@@ -207,18 +205,63 @@ export default function BulkActivity() {
     setSending(true);
     setSendResult(null);
 
+    const allParams: Record<string, string> = {};
+    template.params.forEach((p) => {
+      if (p.type === "auto") {
+        allParams[p.key] = "{{lead_name}}";
+      } else {
+        allParams[p.key] = templateParams[p.key] ?? p.defaultValue ?? "";
+      }
+    });
+
     try {
-      const res = await apiService.bulkSendTemplate(
-        token,
-        Array.from(selectedIds),
-        template.name,
-        templateParams
-      );
+      const res = await apiService.bulkSendTemplate(token, Array.from(selectedIds), template.name, allParams);
       setSendResult(res as any);
-    } catch (err: any) {
-      setSendResult({ sent: 0, failed: selectedIds.size, total: selectedIds.size, results: [], });
+    } catch {
+      setSendResult({ sent: 0, failed: selectedIds.size, total: selectedIds.size, results: [] });
     } finally {
       setSending(false);
+    }
+  }
+
+  async function confirmBulkDelete() {
+    if (!token || selectedIds.size === 0) return;
+    setConfirmDeleteOpen(false);
+    setDeleting(true);
+    try {
+      await apiService.bulkDeleteLeads(token, Array.from(selectedIds));
+      setLeads((prev) => prev.filter((l) => !selectedIds.has(l.id)));
+      setSelectedIds(new Set());
+      setToast("Leads deleted successfully");
+      setTimeout(() => setToast(null), 3000);
+    } catch (err: any) {
+      setToast(err?.message || "Failed to delete leads");
+      setTimeout(() => setToast(null), 3000);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function handleDownloadPdf() {
+    const leadsToExport = selectedIds.size > 0
+      ? filtered.filter((l) => selectedIds.has(l.id))
+      : [];
+    if (leadsToExport.length === 0) return;
+    setDownloadingPdf(true);
+    try {
+      const result = await generateBulkLeadsPdf(leadsToExport as any, activeFilterChips);
+      const a = document.createElement("a");
+      a.href = result.url;
+      a.download = result.fileName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(result.url), 5000);
+      setToast(`PDF downloaded — ${leadsToExport.length} leads`);
+      setTimeout(() => setToast(null), 3000);
+    } catch {
+      setToast("Failed to generate PDF");
+      setTimeout(() => setToast(null), 3000);
+    } finally {
+      setDownloadingPdf(false);
     }
   }
 
@@ -227,35 +270,104 @@ export default function BulkActivity() {
     setPage(1);
   }
 
-  function resetFilters() {
-    setFilters(EMPTY_FILTERS);
+  function toggleArrayFilter(key: "status" | "quality" | "bhk" | "sourceChannel" | "tower" | "floor" | "moveIn" | "occupation", val: string) {
+    setFilters((prev) => {
+      const arr = prev[key] as string[];
+      const next = arr.includes(val) ? arr.filter((v) => v !== val) : [...arr, val];
+      return { ...prev, [key]: next };
+    });
     setPage(1);
   }
 
-  const activeFilterCount = Object.values(filters).filter(Boolean).length;
+  function resetFilters() { setFilters(EMPTY_FILTERS); setPage(1); }
+
+  const activeFilterCount = Object.values(filters).reduce((sum, v) => {
+    if (Array.isArray(v)) return sum + v.length;
+    return sum + (v ? 1 : 0);
+  }, 0);
+
+  const CHIP_LABELS: Record<string, Record<string, string>> = {
+    status: { ...STATUS_LABELS, completed: "Completed" } as any,
+    quality: { "1": "Cold", "2": "Warm", "3": "Hot" },
+    bhk: { "2bhk": "2 BHK", "3bhk": "3 BHK", "4bhk": "4 BHK" },
+    sourceChannel: { website: "Website", whatsapp: "WhatsApp", call: "Phone", instagram: "Instagram", facebook: "Facebook", walkin: "Walk-in", bulk_import: "Bulk Import" },
+    tower: { A: "Tower A", B: "Tower B", C: "Tower C", D: "Tower D", E: "Tower E", any: "Any" },
+    floor: { ground: "Ground", "1st": "1st", "2nd": "2nd", "3rd": "3rd", "4th": "4th", "5th": "5th", "6th": "6th", any: "Any" },
+    moveIn: { immediate: "Immediate", within_1month: "Within 1 month", "1_3months": "1-3 months", "3plus_months": "3+ months" },
+    occupation: { working_professional: "Working Professional", business: "Business", other: "Other" },
+  };
+
+  const activeFilterChips = useMemo(() => {
+    const chips: { key: string; group: string; label: string }[] = [];
+    if (filters.search) chips.push({ key: "search", group: "search", label: `"${filters.search}"` });
+    (Object.keys(CHIP_LABELS) as (keyof typeof CHIP_LABELS)[]).forEach((group) => {
+      const arr = (filters as any)[group] as string[];
+      const labels = CHIP_LABELS[group];
+      arr.forEach((v) => chips.push({ key: `${group}:${v}`, group, label: labels[v] || v }));
+    });
+    return chips;
+  }, [filters]);
 
   return (
-    <div className="space-y-4">
+    <div className="min-h-[calc(100vh-4rem)] flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between mb-5">
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: "#367EC1" }}>Bulk Activity</h1>
-          <p className="text-sm text-gray-500 mt-1">Filter leads & send WhatsApp templates in bulk</p>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-bold text-gray-900">Bulk Activity</h1>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-green-100 text-green-700 ring-1 ring-green-200/60">
+              WhatsApp
+            </span>
+          </div>
+          <p className="text-[13px] text-gray-400 mt-0.5">Filter leads & send WhatsApp templates in bulk</p>
         </div>
-        <button onClick={() => navigate("/dashboard")} className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1">
-          <ArrowLeft size={14} /> Dashboard
+        <button onClick={() => navigate("/dashboard")} className="text-[13px] text-gray-400 hover:text-gray-600 flex items-center gap-1 transition-colors">
+          <ArrowLeft size={14} /> Back
         </button>
       </div>
 
-      {/* Filter Toggle */}
-      <div className="flex items-center gap-3">
+      {/* Stats Row */}
+      <div className="grid grid-cols-3 gap-3 mb-4">
+        <div className="bg-white rounded-xl border border-gray-200/80 px-4 py-3 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">
+            <Users size={18} className="text-blue-500" />
+          </div>
+          <div>
+            <p className="text-[11px] text-gray-400 font-medium uppercase tracking-wide">Total Leads</p>
+            <p className="text-lg font-bold text-gray-900 leading-tight">{leads.length}</p>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-200/80 px-4 py-3 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center">
+            <Filter size={18} className="text-indigo-500" />
+          </div>
+          <div>
+            <p className="text-[11px] text-gray-400 font-medium uppercase tracking-wide">Filtered</p>
+            <p className="text-lg font-bold text-gray-900 leading-tight">{filtered.length}</p>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-gray-200/80 px-4 py-3 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center">
+            <CheckSquare size={18} className="text-green-500" />
+          </div>
+          <div>
+            <p className="text-[11px] text-gray-400 font-medium uppercase tracking-wide">Selected</p>
+            <p className="text-lg font-bold text-gray-900 leading-tight">{selectedIds.size}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Filter Toggle + Active Chips */}
+      <div className="flex items-center gap-2 flex-wrap mb-3">
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-medium transition-all ${
-            showFilters ? "bg-blue-600 text-white" : "bg-white text-gray-600 border border-gray-200 hover:border-gray-300"
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-all ${
+            showFilters
+              ? "bg-blue-600 text-white shadow-sm"
+              : "bg-white text-gray-600 border border-gray-200 hover:border-gray-300"
           }`}
         >
-          <Filter size={14} />
+          <Filter size={13} />
           Filters
           {activeFilterCount > 0 && (
             <span className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20">
@@ -263,194 +375,195 @@ export default function BulkActivity() {
             </span>
           )}
         </button>
-        <span className="text-sm text-gray-500">
-          {filtered.length} lead{filtered.length !== 1 ? "s" : ""} found
-        </span>
-        {selectedIds.size > 0 && (
-          <span className="text-sm font-medium text-blue-600">
-            {selectedIds.size} selected
-          </span>
+
+        {activeFilterChips.map((chip) => (
+          <button
+            key={chip.key}
+            onClick={() => {
+              if (chip.group === "search") { updateFilter("search", ""); return; }
+              toggleArrayFilter(chip.group as any, chip.key.split(":")[1]);
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+          >
+            {chip.label}
+            <X size={11} />
+          </button>
+        ))}
+
+        {activeFilterCount > 0 && (
+          <button onClick={resetFilters} className="text-[12px] text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1">
+            <RotateCcw size={11} /> Clear all
+          </button>
         )}
       </div>
 
       {/* Filter Panel */}
       {showFilters && (
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            {/* Search */}
-            <div className="col-span-2">
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Search</label>
-              <div className="relative">
-                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  value={filters.search}
-                  onChange={(e) => updateFilter("search", e.target.value)}
-                  placeholder="Name, phone, ID..."
-                  className="w-full border border-gray-300 rounded-lg pl-8 pr-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none"
-                />
-                {filters.search && (
-                  <button onClick={() => updateFilter("search", "")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Status */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Status</label>
-              <select value={filters.status} onChange={(e) => updateFilter("status", e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">All</option>
-                {Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </div>
-
-            {/* Quality */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Quality</label>
-              <select value={filters.quality} onChange={(e) => updateFilter("quality", e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">All</option>
-                {Object.entries(QUALITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </div>
-
-            {/* City */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">City</label>
+        <div className="bg-white rounded-xl border border-gray-200/80 p-4 mb-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-x-4 gap-y-3">
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Search</label>
+            <div className="relative">
+              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-300" />
               <input
-                list="bulk-cities"
-                value={filters.city}
-                onChange={(e) => updateFilter("city", e.target.value)}
-                placeholder="Any city"
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                value={filters.search}
+                onChange={(e) => updateFilter("search", e.target.value)}
+                placeholder="Name, phone, ID..."
+                className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-8 pr-7 py-1.5 text-[12px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white outline-none transition-all placeholder:text-gray-300"
               />
-              <datalist id="bulk-cities">
-                {cities.map((c) => <option key={c} value={c} />)}
-              </datalist>
-            </div>
-
-            {/* BHK */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">BHK Config</label>
-              <select value={filters.bhk} onChange={(e) => updateFilter("bhk", e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">All</option>
-                <option value="2bhk">2 BHK</option>
-                <option value="3bhk">3 BHK</option>
-                <option value="4bhk">4 BHK</option>
-              </select>
-            </div>
-
-            {/* Source Channel */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Source</label>
-              <select value={filters.sourceChannel} onChange={(e) => updateFilter("sourceChannel", e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">All</option>
-                <option value="website">Website</option>
-                <option value="whatsapp">WhatsApp</option>
-                <option value="call">Phone</option>
-                <option value="instagram">Instagram</option>
-                <option value="facebook">Facebook</option>
-                <option value="walkin">Walk-in</option>
-                <option value="bulk_import">Bulk Import</option>
-              </select>
-            </div>
-
-            {/* Lead Type */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Lead Type</label>
-              <select value={filters.leadType} onChange={(e) => updateFilter("leadType", e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">All</option>
-                {Object.entries(LEAD_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </div>
-
-            {/* Requirement Type */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Requirement</label>
-              <select value={filters.requirementType} onChange={(e) => updateFilter("requirementType", e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">All</option>
-                {Object.entries(REQ_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </div>
-
-            {/* Tower */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Tower</label>
-              <select value={filters.tower} onChange={(e) => updateFilter("tower", e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">All</option>
-                <option value="A">Tower A</option>
-                <option value="B">Tower B</option>
-                <option value="C">Tower C</option>
-                <option value="D">Tower D</option>
-                <option value="E">Tower E</option>
-                <option value="any">Any</option>
-              </select>
-            </div>
-
-            {/* Floor */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Floor</label>
-              <select value={filters.floor} onChange={(e) => updateFilter("floor", e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">All</option>
-                <option value="ground">Ground</option>
-                <option value="1st">1st</option>
-                <option value="2nd">2nd</option>
-                <option value="3rd">3rd</option>
-                <option value="4th">4th</option>
-                <option value="5th">5th</option>
-                <option value="6th">6th</option>
-                <option value="any">Any</option>
-              </select>
-            </div>
-
-            {/* Move-In */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Move-In</label>
-              <select value={filters.moveIn} onChange={(e) => updateFilter("moveIn", e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">All</option>
-                <option value="immediate">Immediate</option>
-                <option value="within_1month">Within 1 month</option>
-                <option value="1_3months">1-3 months</option>
-                <option value="3plus_months">3+ months</option>
-              </select>
-            </div>
-
-            {/* Occupation */}
-            <div>
-              <label className="block text-[11px] font-medium text-gray-500 uppercase tracking-wide mb-1">Occupation</label>
-              <select value={filters.occupation} onChange={(e) => updateFilter("occupation", e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">All</option>
-                <option value="working_professional">Working Professional</option>
-                <option value="business">Business</option>
-                <option value="other">Other</option>
-              </select>
+              {filters.search && (
+                <button onClick={() => updateFilter("search", "")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500">
+                  <X size={12} />
+                </button>
+              )}
             </div>
           </div>
 
-          {activeFilterCount > 0 && (
-            <div className="mt-3 flex justify-end">
-              <button onClick={resetFilters} className="text-xs text-gray-500 hover:text-gray-700 underline">
-                Clear all filters
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">City</label>
+            <input
+              list="bulk-cities"
+              value={filters.city}
+              onChange={(e) => { setFilters((p) => ({ ...p, city: e.target.value })); setPage(1); }}
+              placeholder="Any city"
+              className="w-full bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 text-[12px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white outline-none transition-all placeholder:text-gray-300"
+            />
+            <datalist id="bulk-cities">
+              {cities.map((c) => <option key={c} value={c} />)}
+            </datalist>
+          </div>
+
+          <div className="lg:col-span-2">
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Status</label>
+            <div className="flex flex-wrap gap-1">
+              {Object.entries(STATUS_LABELS).map(([k, v]) => {
+                const active = filters.status.includes(k);
+                return (
+                  <button key={k} onClick={() => toggleArrayFilter("status", k)}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${active ? "bg-white/80" : STATUS_DOT[Number(k)] || "bg-gray-300"}`} />
+                    {v}
+                  </button>
+                );
+              })}
+              <button onClick={() => toggleArrayFilter("status", "completed")}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${filters.status.includes("completed") ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${filters.status.includes("completed") ? "bg-white/80" : "bg-emerald-500"}`} />
+                Completed
               </button>
             </div>
-          )}
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Quality</label>
+            <div className="flex flex-wrap gap-1">
+              {[["1", "Cold", "❄️"], ["2", "Warm", "⚡"], ["3", "Hot", "🔥"]].map(([k, v, icon]) => {
+                const active = filters.quality.includes(k);
+                return (
+                  <button key={k} onClick={() => toggleArrayFilter("quality", k)}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
+                    {icon} {v}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Source</label>
+            <div className="flex flex-wrap gap-1">
+              {[["website", "Website"], ["whatsapp", "WhatsApp"], ["call", "Phone"], ["instagram", "Instagram"], ["facebook", "Facebook"], ["walkin", "Walk-in"], ["bulk_import", "Import"]].map(([k, v]) => {
+                const active = filters.sourceChannel.includes(k);
+                return (
+                  <button key={k} onClick={() => toggleArrayFilter("sourceChannel", k)}
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
+                    {v}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">BHK</label>
+            <div className="flex flex-wrap gap-1">
+              {[["2bhk", "2 BHK"], ["3bhk", "3 BHK"], ["4bhk", "4 BHK"]].map(([k, v]) => {
+                const active = filters.bhk.includes(k);
+                return (
+                  <button key={k} onClick={() => toggleArrayFilter("bhk", k)}
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
+                    {v}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Tower</label>
+            <div className="flex flex-wrap gap-1">
+              {[["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["E", "E"], ["any", "Any"]].map(([k, v]) => {
+                const active = filters.tower.includes(k);
+                return (
+                  <button key={k} onClick={() => toggleArrayFilter("tower", k)}
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
+                    {v}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Move-In</label>
+            <div className="flex flex-wrap gap-1">
+              {[["immediate", "Immediate"], ["within_1month", "1 Month"], ["1_3months", "1-3 Mo"], ["3plus_months", "3+ Mo"]].map(([k, v]) => {
+                const active = filters.moveIn.includes(k);
+                return (
+                  <button key={k} onClick={() => toggleArrayFilter("moveIn", k)}
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
+                    {v}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Floor</label>
+            <div className="flex flex-wrap gap-1">
+              {[["ground", "G"], ["1st", "1st"], ["2nd", "2nd"], ["3rd", "3rd"], ["4th", "4th"], ["5th", "5th"], ["6th", "6th"], ["any", "Any"]].map(([k, v]) => {
+                const active = filters.floor.includes(k);
+                return (
+                  <button key={k} onClick={() => toggleArrayFilter("floor", k)}
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
+                    {v}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Occupation</label>
+            <div className="flex flex-wrap gap-1">
+              {[["working_professional", "Working"], ["business", "Business"], ["doctor", "Doctor"], ["engineer", "Engineer"], ["lawyer", "Lawyer"], ["govt_employee", "Govt"], ["it_sector", "IT Sector"], ["other", "Other"]].map(([k, v]) => {
+                const active = filters.occupation.includes(k);
+                return (
+                  <button key={k} onClick={() => toggleArrayFilter("occupation", k)}
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
+                    {v}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
-      {/* Selection bar */}
+      {/* Selection Bar */}
       {filtered.length > 0 && (
-        <div className="flex items-center gap-3 text-sm">
-          <label className="flex items-center gap-1.5 cursor-pointer">
+        <div className="flex items-center gap-4 text-[13px] mb-2 px-0.5">
+          <label className="flex items-center gap-2 cursor-pointer select-none group">
             <input
               type="checkbox"
               checked={allVisibleSelected}
@@ -458,55 +571,79 @@ export default function BulkActivity() {
               onChange={toggleSelectAll}
               className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
             />
-            <span className="text-gray-600">Select page ({paged.length})</span>
+            <span className="text-gray-500 group-hover:text-gray-700 transition-colors">
+              Page ({paged.length})
+            </span>
           </label>
-          <button onClick={selectAllFiltered} className="text-blue-600 hover:text-blue-800 text-xs font-medium">
+          <button onClick={() => { setSelectedIds(new Set(filtered.map((l) => l.id))); }} className="text-blue-500 hover:text-blue-700 font-medium transition-colors">
             Select all {filtered.length}
           </button>
           {selectedIds.size > 0 && (
-            <button onClick={clearSelection} className="text-gray-400 hover:text-gray-600 text-xs">
-              Clear selection
+            <button onClick={() => setSelectedIds(new Set())} className="text-gray-400 hover:text-red-500 transition-colors">
+              Clear
             </button>
           )}
+          <span className="text-gray-300">|</span>
+          <span className="text-gray-400">
+            {filtered.length} lead{filtered.length !== 1 ? "s" : ""} found
+          </span>
         </div>
       )}
 
       {/* Lead Table */}
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden flex-1">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="w-10 px-3 py-2.5"></th>
-                <th className="text-left px-3 py-2.5 text-[11px] font-semibold text-gray-500 uppercase">ID</th>
-                <th className="text-left px-3 py-2.5 text-[11px] font-semibold text-gray-500 uppercase">Name</th>
-                <th className="text-left px-3 py-2.5 text-[11px] font-semibold text-gray-500 uppercase">Phone</th>
-                <th className="text-left px-3 py-2.5 text-[11px] font-semibold text-gray-500 uppercase">Status</th>
-                <th className="text-left px-3 py-2.5 text-[11px] font-semibold text-gray-500 uppercase">Quality</th>
-                <th className="text-left px-3 py-2.5 text-[11px] font-semibold text-gray-500 uppercase">City</th>
-                <th className="text-left px-3 py-2.5 text-[11px] font-semibold text-gray-500 uppercase">Type</th>
-                <th className="text-left px-3 py-2.5 text-[11px] font-semibold text-gray-500 uppercase">BHK</th>
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="border-b border-gray-100">
+                <th className="w-10 px-4 py-3"></th>
+                <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">ID</th>
+                <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Name</th>
+                <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Phone</th>
+                <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Status</th>
+                <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Quality</th>
+                <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">City</th>
+                <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">BHK</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-50">
               {loading ? (
-                <tr><td colSpan={9} className="px-4 py-20 text-center text-gray-400">
-                  <div className="flex items-center justify-center gap-2"><Loader2 size={18} className="animate-spin" /> Loading leads...</div>
+                <tr><td colSpan={8} className="px-4 py-24 text-center">
+                  <div className="flex flex-col items-center gap-3">
+                    <Loader2 size={24} className="animate-spin text-blue-500" />
+                    <span className="text-[13px] text-gray-400">Loading leads...</span>
+                  </div>
                 </td></tr>
               ) : paged.length === 0 ? (
-                <tr><td colSpan={9} className="px-4 py-20 text-center text-gray-400 text-sm">
-                  No leads match your filters
+                <tr><td colSpan={8} className="px-4 py-24 text-center">
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center">
+                      <Search size={20} className="text-gray-300" />
+                    </div>
+                    <span className="text-[13px] text-gray-400">No leads match your filters</span>
+                    {activeFilterCount > 0 && (
+                      <button onClick={resetFilters} className="text-[12px] text-blue-500 hover:text-blue-700 mt-1">
+                        Clear filters
+                      </button>
+                    )}
+                  </div>
                 </td></tr>
               ) : paged.map((l) => {
                 const w = parseWizardData(l.wizardData);
                 const isSelected = selectedIds.has(l.id);
+                const sk = numKey(l.status);
+                const qk = toNum(l.quality, QUALITY_MAP);
                 return (
                   <tr
                     key={l.id}
                     onClick={() => toggleSelect(l.id)}
-                    className={`cursor-pointer transition-colors ${isSelected ? "bg-blue-50/60" : "hover:bg-gray-50"}`}
+                    className={`cursor-pointer transition-all ${
+                      isSelected
+                        ? "bg-blue-50/50"
+                        : "hover:bg-gray-50/80"
+                    }`}
                   >
-                    <td className="px-3 py-2.5">
+                    <td className="px-4 py-3">
                       <input
                         type="checkbox"
                         checked={isSelected}
@@ -515,24 +652,26 @@ export default function BulkActivity() {
                         className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                       />
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-gray-500 font-mono">{l.leadNumber}</td>
-                    <td className="px-3 py-2.5 font-medium text-gray-900">{l.name}</td>
-                    <td className="px-3 py-2.5 text-gray-600 font-mono text-xs">{l.mobileNumber}</td>
-                    <td className="px-3 py-2.5">
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${STATUS_COLORS[l.status] || "bg-gray-100"}`}>
-                        {STATUS_LABELS[l.status] || l.status}
+                    <td className="px-4 py-3">
+                      <span className="text-[12px] text-gray-400 font-mono bg-gray-50 px-1.5 py-0.5 rounded">{l.leadNumber}</span>
+                    </td>
+                    <td className="px-4 py-3 font-medium text-gray-900">{l.name}</td>
+                    <td className="px-4 py-3 text-gray-500 font-mono text-[12px]">{l.mobileNumber}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${STATUS_BG[sk] || "bg-gray-100 text-gray-600"}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${STATUS_DOT[sk] || "bg-gray-400"}`} />
+                        {STATUS_LABELS[sk] || String(l.status)}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5">
-                      {l.quality ? (
-                        <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${QUALITY_COLORS[l.quality] || ""}`}>
-                          {QUALITY_LABELS[l.quality]}
+                    <td className="px-4 py-3">
+                      {l.quality != null ? (
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${QUALITY_BG[qk] || "bg-gray-100 text-gray-500"}`}>
+                          {qk === 3 ? "🔥" : qk === 2 ? "⚡" : ""} {QUALITY_LABELS[qk] || String(l.quality)}
                         </span>
-                      ) : <span className="text-gray-400">—</span>}
+                      ) : <span className="text-gray-300">—</span>}
                     </td>
-                    <td className="px-3 py-2.5 text-gray-600 text-xs">{l.city || "—"}</td>
-                    <td className="px-3 py-2.5 text-gray-600 text-xs">{LEAD_TYPE_LABELS[l.leadType] || "—"}</td>
-                    <td className="px-3 py-2.5 text-gray-600 text-xs">{w.bhkConfiguration || "—"}</td>
+                    <td className="px-4 py-3 text-gray-500 text-[12px]">{l.city || "—"}</td>
+                    <td className="px-4 py-3 text-gray-500 text-[12px]">{safeStr(w.bhkConfiguration) || "—"}</td>
                   </tr>
                 );
               })}
@@ -542,18 +681,49 @@ export default function BulkActivity() {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-2.5 border-t border-gray-200 text-sm">
-            <span className="text-gray-500">
-              Page {page} of {totalPages}
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100">
+            <span className="text-[12px] text-gray-400">
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}
             </span>
-            <div className="flex items-center gap-1">
-              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}
-                className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-30">
-                <ChevronLeft size={16} />
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                className="p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              >
+                <ChevronLeft size={16} className="text-gray-500" />
               </button>
-              <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}
-                className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-30">
-                <ChevronRight size={16} />
+              {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+                let pageNum: number;
+                if (totalPages <= 5) {
+                  pageNum = i + 1;
+                } else if (page <= 3) {
+                  pageNum = i + 1;
+                } else if (page >= totalPages - 2) {
+                  pageNum = totalPages - 4 + i;
+                } else {
+                  pageNum = page - 2 + i;
+                }
+                return (
+                  <button
+                    key={pageNum}
+                    onClick={() => setPage(pageNum)}
+                    className={`w-8 h-8 rounded-lg text-[13px] font-medium transition-all ${
+                      page === pageNum
+                        ? "bg-blue-600 text-white shadow-sm"
+                        : "text-gray-500 hover:bg-gray-50"
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                );
+              })}
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+                className="p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              >
+                <ChevronRight size={16} className="text-gray-500" />
               </button>
             </div>
           </div>
@@ -562,88 +732,132 @@ export default function BulkActivity() {
 
       {/* Send Results */}
       {sendResult && (
-        <div className={`rounded-xl border p-4 ${sendResult.failed > 0 ? "bg-amber-50 border-amber-200" : "bg-green-50 border-green-200"}`}>
-          <div className="flex items-center gap-2 mb-2">
-            {sendResult.failed > 0 ? <AlertTriangle size={18} className="text-amber-600" /> : <CheckCircle size={18} className="text-green-600" />}
-            <span className="font-semibold text-sm">
-              {sendResult.sent} sent, {sendResult.failed} failed out of {sendResult.total}
-            </span>
+        <div
+          style={{ animation: "popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)" }}
+          className={`fixed top-4 left-1/2 -translate-x-1/2 z-[60] rounded-xl border p-4 shadow-lg max-w-md w-full ${
+          sendResult.failed > 0
+            ? "bg-amber-50 border-amber-200"
+            : "bg-green-50 border-green-200"
+        }`}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              {sendResult.failed > 0 ? (
+                <AlertTriangle size={18} className="text-amber-500" />
+              ) : (
+                <CheckCircle size={18} className="text-green-500" />
+              )}
+              <span className="font-semibold text-sm text-gray-800">
+                {sendResult.sent} sent, {sendResult.failed} failed out of {sendResult.total}
+              </span>
+            </div>
+            <button onClick={() => setSendResult(null)} className="text-gray-400 hover:text-gray-600 transition-colors">
+              <X size={16} />
+            </button>
           </div>
           {sendResult.results.filter((r: any) => r.status === "failed").length > 0 && (
-            <div className="text-xs text-amber-700 space-y-1 mt-2">
+            <div className="text-[12px] text-amber-700 space-y-0.5 mt-2.5 pl-7">
               {sendResult.results.filter((r: any) => r.status === "failed").map((r: any, i: number) => (
-                <div key={i}>• {r.leadName}: {r.error}</div>
+                <div key={i}>{r.leadName}: {r.error}</div>
               ))}
             </div>
           )}
-          <button onClick={() => setSendResult(null)} className="text-xs text-gray-500 hover:text-gray-700 underline mt-2">Dismiss</button>
         </div>
       )}
 
-      {/* Sticky Send Bar */}
-      {selectedIds.size > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 shadow-lg">
-          <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-4">
+      {/* Sticky Action Bar */}
+      {filtered.length > 0 && (
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-sm border-t border-gray-200/80 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+          <div className="max-w-7xl mx-auto px-6 py-3 flex items-center gap-5">
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-3">
-                {/* Template selector */}
-                <div className="flex-1 max-w-xs">
-                  <select
-                    value={selectedTemplate}
-                    onChange={(e) => {
-                      setSelectedTemplate(e.target.value);
-                      setTemplateParams({});
-                    }}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  >
-                    <option value="">Select template...</option>
-                    {WHATSAPP_TEMPLATES.map((t) => (
-                      <option key={t.name} value={t.name}>{t.label}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Template params */}
-                {template && template.params.filter((p) => p.type !== "auto").length > 0 && (
-                  <div className="flex items-center gap-2">
-                    {template.params.filter((p) => p.type !== "auto").map((p) => (
-                      <input
-                        key={p.key}
-                        type={p.type === "datetime" ? "datetime-local" : "text"}
-                        value={templateParams[p.key] ?? p.defaultValue ?? ""}
-                        onChange={(e) => setTemplateParams((prev) => ({ ...prev, [p.key]: e.target.value }))}
-                        placeholder={p.label}
-                        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none w-48"
-                      />
-                    ))}
+              {selectedIds.size > 0 ? (
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 max-w-xs">
+                    <select
+                      value={selectedTemplate}
+                      onChange={(e) => { setSelectedTemplate(e.target.value); setTemplateParams({}); }}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-[13px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none transition-all appearance-none"
+                    >
+                      <option value="">Select template...</option>
+                      {WHATSAPP_TEMPLATES.map((t) => (
+                        <option key={t.name} value={t.name}>{t.label}</option>
+                      ))}
+                    </select>
                   </div>
-                )}
-              </div>
-              {template && (
+                  {template && template.params.filter((p) => p.type !== "auto").length > 0 && (
+                    <div className="flex items-center gap-2">
+                      {template.params.filter((p) => p.type !== "auto").map((p) => (
+                        <input
+                          key={p.key}
+                          type={p.type === "datetime" ? "datetime-local" : "text"}
+                          value={templateParams[p.key] ?? p.defaultValue ?? ""}
+                          onChange={(e) => setTemplateParams((prev) => ({ ...prev, [p.key]: e.target.value }))}
+                          placeholder={p.label}
+                          className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-[13px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none w-48 transition-all"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-[13px] text-gray-400">
+                  <FileDown size={14} />
+                  <span>Download filtered leads as PDF</span>
+                </div>
+              )}
+              {selectedIds.size > 0 && template && (
                 <p className="text-[11px] text-gray-400 mt-1 ml-0.5">{template.description}</p>
               )}
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              <span className="text-sm font-medium text-gray-600">
-                <MessageCircle size={14} className="inline mr-1" />
-                {selectedIds.size} lead{selectedIds.size !== 1 ? "s" : ""}
-              </span>
+              {selectedIds.size > 0 && (
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 rounded-lg">
+                  <MessageCircle size={14} className="text-green-500" />
+                  <span className="text-[13px] font-semibold text-gray-700">{selectedIds.size}</span>
+                  <span className="text-[12px] text-gray-400">lead{selectedIds.size !== 1 ? "s" : ""}</span>
+                </div>
+              )}
               <button
-                onClick={handleSend}
-                disabled={!template || sending}
-                className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-semibold text-white transition-all ${
-                  !template || sending
-                    ? "bg-gray-300 cursor-not-allowed"
-                    : "bg-green-600 hover:bg-green-700 shadow-sm"
-                }`}
+                onClick={handleDownloadPdf}
+                disabled={downloadingPdf || selectedIds.size === 0}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-[13px] font-semibold border border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {sending ? (
-                  <><Loader2 size={15} className="animate-spin" /> Sending...</>
+                {downloadingPdf ? (
+                  <><Loader2 size={14} className="animate-spin" /> Generating...</>
                 ) : (
-                  <><Send size={15} /> Send Now</>
+                  <><FileDown size={14} /> Download PDF</>
                 )}
               </button>
+              {selectedIds.size > 0 && (
+                <>
+                  <button
+                    onClick={() => setConfirmDeleteOpen(true)}
+                    disabled={deleting}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-[13px] font-semibold border border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {deleting ? (
+                      <><Loader2 size={14} className="animate-spin" /> Deleting...</>
+                    ) : (
+                      <><Trash2 size={14} /> Delete</>
+                    )}
+                  </button>
+                  <button
+                    onClick={handleSend}
+                    disabled={!template || sending}
+                    className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-[13px] font-semibold text-white transition-all ${
+                      !template || sending
+                        ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                        : "bg-green-600 hover:bg-green-700 shadow-sm hover:shadow"
+                    }`}
+                  >
+                    {sending ? (
+                      <><Loader2 size={14} className="animate-spin" /> Sending...</>
+                    ) : (
+                      <><Send size={14} /> Send</>
+                    )}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -652,34 +866,45 @@ export default function BulkActivity() {
       {/* Confirm Dialog */}
       {confirmOpen && template && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl">
+          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="p-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-2">Confirm Bulk Send</h3>
-              <p className="text-sm text-gray-600 mb-4">
-                Send <span className="font-semibold">{template.label}</span> to{" "}
-                <span className="font-semibold">{selectedIds.size} leads</span>?
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
+                  <Send size={18} className="text-green-600" />
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-bold text-gray-900">Confirm Bulk Send</h3>
+                  <p className="text-[12px] text-gray-400">Review before sending</p>
+                </div>
+              </div>
+              <p className="text-[13px] text-gray-600 mb-4">
+                Send <span className="font-semibold text-gray-800">{template.label}</span> to{" "}
+                <span className="font-semibold text-gray-800">{selectedIds.size} lead{selectedIds.size !== 1 ? "s" : ""}</span>?
               </p>
               {template.params.filter((p) => p.type !== "auto").length > 0 && (
-                <div className="bg-gray-50 rounded-lg p-3 space-y-1.5 text-sm mb-4">
+                <div className="bg-gray-50 rounded-xl p-3.5 space-y-2 text-[13px] mb-4">
                   {template.params.filter((p) => p.type !== "auto").map((p) => (
-                    <div key={p.key} className="flex justify-between">
-                      <span className="text-gray-500">{p.label}</span>
-                      <span className="font-medium text-gray-800">{templateParams[p.key] ?? p.defaultValue}</span>
+                    <div key={p.key} className="flex justify-between items-center">
+                      <span className="text-gray-400">{p.label}</span>
+                      <span className="font-medium text-gray-700">{templateParams[p.key] ?? p.defaultValue}</span>
                     </div>
                   ))}
                 </div>
               )}
-              <p className="text-xs text-amber-600">
-                Each lead will receive the message separately. This may take a few minutes.
-              </p>
+              <div className="flex items-start gap-2 bg-amber-50 rounded-lg px-3 py-2.5">
+                <AlertTriangle size={14} className="text-amber-500 mt-0.5 shrink-0" />
+                <p className="text-[12px] text-amber-700">
+                  Each lead will receive the message separately. This may take a few minutes.
+                </p>
+              </div>
             </div>
-            <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-end gap-3">
+            <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-end gap-2.5">
               <button onClick={() => setConfirmOpen(false)}
-                className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+                className="px-4 py-2 text-[13px] font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
                 Cancel
               </button>
               <button onClick={confirmSend}
-                className="px-5 py-2 rounded-lg text-sm font-semibold text-white bg-green-600 hover:bg-green-700 transition-colors">
+                className="px-5 py-2 rounded-lg text-[13px] font-semibold text-white bg-green-600 hover:bg-green-700 shadow-sm transition-all">
                 Send to {selectedIds.size} lead{selectedIds.size !== 1 ? "s" : ""}
               </button>
             </div>
@@ -687,8 +912,47 @@ export default function BulkActivity() {
         </div>
       )}
 
+      {/* Confirm Delete Dialog */}
+      {confirmDeleteOpen && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
+                  <Trash2 size={18} className="text-red-600" />
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-bold text-gray-900">Delete Leads</h3>
+                  <p className="text-[12px] text-gray-400">This action cannot be undone</p>
+                </div>
+              </div>
+              <p className="text-[13px] text-gray-600">
+                Permanently delete <span className="font-semibold text-gray-800">{selectedIds.size} lead{selectedIds.size !== 1 ? "s" : ""}</span> and all their associated data?
+              </p>
+            </div>
+            <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-end gap-2.5">
+              <button onClick={() => setConfirmDeleteOpen(false)}
+                className="px-4 py-2 text-[13px] font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+                Cancel
+              </button>
+              <button onClick={confirmBulkDelete}
+                className="px-5 py-2 rounded-lg text-[13px] font-semibold text-white bg-red-600 hover:bg-red-700 shadow-sm transition-all">
+                Delete {selectedIds.size} lead{selectedIds.size !== 1 ? "s" : ""}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Spacer for sticky bar */}
-      {selectedIds.size > 0 && <div className="h-20" />}
+      {filtered.length > 0 && <div className="h-20" />}
+
+      {/* Toast */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-[60] bg-gray-900 text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium">
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
