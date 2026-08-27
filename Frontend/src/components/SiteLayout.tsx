@@ -21,6 +21,7 @@ import {
   Send,
 } from "lucide-react";
 import NotificationBell from "./NotificationBell";
+import GlobalSearch from "./GlobalSearch";
 
 interface NavItem {
   label: string;
@@ -263,6 +264,7 @@ export function SiteLayout() {
               <h2 className="text-lg font-semibold text-blue-900">
                 {navItems.find((n) => isActive(n.path))?.label || "MyMane CRM"}
               </h2>
+              <GlobalSearch />
             </div>
           )}
 

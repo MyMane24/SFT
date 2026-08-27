@@ -416,6 +416,31 @@ public sealed class LeadsController : ControllerBase
         var lead = await dbContext.Leads.FirstOrDefaultAsync(l => l.Id == id, ct);
         if (lead is null) return NotFound();
 
+        // Backup lead to DeletedLeads before removing
+        dbContext.DeletedLeads.Add(new DeletedLead
+        {
+            OriginalLeadId = lead.Id,
+            LeadNumber = lead.LeadNumber,
+            Name = lead.Name,
+            MobileNumber = lead.MobileNumber,
+            Email = lead.Email,
+            City = lead.City,
+            Budget = lead.Budget,
+            ApartmentType = lead.ApartmentType,
+            RequirementType = (int)lead.RequirementType,
+            LeadType = (int)lead.LeadType,
+            Quality = lead.Quality.HasValue ? (int)lead.Quality.Value : null,
+            SourceChannel = lead.SourceChannel,
+            AssignedToUserId = lead.AssignedToUserId,
+            Status = (int)lead.Status,
+            FollowUpDate = lead.FollowUpDate,
+            Notes = lead.Notes,
+            WizardData = lead.WizardData,
+            CreatedAt = lead.CreatedAt,
+            DeletedAt = DateTime.UtcNow,
+            DeletedByUserId = GetCurrentUserId(),
+        });
+
         // Remove related records first
         var siteVisits = await dbContext.SiteVisits.Where(sv => sv.LeadId == id).ToListAsync(ct);
         dbContext.SiteVisits.RemoveRange(siteVisits);
@@ -440,6 +465,36 @@ public sealed class LeadsController : ControllerBase
 
         var leadIds = leads.Select(l => l.Id).ToList();
 
+        var currentUserId = GetCurrentUserId();
+
+        // Backup all leads to DeletedLeads before removing
+        foreach (var lead in leads)
+        {
+            dbContext.DeletedLeads.Add(new DeletedLead
+            {
+                OriginalLeadId = lead.Id,
+                LeadNumber = lead.LeadNumber,
+                Name = lead.Name,
+                MobileNumber = lead.MobileNumber,
+                Email = lead.Email,
+                City = lead.City,
+                Budget = lead.Budget,
+                ApartmentType = lead.ApartmentType,
+                RequirementType = (int)lead.RequirementType,
+                LeadType = (int)lead.LeadType,
+                Quality = lead.Quality.HasValue ? (int)lead.Quality.Value : null,
+                SourceChannel = lead.SourceChannel,
+                AssignedToUserId = lead.AssignedToUserId,
+                Status = (int)lead.Status,
+                FollowUpDate = lead.FollowUpDate,
+                Notes = lead.Notes,
+                WizardData = lead.WizardData,
+                CreatedAt = lead.CreatedAt,
+                DeletedAt = DateTime.UtcNow,
+                DeletedByUserId = currentUserId,
+            });
+        }
+
         var siteVisits = await dbContext.SiteVisits.Where(sv => sv.LeadId.HasValue && leadIds.Contains(sv.LeadId.Value)).ToListAsync(ct);
         dbContext.SiteVisits.RemoveRange(siteVisits);
 
@@ -449,9 +504,8 @@ public sealed class LeadsController : ControllerBase
         dbContext.Leads.RemoveRange(leads);
         await dbContext.SaveChangesAsync(ct);
 
-        var userId = GetCurrentUserId();
         foreach (var lead in leads)
-            await activityLog.LogForLeadAsync(userId, lead.Id, $"Bulk deleted lead '{lead.Name}'", ct);
+            await activityLog.LogForLeadAsync(currentUserId, lead.Id, $"Bulk deleted lead '{lead.Name}'", ct);
 
         return Ok(new { deleted = leads.Count });
     }
@@ -611,8 +665,17 @@ public sealed class LeadsController : ControllerBase
             .GroupBy(l => l.MobileNumber)
             .ToDictionary(g => g.Key, g => g.First());
 
+        // Detect duplicates WITHIN the import file (same phone appears more than once)
+        var fileDuplicatePhones = mobiles
+            .Where(m => !string.IsNullOrWhiteSpace(m))
+            .GroupBy(m => m)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet();
+
         var result = new LeadImportPreviewResponse { TotalRows = rows.Count };
 
+        var seenPhonesInFile = new HashSet<string>();
         for (int i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
@@ -647,6 +710,14 @@ public sealed class LeadsController : ControllerBase
                 previewRow.ErrorMessage = "Name and Mobile Number are required.";
                 result.ErrorRows++;
             }
+            else if (fileDuplicatePhones.Contains(cleanMobile) && seenPhonesInFile.Contains(cleanMobile))
+            {
+                // Second+ occurrence of the same phone in this file
+                previewRow.Status = "duplicate";
+                previewRow.ExistingLeadId = null;
+                previewRow.ExistingLeadName = null;
+                result.DuplicateRows++;
+            }
             else if (existingMap.TryGetValue(cleanMobile, out var existing))
             {
                 previewRow.Status = "duplicate";
@@ -659,6 +730,9 @@ public sealed class LeadsController : ControllerBase
                 previewRow.Status = "valid";
                 result.ValidRows++;
             }
+
+            if (!string.IsNullOrWhiteSpace(cleanMobile))
+                seenPhonesInFile.Add(cleanMobile);
 
             result.Rows.Add(previewRow);
         }
@@ -698,7 +772,9 @@ public sealed class LeadsController : ControllerBase
                     existing.Email = NullIfEmpty(decision.Data.Email);
                     existing.City = NullIfEmpty(decision.Data.City);
                     existing.Quality = ParseNullableEnum<LeadQuality>(decision.Data.Quality);
-                    existing.SourceChannel = NullIfEmpty(decision.Data.SourceChannel) ?? existing.SourceChannel;
+                    existing.SourceChannel = existing.Status == LeadStatus.Unqualified
+                        ? "bulk_import"
+                        : NullIfEmpty(decision.Data.SourceChannel) ?? existing.SourceChannel;
                     existing.Notes = NullIfEmpty(decision.Data.Notes);
                     var updatedWizard = BuildWizardData(decision.Data);
                     if (updatedWizard is not null)
@@ -728,7 +804,7 @@ public sealed class LeadsController : ControllerBase
                 Email = NullIfEmpty(decision.Data.Email),
                 City = NullIfEmpty(decision.Data.City),
                 Quality = ParseNullableEnum<LeadQuality>(decision.Data.Quality),
-                SourceChannel = NullIfEmpty(decision.Data.SourceChannel) ?? "bulk_import",
+                SourceChannel = "bulk_import",
                 CampaignId = null,
                 AdSource = null,
                 UtmData = null,

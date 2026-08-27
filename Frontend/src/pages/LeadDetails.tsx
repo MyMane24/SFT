@@ -257,8 +257,8 @@ export default function LeadDetails() {
   };
 
   function handleDownloadPdf() {
-    if (!wizardData) return;
-    generateLeadPdf(wizardData);
+    if (!lead) return;
+    generateLeadPdf(wizardData || {}, { lead, activities, sourceLabel, statusLabel: stageStr });
   }
 
   function addNote() {
@@ -640,11 +640,9 @@ export default function LeadDetails() {
         <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors group">
           <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform" /> Back
         </button>
-        {wizardData && (
-          <button onClick={handleDownloadPdf} className="flex items-center gap-2 px-4 py-2 border border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300 text-sm font-medium rounded-lg transition-colors">
-            <FileDown size={16} /> Download PDF
-          </button>
-        )}
+        <button onClick={handleDownloadPdf} className="flex items-center gap-2 px-4 py-2 border border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300 text-sm font-medium rounded-lg transition-colors">
+          <FileDown size={16} /> Download PDF
+        </button>
         {isCompleted ? (
           <button onClick={handleMoveToPending} disabled={isUpdatingStatus} className="flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-colors shadow-sm shadow-amber-500/20 disabled:opacity-50">
             {isUpdatingStatus ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Move to Pending

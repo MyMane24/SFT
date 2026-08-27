@@ -78,6 +78,28 @@ public sealed class DashboardController : ControllerBase
             .Select(f => new { FollowUpId = f.Id, f.Lead!.Id, f.Lead.Name, f.Lead.MobileNumber, f.Lead.LeadNumber, f.ScheduledFor, f.Lead.Status, f.Lead.AssignedToUserId })
             .OrderBy(f => f.ScheduledFor)
             .ToListAsync(ct);
+
+        // Today's + overdue active site visits (Scheduled / Assigned / InProgress) with lead + FE info
+        var visitLeads = await dbContext.SiteVisits
+            .Where(v => v.Status != SiteVisitStatus.Cancelled
+                && v.Status != SiteVisitStatus.Completed
+                && v.ScheduledAt < tomorrow
+                && v.Lead != null)
+            .OrderBy(v => v.ScheduledAt)
+            .Select(v => new
+            {
+                VisitId = v.Id,
+                v.ScheduledAt,
+                v.Status,
+                LeadId = v.Lead!.Id,
+                v.Lead.Name,
+                v.Lead.MobileNumber,
+                v.Lead.LeadNumber,
+                LeadStatus = v.Lead.Status,
+                FieldAssociateName = v.FieldAssociate != null ? v.FieldAssociate.FullName : (string?)null
+            })
+            .ToListAsync(ct);
+
         var conversionRatio = totalLeads > 0
             ? (double)closedLeads / totalLeads * 100
             : 0;
@@ -102,6 +124,7 @@ public sealed class DashboardController : ControllerBase
             FollowUpLeads = followUpLeads,
             OverdueFollowUps = overdueFollowUps,
             OverdueFollowUpLeads = overdueFollowUpLeads,
+            VisitLeads = visitLeads,
             ConversionRatio = Math.Round(conversionRatio, 1),
             SourcePerformance = sourcePerformance
         });

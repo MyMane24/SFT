@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Users, Clock, CheckCircle, TrendingUp,
   Globe, MessageCircle, Phone, Share2, Footprints,
-  CalendarCheck, Flame, Sun, Home, ChevronRight, FileText, BarChart3, Loader2, Eye,
+  CalendarCheck, Flame, Sun, Home, ChevronRight, FileText, BarChart3, Loader2, Eye, CalendarDays, Upload,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { ActionCard } from "../components/dashboard/DashboardCards";
@@ -67,10 +67,11 @@ function WorkWidget({ icon, label, value, color, onClick }: { icon: React.ReactN
 export default function CrsDashboard({ stats: _stats }: { stats: any }) {
   const { token } = useAuth();
   const navigate = useNavigate();
-  const [data, setData] = useState({ total: 0, pending: 0, completed: 0, newToday: 0, followUps: 0, siteVisits: 0, hotLeads: 0, warmLeads: 0, sources: { website: 0, whatsapp: 0, telephony: 0, social: 0, walkin: 0 } });
+  const [data, setData] = useState({ total: 0, pending: 0, completed: 0, newToday: 0, followUps: 0, siteVisits: 0, hotLeads: 0, warmLeads: 0, sources: { website: 0, whatsapp: 0, telephony: 0, social: 0, walkin: 0, imported: 0 } });
   const [followUpLeads, setFollowUpLeads] = useState<{ id: number; followUpId: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; scheduledFor: string; status: number }[]>([]);
   const [overdueFollowUpLeads, setOverdueFollowUpLeads] = useState<{ id: number; followUpId: number; name: string; mobileNumber: string; leadNumber: string; followUpDate: string; scheduledFor: string; status: number }[]>([]);
   const [overdueCount, setOverdueCount] = useState(0);
+  const [visitLeads, setVisitLeads] = useState<{ visitId: number; leadId: number; name: string; mobileNumber: string; leadNumber: string; scheduledAt: string; status: string | number; leadStatus: number; fieldAssociateName: string | null }[]>([]);
   const [reportLoading, setReportLoading] = useState<string | null>(null);
   const [reportPreview, setReportPreview] = useState<{ url: string; fileName: string; period: string } | null>(null);
   const [completeModalOpen, setCompleteModalOpen] = useState(false);
@@ -111,7 +112,7 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       const completed = arr.filter(l => { const s = normalizeStatus(l.status); return s >= 8 && s !== 11; }).length;
       const today = new Date().toDateString();
       const newToday = arr.filter(l => l.createdAt && new Date(l.createdAt).toDateString() === today).length;
-      const sources = { website: 0, whatsapp: 0, telephony: 0, social: 0, walkin: 0 };
+      const sources = { website: 0, whatsapp: 0, telephony: 0, social: 0, walkin: 0, imported: 0 };
       arr.forEach(l => {
         const ch = (l.sourceChannel || "").toLowerCase();
         if (ch === "website") sources.website++;
@@ -119,6 +120,7 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
         else if (ch === "telephony" || ch === "call" || ch === "phone") sources.telephony++;
         else if (ch === "social" || ch === "meta" || ch === "instagram" || ch === "facebook") sources.social++;
         else if (ch === "walkin") sources.walkin++;
+        else sources.imported++;
       });
       setData({ total, pending, completed, newToday: newToday || 0, followUps: arr.filter(l => l.followUpDate).length, siteVisits: arr.filter(l => { const s = normalizeStatus(l.status); return s === 4 || s === 5; }).length, hotLeads: arr.filter(l => normalizeStatus(l.quality) === 3).length, warmLeads: arr.filter(l => normalizeStatus(l.quality) === 2).length, sources });
     }).catch((err) => {
@@ -139,6 +141,7 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       setFollowUpLeads(d.followUpLeads ?? []);
       setOverdueFollowUpLeads(d.overdueFollowUpLeads ?? []);
       setOverdueCount(d.overdueFollowUps ?? 0);
+      setVisitLeads(d.visitLeads ?? []);
     }).catch((err) => {
       console.error("Failed to fetch dashboard summary", err);
     });
@@ -154,6 +157,7 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       setFollowUpLeads(d.followUpLeads ?? []);
       setOverdueFollowUpLeads(d.overdueFollowUpLeads ?? []);
       setOverdueCount(d.overdueFollowUps ?? 0);
+      setVisitLeads(d.visitLeads ?? []);
     }).catch(() => {});
   }
 
@@ -162,6 +166,15 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
     setCompleteModalFollowUpId(followUpId);
     setCompleteModalScheduledFor(scheduledFor);
     setCompleteModalOpen(true);
+  }
+
+  function formatVisitTime(iso: string): string {
+    if (!iso) return "";
+    const d = new Date(iso);
+    const time = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+    const today = new Date().toDateString();
+    if (d.toDateString() === today) return time;
+    return `${d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })} · ${time}`;
   }
 
   return (
@@ -178,12 +191,13 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
       </div>
       <DraftsSection />
       <Card title="Lead Sources">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
           <SourceCard icon={<Globe className="w-5 h-5 text-blue-600" />} name="Website" count={data.sources.website} color="bg-blue-50" onClick={() => navigate("/pending-leads")} />
           <SourceCard icon={<MessageCircle className="w-5 h-5 text-green-600" />} name="WhatsApp" count={data.sources.whatsapp} color="bg-green-50" onClick={() => navigate("/pending-leads")} />
           <SourceCard icon={<Phone className="w-5 h-5 text-orange-600" />} name="Phone Calls" count={data.sources.telephony} color="bg-orange-50" onClick={() => navigate("/pending-leads")} />
           <SourceCard icon={<Share2 className="w-5 h-5 text-purple-600" />} name="Social Media" count={data.sources.social} color="bg-purple-50" onClick={() => {}} />
           <SourceCard icon={<Footprints className="w-5 h-5 text-amber-600" />} name="Walk-in" count={data.sources.walkin} color="bg-amber-50" onClick={() => navigate("/pending-leads")} />
+          <SourceCard icon={<Upload className="w-5 h-5 text-cyan-600" />} name="Imported" count={data.sources.imported} color="bg-cyan-50" onClick={() => navigate("/import-leads")} />
         </div>
       </Card>
       <Card title="Today's Work">
@@ -192,6 +206,7 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
             <WorkWidget icon={<Flame className="w-5 h-5 text-red-600" />} label="Overdue Follow-ups" value={overdueCount} color="bg-red-100" onClick={() => navigate("/leads")} />
           )}
           <WorkWidget icon={<CalendarCheck className="w-5 h-5 text-blue-600" />} label="Follow Ups Today" value={followUpLeads.length} color="bg-blue-100" onClick={() => navigate("/pending-leads")} />
+          <WorkWidget icon={<CalendarDays className="w-5 h-5 text-purple-600" />} label="Visits Pending" value={visitLeads.length} color="bg-purple-100" onClick={() => navigate("/site-visits")} />
           <WorkWidget icon={<Flame className="w-5 h-5 text-red-600" />} label="Hot Leads" value={data.hotLeads} color="bg-red-100" onClick={() => navigate("/pending-leads")} />
           <WorkWidget icon={<Sun className="w-5 h-5 text-yellow-600" />} label="Warm Leads" value={data.warmLeads} color="bg-yellow-100" onClick={() => navigate("/pending-leads")} />
         </div>
@@ -250,6 +265,40 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
                     <button onClick={() => openCompleteModal(lead.id, lead.followUpId, lead.scheduledFor)}
                       className="p-2 rounded-lg text-green-600 hover:bg-green-100 transition-colors" title="Complete Follow-up">
                       <CheckCircle size={18} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {visitLeads.length > 0 && (
+          <div className="mt-4">
+            <h4 className="text-sm font-semibold text-purple-700 mb-3">Active Site Visits</h4>
+            <div className="space-y-2">
+              {visitLeads.map((lead) => (
+                <div key={`v${lead.visitId}`}
+                  className="flex items-center justify-between p-3 rounded-lg bg-purple-50 border border-purple-200 transition-colors">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-purple-200 flex items-center justify-center text-[13px] font-bold text-purple-700 shrink-0">
+                      {lead.name?.charAt(0)?.toUpperCase() || "?"}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{lead.name}</p>
+                      <p className="text-xs text-gray-500">
+                        {lead.leadNumber} · {formatVisitTime(lead.scheduledAt)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 ml-2">
+                    {lead.fieldAssociateName && (
+                      <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700">
+                        {lead.fieldAssociateName}
+                      </span>
+                    )}
+                    <button onClick={() => navigate(`/lead/${lead.leadId}`)}
+                      className="p-2 rounded-lg text-blue-600 hover:bg-blue-100 transition-colors" title="View Lead">
+                      <Eye size={18} />
                     </button>
                   </div>
                 </div>

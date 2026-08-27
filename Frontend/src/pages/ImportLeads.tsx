@@ -447,9 +447,11 @@ export default function ImportLeads() {
                           {row.errorMessage && (
                             <p className="text-xs text-red-500 mt-1">{row.errorMessage}</p>
                           )}
-                          {row.existingLeadName && (
+                          {row.existingLeadName ? (
                             <p className="text-xs text-yellow-600 mt-1">Existing: {row.existingLeadName}</p>
-                          )}
+                          ) : row.status === "duplicate" ? (
+                            <p className="text-xs text-yellow-600 mt-1">Duplicate phone in this file</p>
+                          ) : null}
                         </td>
                         {preview.duplicateRows > 0 && (
                           <td className="px-4 py-3">

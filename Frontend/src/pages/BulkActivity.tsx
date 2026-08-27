@@ -74,6 +74,7 @@ type FilterState = {
   search: string;
   status: string[];
   quality: string[];
+  visitStatus: string[];
   city: string;
   bhk: string[];
   sourceChannel: string[];
@@ -84,7 +85,7 @@ type FilterState = {
 };
 
 const EMPTY_FILTERS: FilterState = {
-  search: "", status: [], quality: [], city: "",
+  search: "", status: [], quality: [], visitStatus: [], city: "",
   bhk: [], sourceChannel: [], tower: [], floor: [], moveIn: [], occupation: [],
 };
 
@@ -159,6 +160,7 @@ export default function BulkActivity() {
         if (!matched) return false;
       }
       if (filters.quality.length > 0 && !filters.quality.includes(String(toNum(l.quality, QUALITY_MAP)))) return false;
+      if (filters.visitStatus.length > 0 && !filters.visitStatus.includes(l._wizard.visitStatus)) return false;
       if (filters.city && !(l.city || "").toLowerCase().includes(filters.city.toLowerCase())) return false;
       if (filters.sourceChannel.length > 0 && !filters.sourceChannel.includes(l.sourceChannel?.toLowerCase() ?? "")) return false;
       if (filters.bhk.length > 0 && !filters.bhk.includes(safeStr(l._wizard.bhkConfiguration))) return false;
@@ -270,7 +272,7 @@ export default function BulkActivity() {
     setPage(1);
   }
 
-  function toggleArrayFilter(key: "status" | "quality" | "bhk" | "sourceChannel" | "tower" | "floor" | "moveIn" | "occupation", val: string) {
+  function toggleArrayFilter(key: "status" | "quality" | "visitStatus" | "bhk" | "sourceChannel" | "tower" | "floor" | "moveIn" | "occupation", val: string) {
     setFilters((prev) => {
       const arr = prev[key] as string[];
       const next = arr.includes(val) ? arr.filter((v) => v !== val) : [...arr, val];
@@ -289,6 +291,7 @@ export default function BulkActivity() {
   const CHIP_LABELS: Record<string, Record<string, string>> = {
     status: { ...STATUS_LABELS, completed: "Completed" } as any,
     quality: { "1": "Cold", "2": "Warm", "3": "Hot" },
+    visitStatus: { scheduled: "Schedule", visit: "Site Visit", not_required: "Not Required" },
     bhk: { "2bhk": "2 BHK", "3bhk": "3 BHK", "4bhk": "4 BHK" },
     sourceChannel: { website: "Website", whatsapp: "WhatsApp", call: "Phone", instagram: "Instagram", facebook: "Facebook", walkin: "Walk-in", bulk_import: "Bulk Import" },
     tower: { A: "Tower A", B: "Tower B", C: "Tower C", D: "Tower D", E: "Tower E", any: "Any" },
@@ -399,162 +402,192 @@ export default function BulkActivity() {
 
       {/* Filter Panel */}
       {showFilters && (
-        <div className="bg-white rounded-xl border border-gray-200/80 p-4 mb-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-x-4 gap-y-3">
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Search</label>
-            <div className="relative">
-              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-300" />
+        <div className="bg-white rounded-xl border border-gray-200/80 mb-3 overflow-hidden">
+          {/* Search row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 border-b border-gray-100">
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Search</label>
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" />
+                <input
+                  value={filters.search}
+                  onChange={(e) => updateFilter("search", e.target.value)}
+                  placeholder="Name, phone, ID..."
+                  className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-8 py-2 text-[13px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white outline-none transition-all placeholder:text-gray-300"
+                />
+                {filters.search && (
+                  <button onClick={() => updateFilter("search", "")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500">
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">City</label>
               <input
-                value={filters.search}
-                onChange={(e) => updateFilter("search", e.target.value)}
-                placeholder="Name, phone, ID..."
-                className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-8 pr-7 py-1.5 text-[12px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white outline-none transition-all placeholder:text-gray-300"
+                list="bulk-cities"
+                value={filters.city}
+                onChange={(e) => { setFilters((p) => ({ ...p, city: e.target.value })); setPage(1); }}
+                placeholder="Any city"
+                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-[13px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white outline-none transition-all placeholder:text-gray-300"
               />
-              {filters.search && (
-                <button onClick={() => updateFilter("search", "")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500">
-                  <X size={12} />
+              <datalist id="bulk-cities">
+                {cities.map((c) => <option key={c} value={c} />)}
+              </datalist>
+            </div>
+          </div>
+
+          {/* Filter groups */}
+          <div className="flex flex-wrap items-start gap-x-8 gap-y-4 p-4">
+            {/* Status */}
+            <div className="min-w-[150px]">
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Status</label>
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(STATUS_LABELS).map(([k, v]) => {
+                  const active = filters.status.includes(k);
+                  return (
+                    <button key={k} onClick={() => toggleArrayFilter("status", k)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${active ? "bg-white/80" : STATUS_DOT[Number(k)] || "bg-gray-300"}`} />
+                      {v}
+                    </button>
+                  );
+                })}
+                <button onClick={() => toggleArrayFilter("status", "completed")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${filters.status.includes("completed") ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${filters.status.includes("completed") ? "bg-white/80" : "bg-emerald-500"}`} />
+                  Completed
                 </button>
-              )}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">City</label>
-            <input
-              list="bulk-cities"
-              value={filters.city}
-              onChange={(e) => { setFilters((p) => ({ ...p, city: e.target.value })); setPage(1); }}
-              placeholder="Any city"
-              className="w-full bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 text-[12px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white outline-none transition-all placeholder:text-gray-300"
-            />
-            <datalist id="bulk-cities">
-              {cities.map((c) => <option key={c} value={c} />)}
-            </datalist>
-          </div>
-
-          <div className="lg:col-span-2">
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Status</label>
-            <div className="flex flex-wrap gap-1">
-              {Object.entries(STATUS_LABELS).map(([k, v]) => {
-                const active = filters.status.includes(k);
-                return (
-                  <button key={k} onClick={() => toggleArrayFilter("status", k)}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${active ? "bg-white/80" : STATUS_DOT[Number(k)] || "bg-gray-300"}`} />
-                    {v}
-                  </button>
-                );
-              })}
-              <button onClick={() => toggleArrayFilter("status", "completed")}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${filters.status.includes("completed") ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${filters.status.includes("completed") ? "bg-white/80" : "bg-emerald-500"}`} />
-                Completed
-              </button>
+            {/* Quality */}
+            <div className="min-w-[150px]">
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Quality</label>
+              <div className="flex flex-wrap gap-1.5">
+                {[["1", "Cold", "❄️"], ["2", "Warm", "⚡"], ["3", "Hot", "🔥"]].map(([k, v, icon]) => {
+                  const active = filters.quality.includes(k);
+                  return (
+                    <button key={k} onClick={() => toggleArrayFilter("quality", k)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                      {icon} {v}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Quality</label>
-            <div className="flex flex-wrap gap-1">
-              {[["1", "Cold", "❄️"], ["2", "Warm", "⚡"], ["3", "Hot", "🔥"]].map(([k, v, icon]) => {
-                const active = filters.quality.includes(k);
-                return (
-                  <button key={k} onClick={() => toggleArrayFilter("quality", k)}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
-                    {icon} {v}
-                  </button>
-                );
-              })}
+            {/* Visit Status */}
+            <div className="min-w-[150px]">
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Visit Status</label>
+              <div className="flex flex-wrap gap-1.5">
+                {[["scheduled", "Schedule"], ["visit", "Site Visit"], ["not_required", "Not Required"]].map(([k, v]) => {
+                  const active = filters.visitStatus.includes(k);
+                  return (
+                    <button key={k} onClick={() => toggleArrayFilter("visitStatus", k)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${active ? "bg-white/80" : k === "scheduled" ? "bg-purple-500" : k === "visit" ? "bg-teal-500" : "bg-gray-400"}`} />
+                      {v}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Source</label>
-            <div className="flex flex-wrap gap-1">
-              {[["website", "Website"], ["whatsapp", "WhatsApp"], ["call", "Phone"], ["instagram", "Instagram"], ["facebook", "Facebook"], ["walkin", "Walk-in"], ["bulk_import", "Import"]].map(([k, v]) => {
-                const active = filters.sourceChannel.includes(k);
-                return (
-                  <button key={k} onClick={() => toggleArrayFilter("sourceChannel", k)}
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
-                    {v}
-                  </button>
-                );
-              })}
+            {/* Source */}
+            <div className="min-w-[150px]">
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Source</label>
+              <div className="flex flex-wrap gap-1.5">
+                {[["website", "Website"], ["whatsapp", "WhatsApp"], ["call", "Phone"], ["instagram", "Instagram"], ["facebook", "Facebook"], ["walkin", "Walk-in"], ["bulk_import", "Import"]].map(([k, v]) => {
+                  const active = filters.sourceChannel.includes(k);
+                  return (
+                    <button key={k} onClick={() => toggleArrayFilter("sourceChannel", k)}
+                      className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                      {v}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">BHK</label>
-            <div className="flex flex-wrap gap-1">
-              {[["2bhk", "2 BHK"], ["3bhk", "3 BHK"], ["4bhk", "4 BHK"]].map(([k, v]) => {
-                const active = filters.bhk.includes(k);
-                return (
-                  <button key={k} onClick={() => toggleArrayFilter("bhk", k)}
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
-                    {v}
-                  </button>
-                );
-              })}
+            {/* BHK */}
+            <div className="min-w-[150px]">
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">BHK</label>
+              <div className="flex flex-wrap gap-1.5">
+                {[["2bhk", "2 BHK"], ["3bhk", "3 BHK"], ["4bhk", "4 BHK"]].map(([k, v]) => {
+                  const active = filters.bhk.includes(k);
+                  return (
+                    <button key={k} onClick={() => toggleArrayFilter("bhk", k)}
+                      className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                      {v}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Tower</label>
-            <div className="flex flex-wrap gap-1">
-              {[["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["E", "E"], ["any", "Any"]].map(([k, v]) => {
-                const active = filters.tower.includes(k);
-                return (
-                  <button key={k} onClick={() => toggleArrayFilter("tower", k)}
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
-                    {v}
-                  </button>
-                );
-              })}
+            {/* Tower */}
+            <div className="min-w-[150px]">
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Tower</label>
+              <div className="flex flex-wrap gap-1.5">
+                {[["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["E", "E"], ["any", "Any"]].map(([k, v]) => {
+                  const active = filters.tower.includes(k);
+                  return (
+                    <button key={k} onClick={() => toggleArrayFilter("tower", k)}
+                      className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                      {v}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Move-In</label>
-            <div className="flex flex-wrap gap-1">
-              {[["immediate", "Immediate"], ["within_1month", "1 Month"], ["1_3months", "1-3 Mo"], ["3plus_months", "3+ Mo"]].map(([k, v]) => {
-                const active = filters.moveIn.includes(k);
-                return (
-                  <button key={k} onClick={() => toggleArrayFilter("moveIn", k)}
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
-                    {v}
-                  </button>
-                );
-              })}
+            {/* Move-In */}
+            <div className="min-w-[150px]">
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Move-In</label>
+              <div className="flex flex-wrap gap-1.5">
+                {[["immediate", "Immediate"], ["within_1month", "1 Month"], ["1_3months", "1-3 Mo"], ["3plus_months", "3+ Mo"]].map(([k, v]) => {
+                  const active = filters.moveIn.includes(k);
+                  return (
+                    <button key={k} onClick={() => toggleArrayFilter("moveIn", k)}
+                      className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                      {v}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Floor</label>
-            <div className="flex flex-wrap gap-1">
-              {[["ground", "G"], ["1st", "1st"], ["2nd", "2nd"], ["3rd", "3rd"], ["4th", "4th"], ["5th", "5th"], ["6th", "6th"], ["any", "Any"]].map(([k, v]) => {
-                const active = filters.floor.includes(k);
-                return (
-                  <button key={k} onClick={() => toggleArrayFilter("floor", k)}
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
-                    {v}
-                  </button>
-                );
-              })}
+            {/* Floor */}
+            <div className="min-w-[150px]">
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Floor</label>
+              <div className="flex flex-wrap gap-1.5">
+                {[["ground", "G"], ["1st", "1st"], ["2nd", "2nd"], ["3rd", "3rd"], ["4th", "4th"], ["5th", "5th"], ["6th", "6th"], ["any", "Any"]].map(([k, v]) => {
+                  const active = filters.floor.includes(k);
+                  return (
+                    <button key={k} onClick={() => toggleArrayFilter("floor", k)}
+                      className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                      {v}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Occupation</label>
-            <div className="flex flex-wrap gap-1">
-              {[["working_professional", "Working"], ["business", "Business"], ["doctor", "Doctor"], ["engineer", "Engineer"], ["lawyer", "Lawyer"], ["govt_employee", "Govt"], ["it_sector", "IT Sector"], ["other", "Other"]].map(([k, v]) => {
-                const active = filters.occupation.includes(k);
-                return (
-                  <button key={k} onClick={() => toggleArrayFilter("occupation", k)}
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-gray-300"}`}>
-                    {v}
-                  </button>
-                );
-              })}
+            {/* Occupation */}
+            <div className="min-w-[150px]">
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Occupation</label>
+              <div className="flex flex-wrap gap-1.5">
+                {[["working_professional", "Working"], ["business", "Business"], ["doctor", "Doctor"], ["engineer", "Engineer"], ["lawyer", "Lawyer"], ["govt_employee", "Govt"], ["it_sector", "IT"], ["other", "Other"]].map(([k, v]) => {
+                  const active = filters.occupation.includes(k);
+                  return (
+                    <button key={k} onClick={() => toggleArrayFilter("occupation", k)}
+                      className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                      {v}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
