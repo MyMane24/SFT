@@ -36,7 +36,8 @@ const COMMERCIAL_FLOOR_OPTIONS: FieldOption[] = [
 ];
 
 const FIELD_CONFIG: Record<string, { colSpan?: "half" | "full" }> = {
-  fullName: { colSpan: "half" },
+  firstName: { colSpan: "half" },
+  lastName: { colSpan: "half" },
   contactNumber: { colSpan: "half" },
   whatsappNumber: { colSpan: "half" },
   emailAddress: { colSpan: "half" },

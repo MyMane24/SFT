@@ -29,6 +29,17 @@ for (let i = 0; i < STEP_GROUPS.length; i++) {
   }
 }
 
+function splitFullName(fullName: string): { firstName: string; lastName: string } {
+  const trimmed = (fullName || "").trim();
+  if (!trimmed) return { firstName: "", lastName: "" };
+  const parts = trimmed.split(/\s+/);
+  return { firstName: parts[0], lastName: parts.slice(1).join(" ") };
+}
+
+function composeFullName(firstName: string, lastName: string): string {
+  return [firstName, lastName].map((p) => p?.trim()).filter(Boolean).join(" ");
+}
+
 function useAnimatedValue(target: number, duration = 350): number {
   const [current, setCurrent] = useState(target);
   const rafRef = useRef<number>();
@@ -69,9 +80,14 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
   const { token } = useAuth();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(initialStep && initialStep >= 1 && initialStep <= 3 ? initialStep : 1);
-  const [values, setValues] = useState<Record<string, any>>({
-    dateOfEnquiry: new Date().toISOString().slice(0, 10),
-    ...initialValues,
+  const [values, setValues] = useState<Record<string, any>>(() => {
+    const split = splitFullName(initialValues.fullName ?? "");
+    return {
+      dateOfEnquiry: new Date().toISOString().slice(0, 10),
+      ...initialValues,
+      ...(split.firstName ? { firstName: split.firstName } : {}),
+      ...(split.lastName ? { lastName: split.lastName } : {}),
+    };
   });
 
   useEffect(() => {
@@ -86,7 +102,13 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
       prevInitialValuesRef.current = initialValues;
       setValues((prev) => {
         if (Object.keys(initialValues).length > 0 && Object.keys(prev).length <= 1) {
-          return { dateOfEnquiry: new Date().toISOString().slice(0, 10), ...initialValues };
+          const split = splitFullName(initialValues.fullName ?? "");
+          return {
+            dateOfEnquiry: new Date().toISOString().slice(0, 10),
+            ...initialValues,
+            ...(split.firstName ? { firstName: split.firstName } : {}),
+            ...(split.lastName ? { lastName: split.lastName } : {}),
+          };
         }
         return prev;
       });
@@ -197,15 +219,24 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   function handleFieldChange(key: string, value: any) {
-    setValues((prev) => ({ ...prev, [key]: value }));
+    setValues((prev) => {
+      let next = { ...prev, [key]: value };
+      if (key === "firstName" || key === "lastName") {
+        next.fullName = composeFullName(next.firstName, next.lastName);
+      }
+      return next;
+    });
   }
 
   function handleLookupResult(result: { type: "found" | "new" | null; lead?: any }) {
     if (result.type === "found" && result.lead) {
       setFoundLeadId(result.lead.id);
+      const split = splitFullName(result.lead.name || latestValuesRef.current.fullName);
       setValues((prev) => ({
         ...prev,
         fullName: result.lead.name || prev.fullName,
+        ...(split.firstName ? { firstName: split.firstName } : {}),
+        ...(split.lastName ? { lastName: split.lastName } : {}),
         whatsappNumber: result.lead.whatsappNumber || result.lead.mobileNumber || prev.whatsappNumber,
         emailAddress: result.lead.email || prev.emailAddress,
       }));
@@ -458,7 +489,7 @@ function CompactReview({ values, completion, onEditSection, onJumpToField, onCon
 }) {
   const sections = CRS_SECTION_SCHEMAS.filter((s) => s.id !== "budgetFinancial");
   const LABEL_MAP: Record<string, string> = {
-    fullName: "Name", contactNumber: "Phone", whatsappNumber: "WhatsApp", emailAddress: "Email",
+    fullName: "Name", firstName: "First Name", lastName: "Last Name", contactNumber: "Phone", whatsappNumber: "WhatsApp", emailAddress: "Email",
     currentResidenceArea: "Residence Area", enquiryChannel: "Channel", dateOfEnquiry: "Enquiry Date",
     leadCategory: "Category", propertyCategory: "Property", bhkConfiguration: "Configuration",
     floorPreference: "Floor", facingPreference: "Facing", parkingRequired: "Parking",

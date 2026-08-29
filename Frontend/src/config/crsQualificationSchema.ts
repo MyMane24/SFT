@@ -15,7 +15,8 @@ export interface CrsSectionSchema {
 }
 
 export const ENQUIRY_CONTACT_FIELDS: CrsFieldConfig[] = [
-  { key: "fullName", label: "Full Name", type: "text", required: true, priority: "mandatory" },
+  { key: "firstName", label: "First Name", type: "text", required: true, priority: "mandatory" },
+  { key: "lastName", label: "Last Name", type: "text", required: true, priority: "mandatory" },
   { key: "contactNumber", label: "Contact Number", type: "text", required: true, priority: "mandatory" },
   { key: "whatsappNumber", label: "WhatsApp Number", type: "text", required: true, priority: "mandatory" },
   { key: "emailAddress", label: "Email Address", type: "text", required: false, priority: "low" },

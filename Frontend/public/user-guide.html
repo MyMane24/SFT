@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MyMane CRM — Friendly User Guide</title>
+<style>
+  :root {
+    --brand: #367EC1;
+    --brand-dark: #2d6aa3;
+    --brand-soft: #e8f1fb;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --bg: #f7fafd;
+    --card: #ffffff;
+    --green: #16a34a;
+    --red: #dc2626;
+    --amber: #d97706;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.6;
+  }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Layout */
+  .layout { max-width: 860px; margin: 0 auto; }
+  main.content { padding: 36px 24px 80px; }
+
+  /* Hero */
+  .back-top {
+    position: fixed;
+    bottom: 26px;
+    right: 26px;
+    z-index: 60;
+    width: 46px;
+    height: 46px;
+    border: none;
+    border-radius: 12px;
+    background: var(--brand);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(16,32,54,.3);
+    transition: opacity .2s, transform .2s;
+  }
+  .back-top.show { display: flex; }
+  .back-top:hover { background: var(--brand-dark); transform: translateY(-2px); }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+    color: #fff;
+    border-radius: 16px;
+    padding: 30px 28px;
+    margin-bottom: 30px;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 26px; }
+  .hero p { margin: 0; opacity: .92; font-size: 15px; }
+
+  /* Sections */
+  section.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 26px 26px;
+    margin-bottom: 26px;
+    box-shadow: 0 1px 3px rgba(16,32,54,.06);
+  }
+  section.card h2 {
+    margin: 0 0 4px;
+    font-size: 21px;
+    color: var(--brand-dark);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  section.card h2 .stepnum {
+    background: var(--brand);
+    color: #fff;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  section.card .tagline { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+
+  h3.sub { font-size: 16px; margin: 20px 0 8px; color: var(--ink); }
+  h3.sub .emoji { margin-right: 4px; }
+
+  /* Lists */
+  ul.plain { margin: 8px 0; padding-left: 4px; list-style: none; }
+  ul.plain li { padding: 9px 0; border-bottom: 1px dashed #eef1f5; }
+  ul.plain li:last-child { border-bottom: none; }
+  ul.disc { margin: 8px 0 8px 2px; padding-left: 18px; }
+  ul.disc li { margin: 5px 0; }
+
+  /* Button/control chips */
+  .ctl {
+    display: inline-block;
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    font-weight: 600;
+    font-size: 12.5px;
+    padding: 1px 9px;
+    border-radius: 20px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .ctl.danger { background: #fee2e2; color: var(--red); }
+  .ctl.ok { background: #dcfce7; color: var(--green); }
+  .ctl.warn { background: #fef3c7; color: var(--amber); }
+  .ctl.neutral { background: #f1f5f9; color: #475569; }
+
+  /* What it does block */
+  .what {
+    background: #f2f8ff;
+    border-left: 4px solid var(--brand);
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14.5px;
+    margin: 8px 0 4px;
+  }
+  .tip {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    margin: 14px 0 4px;
+  }
+  .tip strong { color: #78350f; }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 12px 0;
+  }
+  th, td { text-align: left; padding: 9px 12px; border: 1px solid var(--line); vertical-align: top; }
+  th { background: #f1f6fc; color: var(--brand-dark); }
+  .status-tag { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+
+  .breadcrumb { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+  .breadcrumb a { color: var(--brand); }
+
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 20px; }
+
+  /* Mobile */
+  @media (max-width: 860px) {
+    main.content { padding: 24px 16px 60px; }
+  }
+
+  /* Print / PDF export */
+  @media print {
+    body { background: #fff; }
+    main.content { max-width: 100%; padding: 0; margin: 0; }
+    section.card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; page-break-inside: avoid; }
+    .hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    a { text-decoration: none; color: inherit; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ======== CONTENT ======== -->
+  <main class="content">
+
+    <div class="hero">
+      <h1>🚀 MyMane CRM — the simple guide</h1>
+      <p>This is the app your team uses to talk to customers, find out what they need, show them houses, and close deals. This guide explains <strong>every page</strong> and <strong>every button</strong> in very simple words — like explaining to a 10-year-old. 🧒👍</p>
+    </div>
+
+    <!-- ======== WELCOME ======== -->
+    <section class="card" id="welcome">
+      <h2><span class="stepnum">0</span> What is this app about?</h2>
+      <p class="tagline">Think of it as your team's magic notebook 📓 that never forgets anyone.</p>
+      <div class="what">
+        A <strong>lead</strong> is a person who might want to <strong>buy, rent, or see</strong> a property at SF Towers. The app keeps every lead safe and organized, remembers exactly what they asked for, reminds you when it is time to call them back, and shows the boss clearly how the whole business is doing.
+      </div>
+      <ul class="plain">
+        <li><strong>Three kinds of people</strong> use the app (we call them "roles"):
+          <ul class="disc">
+            <li><span class="ctl neutral">Founder / CEO</span> 👑 — the boss. Can see and do everything, including managing the team and viewing all leads.</li>
+            <li><span class="ctl neutral">CRS</span> ☎️ — the person who talks to customers, adds leads, and manages the daily work.</li>
+            <li><span class="ctl neutral">Field Executive</span> 🗺️ — the person who physically shows customers the property and only sees their own site visits.</li>
+          </ul>
+        </li>
+        <li><strong>One important word:</strong> "Lead" is just a fancy name for "a possible customer."</li>
+        <li><strong>What each role can open:</strong> the menu you see in the app changes depending on who you are. The section titles below show which pages each role can actually reach.</li>
+      </ul>
+    </section>
+
+    <!-- ======== LOGIN ======== -->
+    <section class="card" id="login">
+      <h2><span class="stepnum">1</span> Logging in 👋</h2>
+      <p class="tagline">The very first screen you see. It has two parts: pick your role, then type your email and password.</p>
+
+      <h3 class="sub"><span class="emoji">👤</span> Step 1 — Pick your role</h3>
+      <p>You see 3 big boxes (like cards). Tap the one that belongs to you:</p>
+      <ul class="plain">
+        <li><span class="ctl neutral">Founder / CEO</span> — the boss's box. Full access plus managing the team.</li>
+        <li><span class="ctl neutral">CRS</span> — for people who handle leads, WhatsApp, and daily work.</li>
+        <li><span class="ctl neutral">Field Executive</span> — for people who only do site visits.</li>
+      </ul>
+      <div class="tip"><strong>Tip:</strong> Picking the right role decides what you will see. The email &amp; password boxes appear only after you tap a role card.</div>
+
+      <h3 class="sub"><span class="emoji">✍️</span> Step 2 — Email &amp; Password</h3>
+      <ul class="plain">
+        <li><span class="ctl">Company Email</span> — type your work email.</li>
+        <li><span class="ctl">Password</span> — type your secret password (at least 6 letters/numbers).</li>
+        <li><span class="ctl">👁️ eye button</span> — tap it to show or hide your password, so you can check you typed it right.</li>
+        <li><span class="ctl ok">Sign In</span> — the big button. Tap it to enter the app. While it works, it says "Signing in…".</li>
+      </ul>
+      <div class="what">After you log in, the app opens your home screen. A <strong>Field Executive</strong> goes straight to their own site visits. Everyone else goes to the <strong>Dashboard</strong>.</div>
+
+      <h3 class="sub"><span class="emoji">📧</span> New employee? Activate your account first</h3>
+      <p>If the boss added you but you've never logged in, you may need to <span class="ctl">Activate Account</span> first. On the activation page you enter your <strong>Mobile Number (10 digits)</strong>, <strong>Company Email</strong>, a <strong>Password</strong>, and the <strong>Confirm Password</strong> again, then tap <span class="ctl ok">Activate Account</span>. After that you can go back to the login page and sign in.</p>
+      <div class="tip"><strong>Tip:</strong> The Login page also has a link to the account-activation page, and a "Back to Login" link on the activation page brings you home.</div>
+
+      <h3 class="sub"><span class="emoji">⚠️</span> If something goes wrong</h3>
+      <ul class="disc">
+        <li><strong>"Cannot reach the server. Please try again later."</strong> — the internet or the app's server is offline right now. Please try again a little later.</li>
+        <li><strong>"Your account is inactive. Contact the administrator."</strong> — the boss has switched your account off, so you can't get in. Ask your boss to turn it back on.</li>
+        <li><strong>"Invalid email or password."</strong> — one of the two you typed is wrong. Double-check both carefully and try again.</li>
+      </ul>
+    </section>
+
+    <!-- ======== DASHBOARD ======== -->
+    <section class="card" id="dashboard">
+      <h2><span class="stepnum">2</span> Dashboard 📊</h2>
+      <p class="tagline">Your "today in one screen." It says hello, shows how much work you have, and where to click next. The Founder's and CRS's dashboards are a little different.</p>
+
+      <h3 class="sub"><span class="emoji">👑</span> Founder / CEO dashboard</h3>
+      <ul class="plain">
+        <li><span class="ctl">Greeting banner</span> — says <strong>"Good morning / afternoon / evening, [your name]"</strong> plus today's date.</li>
+        <li><span class="ctl">New Today</span> and <span class="ctl">Conversion %</span> — quick numbers. Tap either to jump to the Inbound Leads page.</li>
+        <li><span class="ctl">KPI cards</span> — <strong>Total Leads, Active Leads, Closed Deals, Site Visits</strong> (with "X today"). Tap a card to jump to the matching list.</li>
+        <li><span class="ctl">Lead Pipeline</span> — a colored bar splitting your leads into <strong>Active / Closed / Lost</strong>. Each slice and the legend below it are tappable.</li>
+        <li><span class="ctl">Lead Sources</span> — bars showing <strong>where</strong> customers come from (Website, WhatsApp, Call, Social, Walk-in). Tap a bar to see those leads.</li>
+        <li><span class="ctl">Today's Snapshot</span> — <strong>Overdue Follow-ups</strong> (red), <strong>Follow-ups Due</strong>, <strong>New Leads Today</strong>, and <strong>Visits Today</strong>. Each row is tappable.</li>
+        <li><span class="ctl">Quick Actions</span> — shortcut tiles: <strong>Manage Leads, Site Visits, Team Management</strong>.</li>
+        <li><span class="ctl">Reports</span> — <strong>Today's / Weekly / Monthly Report</strong> buttons that generate a PDF (see the Reports section below).</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">☎️</span> CRS dashboard</h3>
+      <div class="what">The CRS dashboard is made for the daily work. It shows <strong>Total / Pending / Completed / New Today</strong> cards, a <strong>Drafts</strong> list (leads you started but didn't finish — tap one to continue it), a <strong>Lead Sources</strong> card, and a <strong>Today's Work</strong> area with <strong>Overdue Follow-ups, Follow-ups Today, Visits Pending, Hot Leads, and Warm Leads</strong> plus the actual lists underneath. You can open a lead (eye 👁) or complete a follow-up (check ✅) right from the lists. It also has <strong>Quick Actions</strong> (Pending Leads, Completed Leads) and the same <strong>Reports</strong>.</div>
+      <div class="tip"><strong>Note:</strong> In the CRS Lead Sources card, the <strong>Social Media</strong> box is shown for info but is <strong>not clickable</strong> — you'll use the other boxes to see those leads.</div>
+    </section>
+
+    <!-- ======== ADD LEAD (wizard) ======== -->
+    <section class="card" id="add-lead">
+      <h2><span class="stepnum">3</span> Add a Lead (the CRS Wizard) ➕</h2>
+      <p class="tagline">This is how you save a brand-new customer. It goes step-by-step like filling a form in a game — and saves your work as you go.</p>
+
+      <div class="what">The wizard has <strong>two steps</strong>. On the right side of step 2 (on a computer) there is a <strong>Matching Units</strong> sidebar showing which units in SF Towers could fit this customer.</div>
+
+      <h3 class="sub"><span class="emoji">1️⃣</span> Step 1 — Customer Info</h3>
+      <ul class="disc">
+        <li><span class="ctl">Full Name</span> — the customer's name. Required.</li>
+        <li><span class="ctl">Contact Number</span> — a 10-digit mobile number. It automatically formats as "XXXXX XXXXX" and live-checks whether this person is already a customer.</li>
+        <li><span class="ctl">WhatsApp Number</span> — a second number, with a handy <span class="ctl">"Same as contact number"</span> checkbox. Required.</li>
+        <li><span class="ctl">Email Address</span> — optional extra detail.</li>
+        <li><span class="ctl">Current Residence Area</span> — where they live now (autocomplete box). Required.</li>
+        <li><span class="ctl">Enquiry Channel</span> — how they found you: <strong>Call, WhatsApp, Instagram, Facebook, Website, or Walk-in</strong>. Required.</li>
+        <li><span class="ctl">Date of Enquiry</span> — when they first contacted. You can tap <span class="ctl">Today</span> / <span class="ctl">Yesterday</span> or pick a date (it starts on today by default).</li>
+      </ul>
+      <div class="tip"><strong>Already a customer?</strong> While you type a 10-digit number, the app looks it up and tells you "Existing customer found" (with a link) or "New customer". If you submit and a matching lead already exists, the app takes you to that lead instead of making a duplicate.</div>
+
+      <h3 class="sub"><span class="emoji">2️⃣</span> Step 2 — Property &amp; Profile</h3>
+      <ul class="disc">
+        <li><span class="ctl">Property Category</span> — <strong>Residential 🏠 or Commercial 🏢</strong>.</li>
+        <li><span class="ctl">Configuration</span> — for Residential: <strong>2 BHK, 3 BHK, or 4 BHK</strong>; for Commercial it becomes a <span class="ctl">Required Area</span> box (number + sqft/sqm).</li>
+        <li><span class="ctl">Floor Preference</span> — Ground to 6th, or Any (Commercial offers Ground and 1st).</li>
+        <li><span class="ctl">Facing Preference</span> — North, East, South, West, or Any.</li>
+        <li><span class="ctl">Required Tower</span> — Tower A to E, or Any.</li>
+        <li><span class="ctl">Parking Required</span> — the slots needed; the options narrow based on category and BHK.</li>
+        <li><span class="ctl">Occupation Type</span> — Working Professional, Business, Doctor, Engineer, Lawyer, Govt Employee, IT Sector, Other, or <strong>Not Disclosed</strong>. Choosing "Other" opens a box to type it.</li>
+        <li><span class="ctl">Expected Move-In</span> — Immediate, Within 1 month, 1–3 months, or 3+ months.</li>
+        <li><span class="ctl">Visit Status</span> — <strong>Schedule</strong> (opens a mini calendar for a reminder), <strong>Site Visit</strong> (opens the booking window), or <strong>Not Required</strong>.</li>
+        <li><span class="ctl">Deal Status</span> — Active, Closed-Won, Closed-Lost, or On Hold.</li>
+        <li><span class="ctl">Lead Category</span> — 🔥 <strong>HOT</strong> / 🌤️ <strong>WARM</strong> / ❄️ <strong>COLD</strong> (how likely they are to buy).</li>
+        <li><span class="ctl">Remarks</span> — extra notes (optional).</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">🔘</span> The buttons</h3>
+      <ul class="plain">
+        <li><span class="ctl">Previous</span> — go back to the earlier step.</li>
+        <li><span class="ctl">Save Draft</span> — save what you typed so far and come back later.</li>
+        <li><span class="ctl">Continue</span> — go to the next step.</li>
+        <li><span class="ctl ok">Review &amp; Submit</span> — on step 2, this opens the review screen so you can check everything before saving.</li>
+        <li><span class="ctl ok">Submit Lead</span> — the final green button that saves the customer for real. 🎉</li>
+      </ul>
+      <div class="what"><strong>Auto-save:</strong> The app saves your draft automatically about <strong>2 seconds</strong> after you stop typing. You'll see a green "Draft Saved" toast and a save time at the top. If you leave mid-way, a <strong>"Draft Found"</strong> box appears next time with <span class="ctl neutral">Add New</span> (start fresh) or <span class="ctl ok">Continue Draft</span> (pick up where you left off). Your half-finished leads also show up in the CRS Dashboard's <strong>Drafts</strong> list.</div>
+
+      <h3 class="sub"><span class="emoji">📅</span> Booking a site visit from the wizard</h3>
+      <p>When you pick <span class="ctl">Site Visit</span> for Visit Status, a <strong>Schedule Site Visit</strong> window opens. You choose the <span class="ctl">Field Executive</span>, a <span class="ctl">Date</span>, a <span class="ctl">Time Slot</span> (free slots are shown once you pick an executive and date), a <span class="ctl">Duration</span> (30 min or 1 hour), the <span class="ctl">Apartment Type</span> (2/3/4 BHK), and a <span class="ctl">Meeting Point</span> (already filled with the project address). Tap <span class="ctl ok">Confirm Visit</span>. A blue banner then shows "Site visit will be scheduled…" with a <span class="ctl warn">Remove</span> button if you change your mind. The visit is officially booked when you submit the lead.</p>
+
+      <h3 class="sub"><span class="emoji">📈</span> Progress bar</h3>
+      <p>A bar at the top shows how complete your lead is (green "Ready" at 80% or more, amber/red "Incomplete" below). You need <strong>every required field filled</strong> and <strong>at least 80% complete</strong> before the <span class="ctl ok">Submit Lead</span> button becomes active.</p>
+
+      <h3 class="sub"><span class="emoji">🎉</span> After you submit</h3>
+      <p>A success screen shows "<strong>Lead Created Successfully</strong>" with the customer's details and the new <strong>Lead ID</strong>. From here you can <span class="ctl">Download PDF</span>, <span class="ctl">Create New Lead</span>, <span class="ctl">View Lead</span>, or <span class="ctl">Schedule Visit</span> (if you set a schedule reminder).</p>
+    </section>
+
+    <!-- ======== INBOUND LEADS ======== -->
+    <section class="card" id="pending-leads">
+      <h2><span class="stepnum">4</span> Inbound Leads 📥 (CRS daily work)</h2>
+      <p class="tagline">This page gathers <strong>all the leads waiting for attention</strong> in one place — including website enquiries and WhatsApp conversations that aren't leads yet.</p>
+
+      <h3 class="sub"><span class="emoji">🗂️</span> Source tabs</h3>
+      <ul class="plain">
+        <li>At the top there are tabs with live counts: <span class="ctl">All Leads</span>, <span class="ctl">Website</span>, <span class="ctl">WhatsApp</span>, <span class="ctl">Phone Calls</span>, <span class="ctl">Social Media</span>, and <span class="ctl">Walk-in</span>. Tap one to see only that kind.</li>
+        <li><span class="ctl">Search box</span> — type a name, phone, or location to filter live.</li>
+        <li><span class="ctl">Show unqualified</span> — a checkbox (with a count) that shows or hides leads still marked "Unqualified".</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">🔢</span> The table</h3>
+      <p>Rows show <strong>ID, Name, Phone, Source, Status, Follow-up, and Created</strong> date. The <strong>status</strong> of a real lead can be changed right in the row by tapping the status pill and picking a new one. Website enquiries always show as <strong>New Lead</strong>, and WhatsApp conversations show as <strong>New Conversation</strong> or <strong>In Progress</strong>.</p>
+
+      <h3 class="sub"><span class="emoji">🔘</span> Row actions</h3>
+      <ul class="plain">
+        <li><strong>WhatsApp rows</strong> — the green <span class="ctl ok">Complete</span> button turns the conversation into a real lead by opening the Add Lead wizard pre-filled. A trash button removes the conversation.</li>
+        <li><strong>Website rows</strong> — <span class="ctl">View</span> opens a panel with the full enquiry and up to 5 <strong>Matching Properties</strong>.</li>
+        <li><strong>Real lead rows</strong> — <span class="ctl">View</span> opens that lead's page; the trash icon deletes it (after an "Are you sure?" warning).</li>
+      </ul>
+    </section>
+
+    <!-- ======== COMPLETED LEADS ======== -->
+    <section class="card" id="completed-leads">
+      <h2><span class="stepnum">5</span> Completed Leads ✔️</h2>
+      <p class="tagline">Leads that are done — <strong>Paid, Closed, or Lost</strong>.</p>
+      <ul class="plain">
+        <li>Uses the same <strong>source tabs</strong> (All, Website, WhatsApp, Phone, Social, Walk-in) and a <strong>search box</strong>.</li>
+        <li>Rows show <strong>ID, Name, Phone, Source, Status, and Created</strong>.</li>
+        <li>You can change a completed lead's status <strong>right in the row</strong> — but only among the three finished stages: <span class="ctl ok">Paid</span>, <span class="ctl ok">Closed</span>, or <span class="ctl danger">Lost</span>.</li>
+        <li><span class="ctl">View</span> opens the lead's page; the trash icon deletes it (with a warning).</li>
+      </ul>
+    </section>
+
+    <!-- ======== ALL LEADS (Founder) ======== -->
+    <section class="card" id="all-leads">
+      <h2><span class="stepnum">6</span> All Leads 🗂️ (Founder only)</h2>
+      <p class="tagline">A clear list of every lead in the system, from the boss's point of view.</p>
+      <ul class="plain">
+        <li><span class="ctl">Search</span> — type a <strong>name, mobile, city, or lead ID</strong>, then press <strong>Enter</strong> or tap <span class="ctl">Search</span>.</li>
+        <li>Dropdowns for <span class="ctl">All Types</span> (Owner / Buyer / Tenant), <span class="ctl">All Quality</span> (Cold / Warm / Hot), and <span class="ctl">All Status</span>.</li>
+        <li>Each lead is a <strong>card</strong> showing name, lead number, mobile, type, quality, city, budget, source, a status pill, the created date, and a <span class="ctl warn">"Follow-up: …"</span> note when one is set. Hot leads get a red <span class="ctl danger">HOT</span> sticker.</li>
+        <li>Tap <span class="ctl ok">View</span> (or the whole card) to open the lead's full page. The boss can also tap <span class="ctl">+ Add Lead</span> here to add a new one.</li>
+      </ul>
+    </section>
+
+    <!-- ======== LEAD DETAIL ======== -->
+    <section class="card" id="lead-details">
+      <h2><span class="stepnum">7</span> Lead Detail Page 🐣</h2>
+      <p class="tagline">The full page for ONE customer. This is where most of the day-to-day work happens.</p>
+
+      <h3 class="sub"><span class="emoji">👀</span> What you'll see at the top</h3>
+      <ul class="disc">
+        <li>The customer's <strong>name</strong>, <strong>lead number</strong>, <strong>status pill</strong>, source, category, created date, phone, email, budget, city, and who it is <strong>assigned to</strong>.</li>
+        <li>The main buttons along the top: <span class="ctl">Back</span>, <span class="ctl">Download PDF</span>, and either <span class="ctl ok">Complete Lead</span> or <span class="ctl warn">Move to Pending</span>.</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">🔘</span> Quick actions (shown for open leads)</h3>
+      <ul class="plain">
+        <li><span class="ctl ok">Send Brochure</span> — sends the project brochure to the customer via WhatsApp.</li>
+        <li><span class="ctl">Send Location</span> — sends the project location via WhatsApp.</li>
+        <li><span class="ctl">Send RERA</span> — sends the RERA document via WhatsApp.</li>
+        <li><span class="ctl">Call Customer</span> — opens the phone on the customer's number and records it.</li>
+      </ul>
+      <div class="tip"><strong>Tip:</strong> These WhatsApp buttons send documents through the app's WhatsApp connection, so they need the WhatsApp service to be working.</div>
+
+      <h3 class="sub"><span class="emoji">☑️</span> Complete Lead / Move to Pending</h3>
+      <ul class="plain">
+        <li><strong>Complete Lead</strong> (blue) — opens a box to finish the lead. Choose <span class="ctl ok">Closed</span> (success) or <span class="ctl danger">Lost</span> (couldn't convert), then <span class="ctl ok">Move to Completed Leads</span>.</li>
+        <li><strong>Move to Pending</strong> (for completed leads) — sends the lead back to the active list and sets it to "Contacted".</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">📍</span> Site Visit card</h3>
+      <ul class="plain">
+        <li>Shows the current visit: status (Scheduled / Assigned / In Progress / Completed / Cancelled), date, time, duration, <strong>Field Executive</strong>, and meeting point.</li>
+        <li>If no visit is booked, you'll see a <span class="ctl">Schedule Site Visit</span> button that opens the booking window.</li>
+        <li>Active visits have a <span class="ctl">Reschedule</span> button; a completed visit shows <span class="ctl">View Details</span> (with the Field Executive's report, the client's star rating, feedback, and a map link).</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">✏️</span> Edit property requirements</h3>
+      <p>The property details card has an <span class="ctl">Edit</span> button. It lets you change the <strong>Property Category, Configuration, Floor, Facing, Required Tower, and Parking</strong>, then tap <span class="ctl ok">Save Changes</span>.</p>
+
+      <h3 class="sub"><span class="emoji">📞</span> Follow-up card</h3>
+      <ul class="plain">
+        <li><span class="ctl">Schedule Follow-up</span> — opens a <strong>Set Follow-up Reminder</strong> box where you pick a <strong>Date</strong> and <strong>Time</strong> (time defaults to 10:00 if left blank).</li>
+        <li>Once set, the card shows whether it is <strong>Overdue, Due Today, or Scheduled</strong>, with <span class="ctl">Complete</span> and <span class="ctl">Reschedule</span> buttons.</li>
+        <li><span class="ctl">Complete</span> opens the <strong>Follow-up Feedback</strong> box (see the Follow-ups section below).</li>
+        <li>A <strong>History</strong> area shows the last few follow-ups and their results (Called / No Answer / Not Called / Rescheduled).</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">📝</span> Activity timeline &amp; notes</h3>
+      <ul class="plain">
+        <li>The bottom card is the <strong>Activity Timeline</strong> — every call, note, status change, and visit in order, grouped under "Today", "Yesterday", or a date.</li>
+        <li>Type in the <span class="ctl">"Write a note…"</span> box and press <span class="ctl ok">Add</span> (or Enter) to record a note with the date and time.</li>
+      </ul>
+    </section>
+
+    <!-- ======== QUALIFICATION QUEUE ======== -->
+    <section class="card" id="qualification">
+      <h2><span class="stepnum">8</span> Qualification Queue ✅</h2>
+      <p class="tagline">Leads that were <strong>imported</strong> from a file land here as "Unqualified." Your job: check each one and decide if they are real.</p>
+
+      <h3 class="sub"><span class="emoji">🔝</span> Top bar</h3>
+      <ul class="plain">
+        <li>A back arrow to go to the Leads page, a count text ("X leads waiting to be qualified"), an <span class="ctl">Import Leads</span> link, and a <span class="ctl">Search</span> box (by name or phone).</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">🧑</span> Each lead card</h3>
+      <ul class="plain">
+        <li>Shows <strong>name, lead number, phone, source</strong>, and how long ago it arrived ("5m ago").</li>
+        <li><span class="ctl">Call</span> — on a phone it dials right away; on a computer it opens a box with the number and a <span class="ctl">Copy Number</span> button so you can call yourself.</li>
+        <li><span class="ctl ok">Qualify</span> — opens the Add Lead wizard pre-filled with that person's details. You finish the form and submit; the old unqualified copy is cleared and it becomes a real lead. ✅</li>
+        <li><span class="ctl danger">🗑️ delete</span> — remove this lead (it asks "Are you sure?" first).</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">📄</span> Pages</h3>
+      <p>If there are many leads, use the arrows and "Page X of Y" to move between pages (20 per page).</p>
+      <div class="tip"><strong>"All caught up!"</strong> 🎉 — the happy message when there are no unqualified leads left to check.</div>
+    </section>
+
+    <!-- ======== FOLLOW-UPS ======== -->
+    <section class="card" id="followups">
+      <h2><span class="stepnum">9</span> Follow-ups 📞</h2>
+      <p class="tagline">A follow-up is calling a customer back so you don't forget them. The app is your memory.</p>
+      <ul class="plain">
+        <li>You set a reminder by picking a <strong>Date</strong> and <strong>Time</strong> on the lead's page.</li>
+        <li>On the Dashboard you'll see <strong>Follow-ups Due</strong> (today) and <strong>Overdue</strong> (should have been done earlier, shown in red 🔴).</li>
+        <li>From those lists you can open the lead (eye 👁) or mark a follow-up done (check ✅).</li>
+        <li>When you complete one, a <strong>Follow-up Feedback</strong> box asks: <strong>Did you call the lead?</strong> Choose <span class="ctl ok">Called</span> (then add call remarks) or <span class="ctl danger">Not Called</span> (then pick a reason like Busy, Switched Off, Wrong Number, Not Interested, etc., and choose a reschedule date).</li>
+        <li>Each completed follow-up is kept in the lead's <strong>History</strong>.</li>
+      </ul>
+    </section>
+
+    <!-- ======== IMPORT LEADS ======== -->
+    <section class="card" id="import">
+      <h2><span class="stepnum">10</span> Import Leads 📥</h2>
+      <p class="tagline">Add many leads at once from a file (CSV or Excel) instead of typing them one by one.</p>
+
+      <h3 class="sub"><span class="emoji">1️⃣</span> Step 1 — Upload the file</h3>
+      <p>Drag and drop or click to choose your file (CSV, TSV, TXT, or Excel .xlsx/.xlsm). You can also tap <span class="ctl">Download Template</span> to grab a ready-made file with the exact columns. Then tap <span class="ctl">Upload &amp; Preview</span>.</p>
+
+      <h3 class="sub"><span class="emoji">2️⃣</span> Step 2 — Review the preview</h3>
+      <ul class="plain">
+        <li>Summary cards show the counts: <strong>Total Rows, Valid, Duplicates, Errors</strong>.</li>
+        <li><span class="ctl ok">Valid</span> — good to import.</li>
+        <li><span class="ctl warn">Duplicate</span> — that phone already exists. For each one you choose <span class="ctl">Skip</span>, <span class="ctl">Update</span> (overwrite the existing lead), or <span class="ctl">New</span> (add anyway). There are also <span class="ctl">Skip All</span>, <span class="ctl">Update All</span>, and <span class="ctl">Keep All as New</span> bulk buttons.</li>
+        <li><span class="ctl danger">Error</span> — a row with a problem (like a missing name). The app skips error rows.</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">3️⃣</span> Step 3 — Confirm &amp; finish</h3>
+      <p>Tap <span class="ctl ok">Import {N} Leads</span>. The result screen shows how many were <strong>Created, Skipped, and Errored</strong>. New leads start life as <strong>Unqualified</strong> and appear in the Qualification Queue for you to check.</p>
+      <div class="tip"><strong>Smart touches:</strong> The app cleans phone numbers (removes country codes) and normalizes things like "2/3 BHK" → "2BHK" so everything stays neat.</div>
+    </section>
+
+    <!-- ======== SITE VISITS ======== -->
+    <section class="card" id="site-visits">
+      <h2><span class="stepnum">11</span> Site Visits 📍 (calendar)</h2>
+      <p class="tagline">A monthly calendar showing every booked visit, so the team can see who goes where and when.</p>
+      <ul class="plain">
+        <li><span class="ctl">Month navigation</span> — the arrows beside the month name move between months.</li>
+        <li>Each day shows up to 3 visit pills (time + lead name); tap a day to open the <strong>Day panel</strong> with all its visits.</li>
+        <li>Tap <span class="ctl">Assign Site Visit</span> (available for today or future days) to book a new visit. Search for a lead, then fill the booking window (Field Executive, Date, Time Slot, Duration, Apartment Type, Meeting Point).</li>
+        <li>Tap a visit to open its <strong>details</strong>: status, lead, time slot, Field Executive, meeting point, and properties.</li>
+        <li>From the visit details you can: <span class="ctl">Schedule After</span> (book a follow-up visit), <span class="ctl">Cancel</span> (with a reason), or <span class="ctl">Completed</span> (mark the visit done).</li>
+      </ul>
+      <div class="tip"><strong>Note:</strong> The calendar is about booking and tracking. Starting a visit as "In Progress" happens on the Field Executive's own "My Site Visits" page, not here.</div>
+    </section>
+
+    <!-- ======== WHATSAPP ======== -->
+    <section class="card" id="whatsapp">
+      <h2><span class="stepnum">12</span> WhatsApp Chat 💬</h2>
+      <p class="tagline">Talk to customers through WhatsApp, right inside the app.</p>
+      <ul class="plain">
+        <li><span class="ctl">Chats list</span> — the left side shows every WhatsApp conversation, with the person's name, last message, time, and a green unread counter. You can <span class="ctl">Search chats</span> by name or number.</li>
+        <li><span class="ctl">Chat window</span> — tap any conversation, type a message, and send with the green <span class="ctl ok">Send</span> button (or press Enter). Your messages appear in green; theirs in white.</li>
+        <li>Each message shows its time, and the app keeps the conversation in order.</li>
+      </ul>
+      <div class="tip"><strong>Where things really happen:</strong> This page is for chatting. Turning a conversation into a lead is done on the <strong>Inbound Leads</strong> page (the WhatsApp tab's "Complete" button). Sending templates in bulk happens on the <strong>Bulk Activity</strong> page, and sending a brochure / location / RERA document happens on the <strong>Lead Detail</strong> page.</div>
+    </section>
+
+    <!-- ======== INVENTORY ======== -->
+    <section class="card" id="inventory">
+      <h2><span class="stepnum">13</span> Inventory 🏢</h2>
+      <p class="tagline">A visual map of every unit at SF Towers, and whether each one is free, pending, or sold.</p>
+      <ul class="plain">
+        <li><span class="ctl">Views</span> — switch between <strong>Floor-wise</strong> (floors with their units) and <strong>Tower-wise</strong> (Towers A–E) views. Expand or collapse each section.</li>
+        <li><span class="ctl">Stat cards</span> — Total Units, Available, Pending, and Sold counts.</li>
+        <li><span class="ctl">Filters</span> — buttons to show only SHOP, 2 BHK, 3 BHK, or 4 BHK, plus a <span class="ctl">Most Enquired</span> insight view (most popular tower, floor, facing, and top enquired units).</li>
+        <li><span class="ctl">Unit cards</span> — each shows the type, unit number, carpet area, floor, facing, and a SOLD tag with the buyer's name when applicable.</li>
+        <li>Tap a unit to open its detail box, where you can change the status to <span class="ctl ok">Available</span>, <span class="ctl warn">Pending</span>, or <span class="ctl danger">Sold</span>. Marking it Sold or Pending asks for the <strong>Buyer Name</strong> and <strong>Buyer Phone</strong>; un-selling shows a warning.</li>
+        <li>The detail box also lists <span class="ctl">Interested Leads</span> for that unit — tap one to open the lead.</li>
+      </ul>
+    </section>
+
+    <!-- ======== BULK ACTIVITY ======== -->
+    <section class="card" id="bulk">
+      <h2><span class="stepnum">14</span> Bulk Activity 📤</h2>
+      <p class="tagline">This page lets you <strong>find the right group of leads</strong> using filters, then send them a WhatsApp message or a document all at once — so you don't have to do it one by one.</p>
+
+      <h3 class="sub"><span class="emoji">🎛️</span> Step 1 — Narrow down the list with filters</h3>
+      <p>Tap the <span class="ctl">Filters</span> button at the top to open a filter panel. Here you can pick exactly which leads to work with:</p>
+      <ul class="disc">
+        <li><span class="ctl">Search</span> — type a <strong>name, phone number, or lead ID</strong> to find one specific person.</li>
+        <li><span class="ctl">City</span> — type a city to show only leads from there.</li>
+        <li><span class="ctl">Status</span> — New Lead, Contacted, Interested, Site Visit Scheduled, Visit Completed, Negotiation, or Completed.</li>
+        <li><span class="ctl">Quality</span> — ❄️ Cold / ⚡ Warm / 🔥 Hot.</li>
+        <li><span class="ctl">Visit Status</span> — Schedule / Site Visit / Not Required.</li>
+        <li><span class="ctl">Source</span> — Website, WhatsApp, Phone, Instagram, Facebook, Walk-in, or Import.</li>
+        <li><span class="ctl">BHK</span> — 2 BHK, 3 BHK, or 4 BHK.</li>
+        <li><span class="ctl">Tower</span> — Tower A to E, or Any.</li>
+        <li><span class="ctl">Move-In</span> — Immediate, 1 Month, 1–3 Months, or 3+ Months.</li>
+        <li><span class="ctl">Floor</span> — Ground up to 6th, or Any.</li>
+        <li><span class="ctl">Occupation</span> — Working, Business, Doctor, Engineer, Lawyer, Govt, IT, or Other.</li>
+      </ul>
+      <p>Every filter you pick shows up as a small blue <strong>chip</strong>. Tap the <span class="ctl">✕</span> on a chip to remove it, or <span class="ctl">Clear all</span> to start over. A number on the Filters button tells you how many filters are active, and a counter above the table shows how many leads matched (<strong>"X leads found"</strong>).</p>
+
+      <h3 class="sub"><span class="emoji">☑️</span> Step 2 — Pick the leads</h3>
+      <ul class="plain">
+        <li>Tick the <strong>checkbox</strong> beside each lead you want, tap <span class="ctl">Page</span> to select everything on the current page, or <span class="ctl">Select all</span> to grab every lead that matched your filters.</li>
+        <li>Use the <span class="ctl">◀▶</span> arrows and page numbers at the bottom to move between pages if there are many leads.</li>
+      </ul>
+
+      <h3 class="sub"><span class="emoji">🚀</span> Step 3 — Do the action</h3>
+      <p>Once you've picked leads, a bar at the bottom gives you these buttons:</p>
+      <ul class="plain">
+        <li><span class="ctl ok">Send</span> — pick a ready-made <strong>WhatsApp template</strong> (like a price list or brochure) and send it to every selected lead. A confirmation box shows a preview first, then each lead receives the message separately. It shows you how many were sent and how many failed.</li>
+        <li><span class="ctl">Download PDF</span> — make one PDF containing all the selected leads (for example, to share as a report).</li>
+        <li><span class="ctl danger">Delete</span> 🗑️ — remove all the selected leads at once from the system.</li>
+      </ul>
+      <div class="tip"><strong>Note:</strong> The page only <em>sends messages, downloads a PDF, or deletes</em>. It does <strong>not</strong> change lead statuses — to update a status, open that lead's page instead.</div>
+    </section>
+
+    <!-- ======== REPORTS ======== -->
+    <section class="card" id="reports">
+      <h2><span class="stepnum">15</span> Reports 🧾</h2>
+      <p class="tagline">Reports turn all the numbers in the app into a clean document that you can download and share.</p>
+      <ul class="plain">
+        <li>On the Dashboard, tap <span class="ctl">Today's Report</span>, <span class="ctl">Weekly Report</span>, or <span class="ctl">Monthly Report</span> to pick how much time to cover.</li>
+        <li>The app builds a <strong>PDF</strong> with the leads, follow-ups, and visits from that time.</li>
+        <li>A <strong>preview</strong> pops up so you can check it first, then <span class="ctl ok">Download PDF</span> saves it onto your computer (✕ closes the preview).</li>
+        <li>You can also download a PDF straight from an individual lead's page, or a bulk PDF from the Bulk Activity page.</li>
+      </ul>
+    </section>
+
+    <!-- ======== USERS ======== -->
+    <section class="card" id="users">
+      <h2><span class="stepnum">16</span> Users &amp; Roles (Founder only) 👥</h2>
+      <p class="tagline">Where the boss manages the team — who can log in, and what each person can do.</p>
+      <ul class="plain">
+        <li><span class="ctl">Add Employee</span> — create a new account by entering the person's <strong>Full Name</strong>, <strong>Company Email</strong>, and <strong>Role</strong> (Founder, CRS, or Field Executive).</li>
+        <li>The new employee then activates their own account (with mobile + password) on the activation page.</li>
+        <li><span class="ctl">Search</span>, <span class="ctl">filter by role/status</span>, and <span class="ctl">sort</span> the list (10 users per page).</li>
+        <li>Each row has a menu (⋯) with <span class="ctl">Activate / Deactivate</span> (switch someone on or off — off means they can't log in) and <span class="ctl danger">Delete User</span> (with an "Are you sure?" warning).</li>
+        <li>The status badge shows whether someone is <strong>Active</strong>, <strong>Provisioned</strong> (created but not activated yet), or <strong>Inactive</strong>.</li>
+      </ul>
+    </section>
+
+    <!-- ======== MY VISITS (FE) ======== -->
+    <section class="card" id="my-visits">
+      <h2><span class="stepnum">17</span> My Site Visits (Field Executive) 🗓️</h2>
+      <p class="tagline">Field Executives see only their own site visits — nothing else — so the screen stays nice and simple.</p>
+      <ul class="plain">
+        <li>Four stat cards at the top: <strong>Today, Upcoming, In Progress, and Completed</strong> counts.</li>
+        <li>Visits are grouped into <strong>In Progress, Upcoming, and Completed</strong> lists. Each card shows the customer's name, phone, time, and meeting point.</li>
+        <li><span class="ctl">Call</span> — dials the customer's number.</li>
+        <li><span class="ctl">WhatsApp</span> — opens a chat with the customer in WhatsApp.</li>
+        <li><span class="ctl">Navigate</span> — opens the project's location on Google Maps.</li>
+        <li><span class="ctl">Start</span> — begin the visit when you arrive (available on Assigned/Scheduled visits).</li>
+        <li><span class="ctl ok">Complete</span> — finish the visit and open the feedback box in one step.</li>
+        <li><span class="ctl">Feedback</span> — record the client's <strong>Reaction</strong> (Ready to Buy / Positive / Neutral / Deferred / Not Interested / No Answer), a <strong>star rating</strong> out of 5, and notes. You can edit feedback later with <span class="ctl">Edit Feedback</span>.</li>
+        <li><span class="ctl">Cancel</span> — cancel an upcoming visit (with a reason).</li>
+      </ul>
+      <div class="tip"><strong>Tip:</strong> When you complete a visit and the visit's feedback is recorded, that information is available on the lead's page for the rest of the team.</div>
+    </section>
+
+    <!-- ======== FINAL TIPS ======== -->
+    <section class="card" id="rules">
+      <h2><span class="stepnum">★</span> Handy golden rules ✨</h2>
+      <ul class="disc">
+        <li>🍀 <strong>When in doubt, click around.</strong> The app is safe — most actions just open another page, so you can explore without worrying.</li>
+        <li>🗑️ <strong>Deletion is permanent-ish.</strong> Deleting shows an "Are you sure?" warning and can't be undone, so only delete when you really mean to.</li>
+        <li>📞 <strong>Use follow-ups</strong> — they are the superpower that stops customers from being forgotten.</li>
+        <li>✅ <strong>Keep statuses honest</strong> — update a lead's status every time it moves forward so the Dashboard numbers always tell the truth.</li>
+        <li>📝 <strong>Add notes</strong> — so the next person who opens the lead knows exactly what was said and what to do next.</li>
+        <li>🔒 <strong>Log out</strong> when you leave, especially on a shared computer, so nobody else can use your account.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>MyMane CRM · Friendly User Guide · Made for the whole team 💙</p>
+    </footer>
+  </main>
+  <button class="back-top" id="backTop" title="Back to top">↑</button>
+</div>
+
+<script>
+  // ── Back to top ──
+  const backTop = document.getElementById('backTop');
+  window.addEventListener('scroll', function () {
+    backTop.classList.toggle('show', window.scrollY > 400);
+  }, { passive: true });
+  backTop.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>
+</body>
+</html>

@@ -55,6 +55,7 @@ export default function ImportLeads() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<PreviewResponse | null>(null);
   const [decisions, setDecisions] = useState<Map<number, DuplicateAction>>(new Map());
+  const [bulkAction, setBulkAction] = useState<DuplicateAction | null>(null);
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -90,6 +91,7 @@ export default function ImportLeads() {
         if (r.status === "duplicate") initialDecisions.set(r.rowIndex, "skip");
       });
       setDecisions(initialDecisions);
+      setBulkAction(null);
       setStep(data.duplicateRows > 0 ? 3 : 2);
       if (data.duplicateRows === 0 && data.errorRows > 0) {
         showToast(`${data.errorRows} rows have errors and will be skipped`);
@@ -143,6 +145,7 @@ export default function ImportLeads() {
     setSelectedFile(null);
     setPreview(null);
     setDecisions(new Map());
+    setBulkAction(null);
     setResult(null);
     setError(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -163,6 +166,7 @@ export default function ImportLeads() {
       if (r.status === "duplicate") next.set(r.rowIndex, action);
     });
     setDecisions(next);
+    setBulkAction(action);
   };
 
   const steps = [
@@ -364,19 +368,31 @@ export default function ImportLeads() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => setAllDuplicateDecisions("skip")}
-                    className="px-3 py-1 text-xs font-medium bg-white border border-gray-300 rounded hover:bg-gray-50"
+                    className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                      bulkAction === "skip"
+                        ? "bg-[#367EC1] text-white"
+                        : "bg-white border border-gray-300 hover:bg-gray-50"
+                    }`}
                   >
                     Skip All
                   </button>
                   <button
                     onClick={() => setAllDuplicateDecisions("update")}
-                    className="px-3 py-1 text-xs font-medium bg-white border border-gray-300 rounded hover:bg-gray-50"
+                    className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                      bulkAction === "update"
+                        ? "bg-[#367EC1] text-white"
+                        : "bg-white border border-gray-300 hover:bg-gray-50"
+                    }`}
                   >
                     Update All
                   </button>
                   <button
                     onClick={() => setAllDuplicateDecisions("import")}
-                    className="px-3 py-1 text-xs font-medium bg-white border border-gray-300 rounded hover:bg-gray-50"
+                    className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                      bulkAction === "import"
+                        ? "bg-[#367EC1] text-white"
+                        : "bg-white border border-gray-300 hover:bg-gray-50"
+                    }`}
                   >
                     Keep All as New
                   </button>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import {
@@ -19,6 +19,7 @@ import {
   Upload,
   ClipboardList,
   Send,
+  Info,
 } from "lucide-react";
 import NotificationBell from "./NotificationBell";
 import GlobalSearch from "./GlobalSearch";
@@ -122,9 +123,17 @@ export function SiteLayout() {
   const location = useLocation();
   const nav = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const mainRef = useRef<HTMLElement | null>(null);
   const role = user?.roleName ?? "";
   const isFieldExecutive = role === "Field Executive";
   const navItems = getFilteredNav(role);
+
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
 
   const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + "/");
 
@@ -236,6 +245,16 @@ export function SiteLayout() {
         <div className="px-6 py-3 border-t border-blue-100/60 flex items-center justify-center gap-1.5">
           <span className="text-[11px] text-gray-400 font-medium">Powered by</span>
           <img src="/Asset1120.png" alt="MyMane" className="h-4 w-auto mt-2" />
+          <a
+            href="/user-guide.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="How-to User Guide"
+            aria-label="Open the user guide"
+            className="ml-1.5 p-1 rounded-full text-gray-400 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+          >
+            <Info size={14} />
+          </a>
         </div>
       </aside>
       )}
@@ -270,6 +289,16 @@ export function SiteLayout() {
 
           <div className="flex items-center gap-2">
             <NotificationBell />
+            <a
+              href="/user-guide.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="How-to User Guide"
+              aria-label="Open the user guide"
+              className="p-2 rounded-full text-gray-400 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+            >
+              <Info size={16} />
+            </a>
             <span className="hidden sm:inline text-sm text-gray-500">
               {user?.fullName}
             </span>
@@ -294,7 +323,7 @@ export function SiteLayout() {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 p-4 lg:p-8 overflow-auto">
+        <main ref={mainRef} className="flex-1 p-4 lg:p-8 overflow-auto">
           <Outlet />
         </main>
 

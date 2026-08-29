@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Phone, Search, ChevronLeft, ChevronRight,
-  CheckCircle, XCircle, User, Upload, Clock, Trash2,
+  CheckCircle, User, Upload, Clock, Trash2, Trash,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
@@ -40,6 +40,9 @@ export default function QualificationQueue() {
   const [callModal, setCallModal] = useState<{ name: string; mobileNumber: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -58,6 +61,7 @@ export default function QualificationQueue() {
         setLeads(data.items || data.leads || []);
         setTotalCount(data.totalCount || data.total || 0);
       }
+      setSelectedIds(new Set());
     } catch {
       setLeads([]);
     } finally {
@@ -72,6 +76,51 @@ export default function QualificationQueue() {
   }, [loadLeads]);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  const allOnPageSelected = leads.length > 0 && leads.every((l) => selectedIds.has(l.id));
+
+  function toggleSelect(id: number) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAllPage() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allOnPageSelected) {
+        leads.forEach((l) => next.delete(l.id));
+      } else {
+        leads.forEach((l) => next.add(l.id));
+      }
+      return next;
+    });
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+  }
+
+  const handleBulkDelete = async () => {
+    if (!token || bulkDeleting || selectedIds.size === 0) return;
+    setConfirmBulkOpen(false);
+    setBulkDeleting(true);
+    const ids = Array.from(selectedIds);
+    try {
+      await apiService.bulkDeleteLeads(token, ids);
+      setLeads((prev) => prev.filter((l) => !selectedIds.has(l.id)));
+      setTotalCount((prev) => Math.max(0, prev - selectedIds.size));
+      setSelectedIds(new Set());
+      showToast(`${ids.length} lead${ids.length !== 1 ? "s" : ""} deleted`);
+    } catch {
+      showToast("Failed to delete leads");
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
 
   const handleQualify = (lead: UnqualifiedLead) => {
     navigate("/add-lead/buyer", {
@@ -153,6 +202,46 @@ export default function QualificationQueue() {
           />
         </div>
 
+        {/* Bulk selection bar */}
+        {leads.length > 0 && (
+          <div className="flex items-center gap-3 mb-4 px-1">
+            <label className="flex items-center gap-2 cursor-pointer select-none text-sm text-gray-600">
+              <input
+                type="checkbox"
+                checked={allOnPageSelected}
+                onChange={toggleSelectAllPage}
+                className="w-4 h-4 rounded border-gray-300 text-[#367EC1] focus:ring-[#367EC1]"
+              />
+              Select all on page ({leads.length})
+            </label>
+            {selectedIds.size > 0 && (
+              <>
+                <span className="text-sm text-gray-500">
+                  {selectedIds.size} selected
+                </span>
+                <button
+                  onClick={clearSelection}
+                  className="text-xs font-medium text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  Clear
+                </button>
+                <button
+                  onClick={() => setConfirmBulkOpen(true)}
+                  disabled={bulkDeleting}
+                  className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-60"
+                >
+                  {bulkDeleting ? (
+                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin inline-block" />
+                  ) : (
+                    <Trash size={14} />
+                  )}
+                  Delete Selected
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
         {/* Lead Cards */}
         {loading ? (
           <div className="flex items-center justify-center py-20">
@@ -179,6 +268,13 @@ export default function QualificationQueue() {
                 className="bg-white rounded-xl border border-gray-200 p-4 flex items-center justify-between hover:shadow-sm transition-shadow"
               >
                 <div className="flex items-center gap-4">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.has(lead.id)}
+                    onChange={() => toggleSelect(lead.id)}
+                    aria-label={`Select ${lead.name}`}
+                    className="w-4 h-4 rounded border-gray-300 text-[#367EC1] focus:ring-[#367EC1] shrink-0"
+                  />
                   <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
                     <User size={18} className="text-[#367EC1]" />
                   </div>
@@ -299,6 +395,38 @@ export default function QualificationQueue() {
             >
               Close
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Delete Confirmation */}
+      {confirmBulkOpen && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl w-full max-w-sm shadow-xl text-center">
+            <div className="px-6 pt-6 pb-4">
+              <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                <Trash2 size={26} className="text-red-600" />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900">Delete {selectedIds.size} leads?</h3>
+              <p className="text-sm text-gray-500 mt-2">
+                This will permanently remove the {selectedIds.size} selected lead
+                {selectedIds.size !== 1 ? "s" : ""} from the qualification queue. This cannot be undone.
+              </p>
+            </div>
+            <div className="px-6 pb-6 flex gap-3">
+              <button
+                onClick={() => setConfirmBulkOpen(false)}
+                className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleBulkDelete}
+                className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors"
+              >
+                Delete
+              </button>
+            </div>
           </div>
         </div>
       )}
