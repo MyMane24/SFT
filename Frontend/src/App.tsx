@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { useAuth } from "./hooks/useAuth";
 import { SiteLayout } from "./components/SiteLayout";
+import ScrollToTop from "./components/ScrollToTop";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import LeadsPage from "./pages/Leads";
@@ -105,6 +106,7 @@ function RoleGuard({ children, allowedRoles }: { children: React.ReactNode; allo
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
