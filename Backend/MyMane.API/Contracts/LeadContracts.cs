@@ -18,7 +18,7 @@ public sealed record LeadRequest(
     string? Notes,
     string? WizardData);
 
-public sealed record LeadStatusRequest(LeadStatus Status);
+public sealed record LeadStatusRequest(LeadStatus Status, int? InventorySlNo = null);
 public sealed record LeadAssignRequest(int? AssignedToUserId);
 public sealed record LeadFollowUpRequest(DateTime? FollowUpDate);
 public sealed record CompleteFollowUpRequest(FollowUpOutcome Outcome, string? Notes, DateTime? NextScheduledFor);

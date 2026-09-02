@@ -7,7 +7,7 @@ import { apiService } from "../services/api";
 import { normalizeStatus } from "../utils/normalizeStatus";
 
 type Row = {
-  id: number;
+  id: number | string;
   leadNumber: string;
   leadName: string;
   phone: string;
@@ -18,6 +18,9 @@ type Row = {
   createdOn: string;
   budget: string;
   location: string;
+  flatNo?: string;
+  isInventoryOnly?: boolean;
+  inventorySlNo?: number;
 };
 
 const STAGE_LABELS: Record<number, string> = { 8: "Paid", 9: "Closed", 10: "Lost" };
@@ -63,23 +66,51 @@ export default function CompletedLeads() {
     setLoading(true);
     try {
       const data = await apiService.getLeads(token, undefined, { signal });
+      const inventoryData = await apiService.getInventoryUnits(token);
       if (signal?.aborted) return;
-      const rows: Row[] = (Array.isArray(data) ? data : [])
-        .filter((l: any) => { const s = normalizeStatus(l.status); return s >= 8 && s !== 11; })
-        .map((l: any) => ({
-          id: l.id,
-          leadNumber: l.leadNumber || "",
-          leadName: l.name || "",
-          phone: l.mobileNumber || "",
-          stage: typeof l.status === "string" ? l.status : (STAGE_LABELS[normalizeStatus(l.status)] || `Status ${l.status}`),
-          stageValue: normalizeStatus(l.status),
-          sourceChannel: mapSourceChannel(l.sourceChannel || ""),
-          assignedFE: l.assignedToUser?.fullName || "—",
-          createdOn: l.createdAt ? new Date(l.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—",
-          budget: l.budget ? `₹${Number(l.budget).toLocaleString("en-IN")}` : "—",
-          location: l.city || "—",
+
+      const leadsArr = Array.isArray(data) ? data : [];
+      const invArr = Array.isArray(inventoryData) ? inventoryData : [];
+
+      const completedLeads = leadsArr.filter((l: any) => { const s = normalizeStatus(l.status); return s >= 8 && s !== 11; });
+
+      const leadRows: Row[] = completedLeads.map((l: any) => ({
+        id: l.id,
+        leadNumber: l.leadNumber || "",
+        leadName: l.name || "",
+        phone: l.mobileNumber || "",
+        stage: typeof l.status === "string" ? l.status : (STAGE_LABELS[normalizeStatus(l.status)] || `Status ${l.status}`),
+        stageValue: normalizeStatus(l.status),
+        sourceChannel: mapSourceChannel(l.sourceChannel || ""),
+        assignedFE: l.assignedToUser?.fullName || "—",
+        createdOn: l.createdAt ? new Date(l.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—",
+        budget: l.budget ? `₹${Number(l.budget).toLocaleString("en-IN")}` : "—",
+        location: l.city || "—",
+        inventorySlNo: l.inventorySlNo ?? undefined,
+      }));
+
+      const linkedSlNos = new Set(leadRows.map(r => r.inventorySlNo).filter((v): v is number => v != null));
+
+      const inventoryRows: Row[] = invArr
+        .filter((u: any) => u.status === "sold" && u.buyerName && !linkedSlNos.has(u.slNo))
+        .map((u: any) => ({
+          id: `inv-${u.slNo}`,
+          leadNumber: `FLAT-${u.slNo}`,
+          leadName: u.buyerName,
+          phone: u.buyerPhone || "—",
+          stage: "Closed",
+          stageValue: 9,
+          sourceChannel: "walkin",
+          assignedFE: "—",
+          createdOn: u.updatedAt ? new Date(u.updatedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—",
+          budget: "—",
+          location: "—",
+          flatNo: `SlNo ${u.slNo}`,
+          isInventoryOnly: true,
+          inventorySlNo: u.slNo,
         }));
-      setAllRows(rows);
+
+      setAllRows([...leadRows, ...inventoryRows]);
     } catch { setAllRows([]); }
     finally { setLoading(false); }
   }, [token]);
@@ -231,7 +262,11 @@ export default function CompletedLeads() {
                     <td className="px-4 py-3"><span className="text-xs font-mono text-gray-500">{row.leadNumber}</span></td>
                     <td className="px-4 py-3">
                       <span className="font-medium text-gray-900">{row.leadName}</span>
-                      {row.budget !== "—" && <span className="block text-xs text-gray-400 mt-0.5">{row.budget}</span>}
+                      {row.flatNo ? (
+                        <span className="block text-xs text-gray-400 mt-0.5">{row.flatNo}</span>
+                      ) : (
+                        row.budget !== "—" && <span className="block text-xs text-gray-400 mt-0.5">{row.budget}</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-gray-700">{row.phone}</td>
                     <td className="px-4 py-3">
@@ -241,19 +276,21 @@ export default function CompletedLeads() {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <StatusBadge stageValue={row.stageValue} stage={row.stage} leadId={row.id} onStageChange={handleStageChange} />
+                      <StatusBadge stageValue={row.stageValue} stage={row.stage} leadId={typeof row.id === "number" ? row.id : undefined} onStageChange={handleStageChange} />
                     </td>
                     <td className="px-4 py-3 text-xs text-gray-500">{row.createdOn}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1">
-                        <button onClick={() => navigate(`/lead/${row.id}`)}
+                        <button onClick={() => row.isInventoryOnly ? navigate(`/inventory`) : navigate(`/lead/${row.id}`)}
                           className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-500 rounded-md hover:bg-orange-50 hover:text-blue-600 transition-colors">
                           <Eye size={13} /> View
                         </button>
-                        <button onClick={() => handleDeleteLead(row.id)}
-                          className="inline-flex items-center px-2 py-1.5 text-xs font-medium text-gray-400 rounded-md hover:bg-red-50 hover:text-red-600 transition-colors">
-                          <Trash2 size={13} />
-                        </button>
+                        {!row.isInventoryOnly && (
+                          <button onClick={() => handleDeleteLead(row.id as number)}
+                            className="inline-flex items-center px-2 py-1.5 text-xs font-medium text-gray-400 rounded-md hover:bg-red-50 hover:text-red-600 transition-colors">
+                            <Trash2 size={13} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -268,7 +305,7 @@ export default function CompletedLeads() {
 }
 
 // ─── Status Badge (inline edit) ────────────────────────────
-function StatusBadge({ stageValue, stage, leadId, onStageChange }: { stageValue: number; stage: string; leadId: number; onStageChange: () => void }) {
+function StatusBadge({ stageValue, stage, leadId, onStageChange }: { stageValue: number; stage: string; leadId?: number; onStageChange: () => void }) {
   const { token } = useAuth();
   const [open, setOpen] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -277,7 +314,7 @@ function StatusBadge({ stageValue, stage, leadId, onStageChange }: { stageValue:
   const colorClass = STAGE_COLORS[stageValue] || "bg-gray-50 text-gray-600";
 
   const handleSelect = async (newStage: number) => {
-    if (newStage === stageValue || !token) { setOpen(false); return; }
+    if (newStage === stageValue || !token || leadId == null) { setOpen(false); return; }
     setUpdating(true);
     try {
       await apiService.updateLeadStatus(token, leadId, newStage);
@@ -288,7 +325,7 @@ function StatusBadge({ stageValue, stage, leadId, onStageChange }: { stageValue:
 
   return (
     <div className="relative inline-block" ref={ref}>
-      <button onClick={() => setOpen(!open)} disabled={updating}
+      <button onClick={() => setOpen(!open)} disabled={updating || leadId == null}
         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${colorClass} hover:ring-2 hover:ring-orange-300 transition-all cursor-pointer`}>
         {updating ? "..." : stage}
       </button>

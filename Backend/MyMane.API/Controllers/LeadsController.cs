@@ -178,6 +178,7 @@ public sealed class LeadsController : ControllerBase
         if (lead is null) return NotFound();
 
         lead.Status = request.Status;
+        lead.InventorySlNo = request.InventorySlNo;
         lead.UpdatedAt = DateTime.UtcNow;
 
         await dbContext.SaveChangesAsync(ct);

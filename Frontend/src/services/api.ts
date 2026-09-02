@@ -72,11 +72,17 @@ export const apiService = {
       token,
       body: JSON.stringify(data),
     }),
-  updateLeadStatus: (token: string, id: number, status: number) =>
+  updateLeadStatus: (token: string, id: number, status: number, inventorySlNo?: number | null) =>
     request(`/api/Leads/${id}/status`, {
       method: "PATCH",
       token,
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, inventorySlNo }),
+    }),
+  updateLead: (token: string, id: number, data: Record<string, any>) =>
+    request(`/api/Leads/${id}`, {
+      method: "PUT",
+      token,
+      body: JSON.stringify(data),
     }),
   addLeadNote: (token: string, id: number, notes: string) =>
     request(`/api/Leads/${id}/notes`, {

@@ -5,7 +5,7 @@ import {
   AlertTriangle, Clock, CalendarCheck, MapPin, X, BookOpen,
   User, Home, Briefcase, Calendar, ChevronRight, Eye, Star,
   Phone, Mail, DollarSign, Target, Flag, PhoneOff, RefreshCw, History, Loader2,
-  FileDown, Pencil, Save, XCircle,
+  FileDown, Pencil, Save, XCircle, Layers, Compass,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { StatusBadge } from "../components/leads/StatusBadge";
@@ -18,6 +18,7 @@ import { normalizeStatus } from "../utils/normalizeStatus";
 import { generateLeadPdf } from "../utils/generateLeadPdf";
 import { CompleteFollowUpModal } from "../components/leads/CompleteFollowUpModal";
 import { getParkingOptions } from "../config/crsQualificationSchema";
+import { INVENTORY_UNITS } from "../data/inventoryUnits";
 
 function FieldRow({ label, value }: { label: string; value: string }) {
   if (!value || value === "—") return null;
@@ -31,6 +32,8 @@ function FieldRow({ label, value }: { label: string; value: string }) {
 
 const LABEL_MAP: Record<string, string> = {
   fullName: "Full Name",
+  firstName: "First Name",
+  lastName: "Last Name",
   contactNumber: "Contact Number",
   whatsappNumber: "WhatsApp Number",
   emailAddress: "Email Address",
@@ -51,6 +54,70 @@ const LABEL_MAP: Record<string, string> = {
   dealStatus: "Deal Status",
   remarks: "Remarks",
 };
+
+interface EditOption { value: string; label: string }
+
+function EditRowLabel({ label }: { label: string }) {
+  return (
+    <span className="text-sm text-gray-500">{label}</span>
+  );
+}
+
+function EditRowText({ fieldKey, value, onChange, placeholder, type = "text" }: {
+  fieldKey: string; value: any; onChange: (key: string, val: string) => void; placeholder?: string; type?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between py-2.5 border-b border-blue-50/60 last:border-0">
+      <EditRowLabel label={LABEL_MAP[fieldKey] || fieldKey} />
+      <input
+        type={type}
+        value={value ?? ""}
+        onChange={(e) => onChange(fieldKey, e.target.value)}
+        placeholder={placeholder}
+        className="text-sm font-medium text-gray-900 bg-transparent border border-gray-200 rounded-lg px-3 py-1.5 text-right focus:outline-none focus:border-[#367EC1] focus:ring-1 focus:ring-[#367EC1] max-w-[200px]"
+      />
+    </div>
+  );
+}
+
+function EditRowSelect({ fieldKey, value, onChange, options, placeholder }: {
+  fieldKey: string; value: any; onChange: (key: string, val: string) => void; options: EditOption[]; placeholder?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between py-2.5 border-b border-blue-50/60 last:border-0">
+      <EditRowLabel label={LABEL_MAP[fieldKey] || fieldKey} />
+      <select
+        value={value ?? ""}
+        onChange={(e) => onChange(fieldKey, e.target.value)}
+        className="text-sm font-medium text-gray-900 bg-transparent border border-gray-200 rounded-lg px-3 py-1.5 text-right focus:outline-none focus:border-[#367EC1] focus:ring-1 focus:ring-[#367EC1] appearance-none cursor-pointer max-w-[200px]"
+      >
+        <option value="">{placeholder || "Select"}</option>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function EditRowChips({ fieldKey, value, onChange, options }: {
+  fieldKey: string; value: any; onChange: (key: string, val: string) => void; options: EditOption[];
+}) {
+  return (
+    <div className="py-2.5 border-b border-blue-50/60 last:border-0">
+      <span className="text-sm text-gray-500 block mb-2">{LABEL_MAP[fieldKey] || fieldKey}</span>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => {
+          const selected = String(value ?? "").toLowerCase() === o.value.toLowerCase();
+          return (
+            <button key={o.value} type="button" onClick={() => onChange(fieldKey, selected ? "" : o.value)}
+              className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${selected ? "bg-[#367EC1] text-white border-[#367EC1]" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`}>
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function parseWizardData(wizardData: string | null): Record<string, any> | null {
   if (!wizardData) return null;
@@ -192,8 +259,13 @@ export default function LeadDetails() {
   const [editingProperty, setEditingProperty] = useState(false);
   const [editPropertyValues, setEditPropertyValues] = useState<Record<string, any>>({});
   const [savingProperty, setSavingProperty] = useState(false);
+  const [editingContact, setEditingContact] = useState(false);
+  const [editContactValues, setEditContactValues] = useState<Record<string, any>>({});
+  const [savingContact, setSavingContact] = useState(false);
+  const [inventoryUnits, setInventoryUnits] = useState<any[]>([]);
+  const [leadSoldFlatSlNo, setLeadSoldFlatSlNo] = useState<number | null>(null);
 
-  const state = location.state as { status?: string; source?: string; openSchedule?: boolean } | undefined;
+  const state = location.state as { status?: string; source?: string; openSchedule?: boolean; openComplete?: boolean } | undefined;
   const basePath = state?.status === "completed" ? "/completed-leads" : "/pending-leads";
 
   const sourceLabels: Record<string, string> = {
@@ -220,9 +292,24 @@ export default function LeadDetails() {
       setFollowUps(Array.isArray(fus) ? fus : []);
       setActivities(Array.isArray(acts) ? acts : []);
       if (state?.openSchedule) setScheduleModalOpen(true);
+      if (state?.openComplete) setModalOpen(true);
     }).catch(() => setLead(null)).finally(() => setLoading(false));
     return () => controller.abort();
   }, [token, leadId]);
+
+  useEffect(() => {
+    if (!token) return;
+    apiService.getInventoryUnits(token).then((apiUnits: any[]) => {
+      const statusMap = new Map(apiUnits.map((u: any) => [u.slNo, u]));
+      const merged = INVENTORY_UNITS.map((u) => {
+        const apiU = statusMap.get(u.slNo);
+        return apiU ? { ...u, status: apiU.status, buyerName: apiU.buyerName, buyerPhone: apiU.buyerPhone } : u;
+      });
+      setInventoryUnits(merged);
+    }).catch(() => {
+      setInventoryUnits(INVENTORY_UNITS);
+    });
+  }, [token]);
 
   const showToast = (msg: string, type: "success" | "error" = "success") => {
     setToastType(type);
@@ -230,15 +317,20 @@ export default function LeadDetails() {
     setTimeout(() => setToast(null), 2500);
   };
 
-  const handleComplete = async (completionStage: string) => {
+  const handleComplete = async (completionStage: string, notes: string, selectedFlatSlNo?: number) => {
     if (!token || !lead) return;
     const statusMap: Record<string, number> = { Closed: 9, Lost: 10 };
     const stageVal = statusMap[completionStage];
     if (stageVal) {
       try {
-        await apiService.updateLeadStatus(token, lead.id, stageVal);
+        const flatToSet = selectedFlatSlNo && completionStage === "Closed" ? selectedFlatSlNo : null;
+        await apiService.updateLeadStatus(token, lead.id, stageVal, flatToSet);
+        if (flatToSet) {
+          await apiService.updateInventoryUnitStatus(token, flatToSet, "sold", lead.name, lead.mobileNumber);
+          setLeadSoldFlatSlNo(flatToSet);
+        }
         setModalOpen(false);
-        setLead({ ...lead, status: stageVal });
+        setLead({ ...lead, status: stageVal, inventorySlNo: flatToSet });
         showToast("Lead completed successfully");
       } catch { showToast("Failed to update lead", "error"); }
     }
@@ -248,9 +340,16 @@ export default function LeadDetails() {
     if (!token || !lead) return;
     if (!window.confirm("Move this lead back to Pending? This will revert the status to Contacted.")) return;
     setIsUpdatingStatus(true);
+    const flatToFree = leadSoldFlatSlNo ?? lead?.inventorySlNo ?? null;
     try {
-      await apiService.updateLeadStatus(token, lead.id, 2);
-      setLead({ ...lead, status: 2 });
+      await apiService.updateLeadStatus(token, lead.id, 2, null);
+      if (flatToFree !== null) {
+        try {
+          await apiService.updateInventoryUnitStatus(token, flatToFree, "available");
+        } catch { showToast("Lead moved but failed to free up the flat", "error"); }
+        setLeadSoldFlatSlNo(null);
+      }
+      setLead({ ...lead, status: 2, inventorySlNo: null });
       showToast("Lead moved back to Pending");
     } catch { showToast("Failed to update lead", "error"); }
     finally { setIsUpdatingStatus(false); }
@@ -345,6 +444,63 @@ export default function LeadDetails() {
     setSavingProperty(false);
   };
 
+  const startEditContact = () => {
+    if (!wizardData) return;
+    const seed: Record<string, any> = {};
+    contactFields.forEach((k) => {
+      seed[k] = wizardData[k] ?? "";
+    });
+    setEditContactValues(seed);
+    setEditingContact(true);
+  };
+
+  const saveContact = async () => {
+    if (!token || !lead) return;
+    setSavingContact(true);
+    try {
+      const merged = { ...(wizardData || {}), ...editContactValues };
+      Object.keys(merged).forEach((k) => {
+        if (merged[k] === "" || merged[k] === null || merged[k] === undefined) delete merged[k];
+      });
+      merged.fullName = [editContactValues.firstName, editContactValues.lastName]
+        .map((p) => p?.trim())
+        .filter(Boolean)
+        .join(" ");
+
+      await apiService.updateLeadWizardData(token, lead.id, merged);
+
+      const firstName = editContactValues.firstName || wizardData?.firstName || "";
+      const lastName = editContactValues.lastName || wizardData?.lastName || "";
+      const fullName = [firstName, lastName].map((p) => p?.trim()).filter(Boolean).join(" ");
+      const contactNo = editContactValues.contactNumber !== undefined ? editContactValues.contactNumber : lead.mobileNumber;
+      const email = editContactValues.emailAddress !== undefined ? editContactValues.emailAddress : lead.email;
+      const city = editContactValues.currentResidenceArea !== undefined ? editContactValues.currentResidenceArea : lead.city;
+
+      const payload = {
+        name: fullName || lead.name,
+        mobileNumber: contactNo || lead.mobileNumber || "",
+        email: email ?? null,
+        city: city ?? null,
+        budget: lead.budget ?? null,
+        requirementType: lead.requirementType ?? 2,
+        leadType: lead.leadType ?? 2,
+        quality: lead.quality ?? null,
+        sourceChannel: editContactValues.enquiryChannel ?? lead.sourceChannel ?? null,
+        campaignId: lead.campaignId ?? null,
+        adSource: lead.adSource ?? null,
+        utmData: lead.utmData ?? null,
+        notes: lead.notes ?? null,
+        wizardData: JSON.stringify(merged),
+      };
+      await apiService.updateLead(token, lead.id, payload);
+
+      setLead((prev: any) => prev ? { ...prev, ...payload, wizardData: JSON.stringify(merged) } : prev);
+      setEditingContact(false);
+      showToast("Contact details updated");
+    } catch { showToast("Failed to update contact details", "error"); }
+    setSavingContact(false);
+  };
+
   const timelineEntries: TimelineEntry[] = [];
 
   if (lead) {
@@ -415,7 +571,7 @@ export default function LeadDetails() {
   const daysSinceCreation = lead.createdAt ? Math.floor((Date.now() - new Date(lead.createdAt).getTime()) / 86400000) : 0;
   const wizardData = parseWizardData(lead.wizardData);
 
-  const contactFields = ["fullName", "contactNumber", "whatsappNumber", "emailAddress", "currentResidenceArea", "enquiryChannel", "dateOfEnquiry", "leadCategory", "occupationType"];
+  const contactFields = ["firstName", "lastName", "contactNumber", "whatsappNumber", "emailAddress", "currentResidenceArea", "enquiryChannel", "dateOfEnquiry", "leadCategory", "occupationType"];
   const propertyFields = ["propertyCategory", "bhkConfiguration", "floorPreference", "facingPreference", "requiredTower", "parkingRequired"];
   const timelineFields = ["expectedMoveInDate", "visitStatus", "postVisitFeedback", "dealStatus", "remarks"];
 
@@ -484,7 +640,7 @@ export default function LeadDetails() {
         </div>
       )}
 
-      <CompleteLeadModal open={modalOpen} onClose={() => setModalOpen(false)} onConfirm={handleComplete} />
+      <CompleteLeadModal open={modalOpen} onClose={() => setModalOpen(false)} onConfirm={handleComplete} inventoryUnits={inventoryUnits} leadWizardData={wizardData} />
       <ScheduleSiteVisitModal
         open={scheduleModalOpen}
         onClose={() => setScheduleModalOpen(false)}
@@ -707,6 +863,20 @@ export default function LeadDetails() {
                   <span>{lead.city}</span>
                 </div>
               )}
+              {(() => {
+                const closedFlat = inventoryUnits.find((u) => u.slNo === lead.inventorySlNo);
+                if (!closedFlat) return null;
+                return (
+                  <button
+                    onClick={() => navigate(`/inventory`)}
+                    className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1 hover:bg-emerald-100 transition-colors"
+                    title="Flat closed with this lead"
+                  >
+                    <Home size={14} />
+                    Closed Flat: {closedFlat.unitNo}
+                  </button>
+                );
+              })()}
               {lead.assignedToUser?.fullName && (
                 <div className="flex items-center gap-1.5 text-sm text-gray-600">
                   <User size={14} className="text-gray-400" />
@@ -717,6 +887,55 @@ export default function LeadDetails() {
           </div>
         </div>
       </div>
+
+      {/* ── Closed Flat Details ── */}
+      {isCompleted && (() => {
+        const closedFlat = inventoryUnits.find((u) => u.slNo === lead.inventorySlNo);
+        if (!closedFlat) return null;
+        return (
+          <div className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-white shadow-sm p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <Home size={20} className="text-emerald-500" />
+              <h2 className="text-lg font-semibold text-gray-900">Closed Flat</h2>
+              <span className="ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold text-emerald-700 bg-emerald-100">Sold</span>
+            </div>
+            <div className="flex items-center gap-5 flex-wrap">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-white border border-emerald-200 flex items-center justify-center">
+                  <Home size={22} className="text-[#367EC1]" />
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-[#367EC1]">{closedFlat.unitNo}</p>
+                  <p className="text-xs text-gray-500">{closedFlat.unitType}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-5 text-sm text-gray-600 flex-wrap">
+                {closedFlat.floorNo !== undefined && (
+                  <span className="flex items-center gap-1.5">
+                    <Layers size={14} className="text-gray-400" /> Floor {closedFlat.floorNo}
+                  </span>
+                )}
+                {closedFlat.carpetArea && (
+                  <span className="flex items-center gap-1.5">
+                    <Home size={14} className="text-gray-400" /> {closedFlat.carpetArea} sqft
+                  </span>
+                )}
+                {closedFlat.facing && (
+                  <span className="flex items-center gap-1.5">
+                    <Compass size={14} className="text-gray-400" /> {closedFlat.facing}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="mt-4 pt-3 border-t border-emerald-100">
+              <p className="text-xs text-gray-500">
+                Purchased by <span className="font-medium text-gray-900">{lead.name}</span>
+                {lead.mobileNumber ? ` · ${lead.mobileNumber}` : ""}
+              </p>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── Site Visit Details ── */}
       {!isCompleted && (wizardData?.visitStatus === "scheduled" || wizardData?.visitStatus === "not_required" || siteVisits.length > 0) && (() => {
@@ -846,7 +1065,56 @@ export default function LeadDetails() {
           {/* Wizard Data Sections */}
           {wizardData ? (
             <div className="space-y-5">
-              {renderSection(<User size={16} />, "Personal & Contact Details", contactFields)}
+              {(() => {
+                const hasAnyContact = contactFields.some((k) => wizardData[k] !== null && wizardData[k] !== undefined && wizardData[k] !== "");
+                if (!hasAnyContact && !editingContact) return null;
+                const setContact = (key: string, val: string) => setEditContactValues((p) => ({ ...p, [key]: val }));
+                return (
+                  <Card title="Personal & Contact Details">
+                    <div className="space-y-0">
+                      {editingContact ? (
+                        <>
+                          <EditRowText fieldKey="firstName" value={editContactValues.firstName} onChange={setContact} />
+                          <EditRowText fieldKey="lastName" value={editContactValues.lastName} onChange={setContact} />
+                          <EditRowText fieldKey="contactNumber" value={editContactValues.contactNumber} onChange={setContact} type="tel" />
+                          <EditRowText fieldKey="whatsappNumber" value={editContactValues.whatsappNumber} onChange={setContact} type="tel" />
+                          <EditRowText fieldKey="emailAddress" value={editContactValues.emailAddress} onChange={setContact} type="email" />
+                          <EditRowSelect fieldKey="enquiryChannel" value={editContactValues.enquiryChannel} onChange={setContact} options={[{ value: "Call", label: "Call" }, { value: "WhatsApp", label: "WhatsApp" }, { value: "Instagram", label: "Instagram" }, { value: "Facebook", label: "Facebook" }, { value: "Website", label: "Website" }, { value: "Walk-in", label: "Walk-in" }]} placeholder="Select Channel" />
+                          <EditRowText fieldKey="dateOfEnquiry" value={editContactValues.dateOfEnquiry} onChange={setContact} type="date" />
+                          <EditRowChips fieldKey="leadCategory" value={editContactValues.leadCategory} onChange={setContact} options={[{ value: "HOT", label: "HOT" }, { value: "WARM", label: "WARM" }, { value: "COLD", label: "COLD" }]} />
+                          <EditRowSelect fieldKey="occupationType" value={editContactValues.occupationType} onChange={setContact} options={[{ value: "Working Professional", label: "Working Professional" }, { value: "Business", label: "Business" }, { value: "Doctor", label: "Doctor" }, { value: "Engineer", label: "Engineer" }, { value: "Lawyer", label: "Lawyer" }, { value: "Govt Employee", label: "Govt Employee" }, { value: "IT Sector", label: "IT Sector" }, { value: "Other", label: "Other" }]} placeholder="Select Occupation" />
+
+                          <div className="flex items-center gap-2 pt-3">
+                            <button onClick={saveContact} disabled={savingContact}
+                              className="flex items-center gap-1.5 px-4 py-2 bg-[#367EC1] text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50">
+                              {savingContact ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                              {savingContact ? "Saving..." : "Save Changes"}
+                            </button>
+                            <button onClick={() => setEditingContact(false)}
+                              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                              <XCircle size={14} />
+                              Cancel
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {contactFields.map((k) => wizardData[k] !== null && wizardData[k] !== undefined && wizardData[k] !== "" ? (
+                            <WizardFieldRow key={k} fieldKey={k} value={wizardData[k]} />
+                          ) : null)}
+                          <div className="pt-2 flex justify-end">
+                            <button onClick={startEditContact}
+                              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#367EC1] hover:bg-blue-50 rounded-lg transition-colors">
+                              <Pencil size={14} />
+                              Edit
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </Card>
+                );
+              })()}
 
               {/* Property Requirement — with edit mode */}
               {(() => {
@@ -862,47 +1130,19 @@ export default function LeadDetails() {
                   : cat ? [{ value: "ground", label: "Ground" }, { value: "1st", label: "1st" }, { value: "2nd", label: "2nd" }, { value: "3rd", label: "3rd" }, { value: "4th", label: "4th" }, { value: "5th", label: "5th" }, { value: "6th", label: "6th" }, { value: "any", label: "Any" }] : [];
                 const parkingOpts = getParkingOptions(cat, vals.bhkConfiguration);
                 const towerOpts = ["A", "B", "C", "D", "E", "any"];
-
-                const EditSelect = ({ fieldKey, options, placeholder }: { fieldKey: string; options: { value: string; label: string }[]; placeholder?: string }) => (
-                  <div className="flex items-center justify-between py-2.5 border-b border-blue-50/60 last:border-0">
-                    <span className="text-sm text-gray-500">{LABEL_MAP[fieldKey] || fieldKey}</span>
-                    <select
-                      value={editPropertyValues[fieldKey] || ""}
-                      onChange={(e) => setEditPropertyValues((p) => ({ ...p, [fieldKey]: e.target.value }))}
-                      className="text-sm font-medium text-gray-900 bg-transparent border border-gray-200 rounded-lg px-3 py-1.5 text-right focus:outline-none focus:border-[#367EC1] focus:ring-1 focus:ring-[#367EC1] appearance-none cursor-pointer max-w-[180px]"
-                    >
-                      <option value="">{placeholder || "Select"}</option>
-                      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                );
+                const setProp = (key: string, val: string) => setEditPropertyValues((p) => ({ ...p, [key]: val }));
 
                 return (
                   <Card title="Property Requirement">
                     <div className="space-y-0">
                       {editingProperty ? (
                         <>
-                          <EditSelect fieldKey="propertyCategory" options={[{ value: "residential", label: "Residential" }, { value: "commercial", label: "Commercial" }]} placeholder="Select Category" />
-                          {cat && <EditSelect fieldKey="bhkConfiguration" options={bhkOpts} placeholder="Select Config" />}
-                          {cat && <EditSelect fieldKey="floorPreference" options={floorOpts} placeholder="Select Floor" />}
-                          <EditSelect fieldKey="facingPreference" options={[{ value: "north", label: "North" }, { value: "south", label: "South" }, { value: "east", label: "East" }, { value: "west", label: "West" }, { value: "any", label: "Any" }]} placeholder="Select Facing" />
-                          {cat && (
-                            <div className="py-2.5 border-b border-blue-50/60">
-                              <span className="text-sm text-gray-500 block mb-2">Required Tower</span>
-                              <div className="flex flex-wrap gap-2">
-                                {towerOpts.map((t) => {
-                                  const selected = (editPropertyValues.requiredTower || "").toLowerCase() === t.toLowerCase();
-                                  return (
-                                    <button key={t} type="button" onClick={() => setEditPropertyValues((p) => ({ ...p, requiredTower: selected ? "" : t }))}
-                                      className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${selected ? "bg-[#367EC1] text-white border-[#367EC1]" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`}>
-                                      {t === "any" ? "Any" : `Tower ${t}`}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
-                          <EditSelect fieldKey="parkingRequired" options={parkingOpts} placeholder="Select Parking" />
+                          <EditRowSelect fieldKey="propertyCategory" value={editPropertyValues.propertyCategory} onChange={setProp} options={[{ value: "residential", label: "Residential" }, { value: "commercial", label: "Commercial" }]} placeholder="Select Category" />
+                          {cat && <EditRowSelect fieldKey="bhkConfiguration" value={editPropertyValues.bhkConfiguration} onChange={setProp} options={bhkOpts} placeholder="Select Config" />}
+                          {cat && <EditRowSelect fieldKey="floorPreference" value={editPropertyValues.floorPreference} onChange={setProp} options={floorOpts} placeholder="Select Floor" />}
+                          <EditRowSelect fieldKey="facingPreference" value={editPropertyValues.facingPreference} onChange={setProp} options={[{ value: "north", label: "North" }, { value: "south", label: "South" }, { value: "east", label: "East" }, { value: "west", label: "West" }, { value: "any", label: "Any" }]} placeholder="Select Facing" />
+                          {cat && <EditRowChips fieldKey="requiredTower" value={editPropertyValues.requiredTower} onChange={setProp} options={towerOpts.map((t) => ({ value: t, label: t === "any" ? "Any" : `Tower ${t}` }))} />}
+                          <EditRowSelect fieldKey="parkingRequired" value={editPropertyValues.parkingRequired} onChange={setProp} options={parkingOpts} placeholder="Select Parking" />
 
                           <div className="flex items-center gap-2 pt-3">
                             <button onClick={saveProperty} disabled={savingProperty}

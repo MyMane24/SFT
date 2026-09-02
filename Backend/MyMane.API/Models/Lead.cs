@@ -47,6 +47,8 @@ public sealed class Lead
     public int? AssignedToUserId { get; set; }
     public AppUser? AssignedToUser { get; set; }
 
+    public int? InventorySlNo { get; set; }
+
     public LeadStatus Status { get; set; } = LeadStatus.NewLead;
 
     public DateTime? FollowUpDate { get; set; }

@@ -87,6 +87,8 @@ export default function Inventory() {
   const [soldModalStatus, setSoldModalStatus] = useState<"sold" | "pending">("sold");
   const [buyerName, setBuyerName] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
+  const [leadSearch, setLeadSearch] = useState("");
+  const [selectedLeadId, setSelectedLeadId] = useState<number | null>(null);
   const [confirmModal, setConfirmModal] = useState<{ slNo: number; fromStatus: string; toStatus: string } | null>(null);
 
   useEffect(() => {
@@ -205,6 +207,8 @@ export default function Inventory() {
       setSoldModalStatus(newStatus);
       setBuyerName("");
       setBuyerPhone("");
+      setLeadSearch("");
+      setSelectedLeadId(null);
       return;
     }
     setConfirmModal({ slNo, fromStatus: unit.status, toStatus: newStatus });
@@ -219,7 +223,39 @@ export default function Inventory() {
   async function handleConfirmSold() {
     if (soldModalSlNo === null) return;
     await doStatusChange(soldModalSlNo, soldModalStatus, buyerName, buyerPhone);
+    if (token) {
+      if (selectedLeadId) {
+        try {
+          await apiService.updateLeadStatus(token, selectedLeadId, 9, soldModalSlNo);
+          setLeads((prev) => prev.map((l) => l.id === selectedLeadId ? { ...l, status: 9, inventorySlNo: soldModalSlNo } : l));
+        } catch (err) {
+          console.error("Failed to update lead status", err);
+        }
+      } else {
+        try {
+          const created = await apiService.createLead(token, {
+            name: buyerName,
+            mobileNumber: buyerPhone,
+            email: null,
+            city: null,
+            budget: null,
+            requirementType: 2,
+            leadType: 2,
+            quality: null,
+            sourceChannel: "manual",
+            notes: null,
+            wizardData: null,
+          });
+          if (created?.id) {
+            await apiService.updateLeadStatus(token, created.id, 9, soldModalSlNo);
+          }        } catch (err) {
+          console.error("Failed to create lead from manual buyer", err);
+        }
+      }
+    }
     setSoldModalSlNo(null);
+    setSelectedLeadId(null);
+    setLeadSearch("");
   }
 
   const floors = Object.keys(filteredFloors).map(Number).sort((a, b) => b - a);
@@ -231,6 +267,12 @@ export default function Inventory() {
   const BHK_MAP: Record<string, string> = {
     "2bhk": "2 BHK", "3bhk": "3 BHK", "4bhk": "4 BHK",
   };
+
+  function isConvertedLead(lead: any): boolean {
+    const status = (lead.status ?? "").toLowerCase();
+    const source = (lead.sourceChannel ?? "").toLowerCase();
+    return status !== "unqualified" && source !== "bulk_import";
+  }
 
   function isLeadInterested(lead: any, unit: InventoryUnit): boolean {
     if (!lead.wizardData) return false;
@@ -251,6 +293,7 @@ export default function Inventory() {
     const counts: Record<number, number> = {};
     units.forEach((u) => { counts[u.slNo] = 0; });
     leads.forEach((lead) => {
+      if (!isConvertedLead(lead)) return;
       if (!lead.wizardData) return;
       try { JSON.parse(lead.wizardData); } catch { return; }
       units.forEach((u) => { if (isLeadInterested(lead, u)) counts[u.slNo]++; });
@@ -260,8 +303,25 @@ export default function Inventory() {
 
   const interestedLeads = useMemo(() => {
     if (!selectedUnit) return [];
-    return leads.filter((lead) => isLeadInterested(lead, selectedUnit));
+    return leads.filter((lead) => isConvertedLead(lead) && isLeadInterested(lead, selectedUnit));
   }, [selectedUnit, leads]);
+
+  const eligibleLeads = useMemo(() => {
+    return leads.filter((l) => {
+      const status = Number(l.status ?? 0);
+      return status !== 11 && status !== 9;
+    });
+  }, [leads]);
+
+  const filteredLeads = useMemo(() => {
+    if (!leadSearch.trim()) return eligibleLeads;
+    const q = leadSearch.toLowerCase();
+    return eligibleLeads.filter((l) =>
+      (l.name ?? "").toLowerCase().includes(q) ||
+      (l.mobileNumber ?? "").includes(q) ||
+      (l.leadNumber ?? "").toLowerCase().includes(q)
+    );
+  }, [eligibleLeads, leadSearch]);
 
   const demandInsights = useMemo(() => {
     const towerCounts: Record<string, number> = {};
@@ -785,6 +845,38 @@ export default function Inventory() {
               </div>
               <div className="p-5 space-y-4">
                 <p className="text-sm text-gray-600">{isPending ? "Enter the buyer details for this pending unit." : "Enter the buyer details for this unit."}</p>
+                <div>
+                  <label className="text-xs font-medium text-gray-500 mb-1 block">Select Lead (optional)</label>
+                  <input
+                    type="text"
+                    value={leadSearch}
+                    onChange={(e) => { setLeadSearch(e.target.value); setSelectedLeadId(null); }}
+                    placeholder="Search by name, phone, or lead number..."
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none transition-colors focus:border-amber-400"
+                  />
+                  {leadSearch && !selectedLeadId && (
+                    <div className="mt-1 max-h-32 overflow-y-auto border border-gray-200 rounded-lg">
+                      {filteredLeads.length === 0 ? (
+                        <p className="px-3 py-2 text-xs text-gray-400">No matching leads</p>
+                      ) : (
+                        filteredLeads.map((l) => (
+                          <button key={l.id} type="button"
+                            onClick={() => {
+                              setSelectedLeadId(l.id);
+                              setBuyerName(l.name);
+                              setBuyerPhone(l.mobileNumber);
+                              setLeadSearch(l.name);
+                            }}
+                            className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b last:border-0"
+                          >
+                            <p className="font-medium text-gray-900">{l.name}</p>
+                            <p className="text-[11px] text-gray-500">{l.mobileNumber} · {l.leadNumber}</p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
                 <div>
                   <label className="text-xs font-medium text-gray-500 mb-1 block">Buyer Name *</label>
                   <input

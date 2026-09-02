@@ -43,9 +43,6 @@ namespace MyMane.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<int?>("LeadId")
-                        .HasColumnType("integer");
-
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("timestamp with time zone");
 
@@ -53,15 +50,6 @@ namespace MyMane.API.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("LeadId");
-
-                    b.HasOne("MyMane.API.Models.AppUser", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("User");
 
                     b.ToTable("ActivityLogs");
                 });
@@ -328,140 +316,6 @@ namespace MyMane.API.Migrations
                     b.ToTable("DocumentSubmissions");
                 });
 
-            modelBuilder.Entity("MyMane.API.Models.DeletedUser", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("DeletedByUserId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Email")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("MobileNumber")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<int>("OriginalUserId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("RoleName")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("DeletedUsers");
-                });
-
-            modelBuilder.Entity("MyMane.API.Models.DeletedLead", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ApartmentType")
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)");
-
-                    b.Property<int?>("AssignedToUserId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal?>("Budget")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("City")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("DeletedByUserId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Email")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<DateTime?>("FollowUpDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("LeadType")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("LeadNumber")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<string>("MobileNumber")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
-
-                    b.Property<int>("OriginalLeadId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("Quality")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("RequirementType")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("SourceChannel")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("WizardData")
-                        .HasMaxLength(8000)
-                        .HasColumnType("character varying(8000)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("DeletedLeads");
-                });
-
             modelBuilder.Entity("MyMane.API.Models.Escalation", b =>
                 {
                     b.Property<int>("Id")
@@ -516,45 +370,6 @@ namespace MyMane.API.Migrations
                     b.HasIndex("RaisedById");
 
                     b.ToTable("Escalations");
-                });
-
-            modelBuilder.Entity("MyMane.API.Models.FollowUp", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("LeadId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<int>("Outcome")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("ScheduledByUserId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("ScheduledFor")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("LeadId", "Outcome");
-
-                    b.HasIndex("ScheduledByUserId");
-
-                    b.ToTable("FollowUps");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.GMaps", b =>
@@ -690,6 +505,9 @@ namespace MyMane.API.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("InventorySlNo")
+                        .HasColumnType("integer");
+
                     b.Property<string>("AdSource")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -720,9 +538,6 @@ namespace MyMane.API.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<DateTime?>("FollowUpDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime?>("LastFollowUpCompletedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("LeadNumber")
@@ -980,6 +795,62 @@ namespace MyMane.API.Migrations
                     b.ToTable("notifications");
                 });
 
+            modelBuilder.Entity("MyMane.API.Models.Payment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CreditsGranted")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("GatewayReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("LeadId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RazorpayPaymentId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RazorpayPaymentLinkId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RazorpayPaymentLinkUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("RazorpayQrCodeUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LeadId");
+
+                    b.ToTable("Payments");
+                });
+
             modelBuilder.Entity("MyMane.API.Models.PgDetail", b =>
                 {
                     b.Property<int>("PropertyId")
@@ -1167,6 +1038,9 @@ namespace MyMane.API.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<DateTime?>("FeePaymentDate")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("IsCrystalClearTitle")
                         .HasColumnType("boolean");
 
@@ -1178,6 +1052,12 @@ namespace MyMane.API.Migrations
 
                     b.Property<decimal?>("Latitude")
                         .HasColumnType("numeric");
+
+                    b.Property<decimal?>("ListingFee")
+                        .HasColumnType("numeric");
+
+                    b.Property<bool>("ListingFeePaid")
+                        .HasColumnType("boolean");
 
                     b.Property<int?>("ListingTypeId")
                         .HasColumnType("integer");
@@ -2069,25 +1949,6 @@ namespace MyMane.API.Migrations
                     b.Navigation("RaisedBy");
                 });
 
-            modelBuilder.Entity("MyMane.API.Models.FollowUp", b =>
-                {
-                    b.HasOne("MyMane.API.Models.Lead", "Lead")
-                        .WithMany("FollowUps")
-                        .HasForeignKey("LeadId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MyMane.API.Models.AppUser", "ScheduledByUser")
-                        .WithMany()
-                        .HasForeignKey("ScheduledByUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Lead");
-
-                    b.Navigation("ScheduledByUser");
-                });
-
             modelBuilder.Entity("MyMane.API.Models.HouseFlatDetail", b =>
                 {
                     b.HasOne("MyMane.API.Models.Location", "Location")
@@ -2144,6 +2005,17 @@ namespace MyMane.API.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MyMane.API.Models.Payment", b =>
+                {
+                    b.HasOne("MyMane.API.Models.Lead", "Lead")
+                        .WithMany("Payments")
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lead");
                 });
 
             modelBuilder.Entity("MyMane.API.Models.PgDetail", b =>
@@ -2458,7 +2330,7 @@ namespace MyMane.API.Migrations
 
             modelBuilder.Entity("MyMane.API.Models.Lead", b =>
                 {
-                    b.Navigation("FollowUps");
+                    b.Navigation("Payments");
 
                     b.Navigation("SiteVisits");
                 });

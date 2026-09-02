@@ -461,15 +461,25 @@ export default function PendingLeads() {
                                 <CheckCircle size={13} /> Complete
                               </button>
                             ) : (
-                              <button
-                                onClick={() => {
-                                  if (row.source === "requirement") setViewReq(row.rawData);
-                                  else navigate(`/lead/${row.id}`);
-                                }}
-                                className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-500 rounded-md hover:bg-blue-50 hover:text-blue-600 transition-colors"
-                              >
-                                <Eye size={13} /> View
-                              </button>
+                              <>
+                                <button
+                                  onClick={() => {
+                                    if (row.source === "requirement") setViewReq(row.rawData);
+                                    else navigate(`/lead/${row.id}`);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-500 rounded-md hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                                >
+                                  <Eye size={13} /> View
+                                </button>
+                                {typeof row.id === "number" && (
+                                  <button
+                                    onClick={() => navigate(`/lead/${row.id}`, { state: { openComplete: true } })}
+                                    className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-green-600 rounded-md hover:bg-green-50 transition-colors"
+                                  >
+                                    <CheckCircle size={13} /> Complete
+                                  </button>
+                                )}
+                              </>
                             )}
                             {(row.source === "lead" && typeof row.id === "number") || row.source === "whatsapp" ? (
                               <button
