@@ -31,6 +31,7 @@ interface LeadRow {
   createdAt: string;
   wizardData: string | null;
   assignedToUser: { fullName: string } | null;
+  isImported?: boolean;
 }
 
 const STATUS_LABELS: Record<number, string> = {
@@ -82,11 +83,15 @@ type FilterState = {
   floor: string[];
   moveIn: string[];
   occupation: string[];
+  dateMode: string;
+  dateFrom: string;
+  dateTo: string;
 };
 
 const EMPTY_FILTERS: FilterState = {
   search: "", status: [], quality: [], visitStatus: [], city: "",
   bhk: [], sourceChannel: [], tower: [], floor: [], moveIn: [], occupation: [],
+  dateMode: "", dateFrom: "", dateTo: "",
 };
 
 function parseWizardData(raw: string | null): Record<string, any> {
@@ -124,6 +129,21 @@ export default function BulkActivity() {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [showImportedOnly, setShowImportedOnly] = useState(false);
+
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+  function handleDateFromChange(v: string) {
+    if (v && filters.dateTo && v > filters.dateTo) return;
+    updateFilter("dateFrom", v);
+  }
+
+  function handleDateToChange(v: string) {
+    if (v && v > todayStr) return;
+    if (v && filters.dateFrom && v < filters.dateFrom) return;
+    updateFilter("dateTo", v);
+  }
 
   const loadLeads = useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
@@ -148,11 +168,35 @@ export default function BulkActivity() {
     return leads.map((l) => ({ ...l, _wizard: parseWizardData(l.wizardData) }));
   }, [leads]);
 
+  const importedRows = useMemo(() => leadsWithWizard.filter((l) => l.isImported), [leadsWithWizard]);
+
   const filtered = useMemo(() => {
     return leadsWithWizard.filter((l) => {
+      if (showImportedOnly && !l.isImported) return false;
       if (filters.search) {
         const q = filters.search.toLowerCase();
         if (!l.name.toLowerCase().includes(q) && !l.mobileNumber.includes(q) && !(l.leadNumber || "").toLowerCase().includes(q)) return false;
+      }
+      if (filters.dateMode) {
+        const createdAt = l.createdAt ? new Date(l.createdAt) : null;
+        if (!createdAt || isNaN(createdAt.getTime())) return false;
+        const today = new Date();
+        const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const startOfYesterday = new Date(startOfToday.getTime() - 86400000);
+        if (filters.dateMode === "today") {
+          if (createdAt < startOfToday) return false;
+        } else if (filters.dateMode === "yesterday") {
+          if (createdAt < startOfYesterday || createdAt >= startOfToday) return false;
+        } else if (filters.dateMode === "range") {
+          if (filters.dateFrom) {
+            const from = new Date(filters.dateFrom + "T00:00:00");
+            if (!isNaN(from.getTime()) && createdAt < from) return false;
+          }
+          if (filters.dateTo) {
+            const to = new Date(filters.dateTo + "T23:59:59.999");
+            if (!isNaN(to.getTime()) && createdAt > to) return false;
+          }
+        }
       }
       if (filters.status.length > 0) {
         const lsk = normalizeStatus(l.status);
@@ -170,7 +214,7 @@ export default function BulkActivity() {
       if (filters.occupation.length > 0 && !filters.occupation.includes(l._wizard.occupationType)) return false;
       return true;
     });
-  }, [leadsWithWizard, filters]);
+  }, [leadsWithWizard, filters, showImportedOnly]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -283,17 +327,18 @@ export default function BulkActivity() {
 
   function resetFilters() { setFilters(EMPTY_FILTERS); setPage(1); }
 
-  const activeFilterCount = Object.values(filters).reduce((sum, v) => {
-    if (Array.isArray(v)) return sum + v.length;
-    return sum + (v ? 1 : 0);
-  }, 0);
+const activeFilterCount = Object.entries(filters).reduce((sum, [k, v]) => {
+  if (k === "dateFrom" || k === "dateTo") return sum;
+  if (Array.isArray(v)) return sum + v.length;
+  return sum + (v ? 1 : 0);
+}, 0);
 
   const CHIP_LABELS: Record<string, Record<string, string>> = {
     status: { ...STATUS_LABELS, completed: "Completed" } as any,
     quality: { "1": "Cold", "2": "Warm", "3": "Hot" },
-    visitStatus: { scheduled: "Schedule", visit: "Site Visit", not_required: "Not Required" },
+    visitStatus: { scheduled: "Schedule", visit: "Site Visit", visited: "Visited", not_required: "Not Required" },
     bhk: { "2bhk": "2 BHK", "3bhk": "3 BHK", "4bhk": "4 BHK" },
-    sourceChannel: { website: "Website", whatsapp: "WhatsApp", call: "Phone", instagram: "Instagram", facebook: "Facebook", walkin: "Walk-in", bulk_import: "Bulk Import" },
+    sourceChannel: { website: "Website", whatsapp: "WhatsApp", call: "Phone", instagram: "Instagram", facebook: "Facebook", walkin: "Walk-in", past_walkin: "Past Walk-in", bulk_import: "Bulk Import" },
     tower: { A: "Tower A", B: "Tower B", C: "Tower C", D: "Tower D", E: "Tower E", any: "Any" },
     floor: { ground: "Ground", "1st": "1st", "2nd": "2nd", "3rd": "3rd", "4th": "4th", "5th": "5th", "6th": "6th", any: "Any" },
     moveIn: { immediate: "Immediate", within_1month: "Within 1 month", "1_3months": "1-3 months", "3plus_months": "3+ months" },
@@ -303,6 +348,9 @@ export default function BulkActivity() {
   const activeFilterChips = useMemo(() => {
     const chips: { key: string; group: string; label: string }[] = [];
     if (filters.search) chips.push({ key: "search", group: "search", label: `"${filters.search}"` });
+    if (filters.dateMode === "today") chips.push({ key: "dateMode:today", group: "date", label: "Today" });
+    else if (filters.dateMode === "yesterday") chips.push({ key: "dateMode:yesterday", group: "date", label: "Yesterday" });
+    else if (filters.dateMode === "range") chips.push({ key: "dateMode:range", group: "date", label: `${filters.dateFrom || "…"} → ${filters.dateTo || "…"}` });
     (Object.keys(CHIP_LABELS) as (keyof typeof CHIP_LABELS)[]).forEach((group) => {
       const arr = (filters as any)[group] as string[];
       const labels = CHIP_LABELS[group];
@@ -384,6 +432,7 @@ export default function BulkActivity() {
             key={chip.key}
             onClick={() => {
               if (chip.group === "search") { updateFilter("search", ""); return; }
+              if (chip.group === "date") { updateFilter("dateMode", ""); updateFilter("dateFrom", ""); updateFilter("dateTo", ""); return; }
               toggleArrayFilter(chip.group as any, chip.key.split(":")[1]);
             }}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
@@ -398,6 +447,21 @@ export default function BulkActivity() {
             <RotateCcw size={11} /> Clear all
           </button>
         )}
+
+        <label className="flex items-center gap-2 text-[13px] text-gray-600 cursor-pointer select-none ml-2">
+          <input
+            type="checkbox"
+            checked={showImportedOnly}
+            onChange={() => setShowImportedOnly(v => !v)}
+            className="w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+          />
+          Past walk-ins
+          {importedRows.length > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">
+              {importedRows.length}
+            </span>
+          )}
+        </label>
       </div>
 
       {/* Filter Panel */}
@@ -435,6 +499,56 @@ export default function BulkActivity() {
                 {cities.map((c) => <option key={c} value={c} />)}
               </datalist>
             </div>
+          </div>
+
+          {/* Date range row */}
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-3 p-4 border-b border-gray-100">
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Date Range</label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[["today", "Today"], ["yesterday", "Yesterday"]].map(([k, v]) => {
+                  const active = filters.dateMode === k;
+                  return (
+                    <button key={k} onClick={() => updateFilter("dateMode", active ? "" : k)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${active ? "bg-white/80" : "bg-gray-400"}`} />
+                      {v}
+                    </button>
+                  );
+                })}
+                <button onClick={() => updateFilter("dateMode", "range")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium transition-all ${filters.dateMode === "range" ? "bg-blue-600 text-white shadow-sm" : "bg-gray-50 text-gray-500 border border-gray-200 hover:border-blue-300 hover:text-blue-600"}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${filters.dateMode === "range" ? "bg-white/80" : "bg-gray-400"}`} />
+                  Custom range
+                </button>
+              </div>
+            </div>
+            {(filters.dateMode === "range" || filters.dateFrom || filters.dateTo) && (
+              <div className="flex items-center gap-2 pb-0.5">
+                <input
+                  type="date"
+                  value={filters.dateFrom}
+                  max={filters.dateTo && filters.dateTo < todayStr ? filters.dateTo : todayStr}
+                  onChange={(e) => handleDateFromChange(e.target.value)}
+                  className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-[13px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none transition-all"
+                />
+                <span className="text-gray-400 text-[12px]">to</span>
+                <input
+                  type="date"
+                  value={filters.dateTo}
+                  max={todayStr}
+                  min={filters.dateFrom || undefined}
+                  onChange={(e) => handleDateToChange(e.target.value)}
+                  className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-[13px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none transition-all"
+                />
+                {(filters.dateFrom || filters.dateTo) && (
+                  <button onClick={() => { updateFilter("dateFrom", ""); updateFilter("dateTo", ""); }}
+                    className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-all" title="Clear date range">
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Filter groups */}
@@ -481,7 +595,7 @@ export default function BulkActivity() {
             <div className="min-w-[150px]">
               <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Visit Status</label>
               <div className="flex flex-wrap gap-1.5">
-                {[["scheduled", "Schedule"], ["visit", "Site Visit"], ["not_required", "Not Required"]].map(([k, v]) => {
+                {[["scheduled", "Schedule"], ["visit", "Site Visit"], ["visited", "Visited"], ["not_required", "Not Required"]].map(([k, v]) => {
                   const active = filters.visitStatus.includes(k);
                   return (
                     <button key={k} onClick={() => toggleArrayFilter("visitStatus", k)}
@@ -498,7 +612,7 @@ export default function BulkActivity() {
             <div className="min-w-[150px]">
               <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Source</label>
               <div className="flex flex-wrap gap-1.5">
-                {[["website", "Website"], ["whatsapp", "WhatsApp"], ["call", "Phone"], ["instagram", "Instagram"], ["facebook", "Facebook"], ["walkin", "Walk-in"], ["bulk_import", "Import"]].map(([k, v]) => {
+                {[["website", "Website"], ["whatsapp", "WhatsApp"], ["call", "Phone"], ["instagram", "Instagram"], ["facebook", "Facebook"], ["walkin", "Walk-in"], ["past_walkin", "Past Walk-in"], ["bulk_import", "Import"]].map(([k, v]) => {
                   const active = filters.sourceChannel.includes(k);
                   return (
                     <button key={k} onClick={() => toggleArrayFilter("sourceChannel", k)}
@@ -688,7 +802,14 @@ export default function BulkActivity() {
                     <td className="px-4 py-3">
                       <span className="text-[12px] text-gray-400 font-mono bg-gray-50 px-1.5 py-0.5 rounded">{l.leadNumber}</span>
                     </td>
-                    <td className="px-4 py-3 font-medium text-gray-900">{l.name}</td>
+                    <td className="px-4 py-3 font-medium text-gray-900 flex items-center gap-1.5">
+                      {l.name}
+                      {l.isImported && (
+                        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700 ring-1 ring-amber-200/60">
+                          Past visit
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-gray-500 font-mono text-[12px]">{l.mobileNumber}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${STATUS_BG[sk] || "bg-gray-100 text-gray-600"}`}>

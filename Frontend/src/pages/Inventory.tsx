@@ -227,7 +227,7 @@ export default function Inventory() {
       if (selectedLeadId) {
         try {
           await apiService.updateLeadStatus(token, selectedLeadId, 9, soldModalSlNo);
-          setLeads((prev) => prev.map((l) => l.id === selectedLeadId ? { ...l, status: 9, inventorySlNo: soldModalSlNo } : l));
+          setLeads((prev) => prev.map((l) => l.id === selectedLeadId ? { ...l, status: "Closed", inventorySlNo: soldModalSlNo } : l));
         } catch (err) {
           console.error("Failed to update lead status", err);
         }

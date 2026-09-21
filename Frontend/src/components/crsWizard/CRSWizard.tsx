@@ -130,8 +130,7 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
   const hasChanges = useRef(false);
-  const prevPercentageRef = useRef(0);
-  const hasShown80ToastRef = useRef(false);
+  const hadReadyRef = useRef(false);
   const latestValuesRef = useRef(values);
   const latestStepRef = useRef(currentStep);
 
@@ -170,15 +169,12 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
   const availableInventoryOptions = useMemo(() => filterInventory(values).disabledOptions, [values]);
 
   useEffect(() => {
-    const prev = prevPercentageRef.current;
-    const current = completion.percentage;
-    prevPercentageRef.current = current;
-
-    if (prev < 80 && current >= 80 && !hasShown80ToastRef.current) {
-      hasShown80ToastRef.current = true;
-      showToast("Minimum completion achieved");
+    const ready = completion.isReady;
+    if (ready && !hadReadyRef.current) {
+      hadReadyRef.current = true;
+      showToast("Lead is ready to submit");
     }
-  }, [completion.percentage]);
+  }, [completion.isReady]);
 
   function showToast(msg: string) {
     setToastMessage(msg);
@@ -302,7 +298,7 @@ export function CRSWizard({ title = "CRS Add Lead", onComplete, onSaveDraft, ini
     setValues({ dateOfEnquiry: new Date().toISOString().slice(0, 10) });
     setCurrentStep(1);
     hasChanges.current = false;
-    hasShown80ToastRef.current = false;
+    hadReadyRef.current = false;
     setSaveStatus("idle");
     setLastSaved("");
     setPendingVisitDetails(null);
@@ -565,9 +561,6 @@ function CompactReview({ values, completion, onEditSection, onJumpToField, onCon
                     );
                   })}
                 </div>
-              )}
-              {missingFields.length === 0 && completion.percentage < 80 && (
-                <span className="text-amber-600 font-medium flex items-center gap-1.5"><AlertCircle size={14} strokeWidth={2.5} /> Minimum 80% required</span>
               )}
             </div>
           )}

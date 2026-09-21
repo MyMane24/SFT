@@ -49,6 +49,8 @@ public sealed class Lead
 
     public int? InventorySlNo { get; set; }
 
+    public bool IsImported { get; set; }
+
     public LeadStatus Status { get; set; } = LeadStatus.NewLead;
 
     public DateTime? FollowUpDate { get; set; }

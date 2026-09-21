@@ -23,12 +23,12 @@ import { CrsFieldConfig, FieldOption } from "../../config/crsQualificationSchema
 import { NOT_DISCLOSED } from "../../utils/completionEngine";
 
 const FIELD_OPTION_ICONS: Record<string, Record<string, React.ReactNode>> = {
-  enquiryChannel: { call: <Phone size={14} />, whatsapp: <MessageCircle size={14} />, instagram: <Camera size={14} />, facebook: <MessageSquare size={14} />, website: <Globe size={14} />, walkin: <Footprints size={14} /> },
+  enquiryChannel: { call: <Phone size={14} />, whatsapp: <MessageCircle size={14} />, instagram: <Camera size={14} />, facebook: <MessageSquare size={14} />, website: <Globe size={14} />, walkin: <Footprints size={14} />, past_walkin: <Footprints size={14} /> },
   leadCategory: { hot: <Flame size={14} />, warm: <Sun size={14} />, cold: <Snowflake size={14} /> },
   facingPreference: { north: <ArrowUp size={14} />, south: <ArrowDown size={14} />, east: <ArrowRight size={14} />, west: <ArrowLeft size={14} />, any: <Compass size={14} /> },
   expectedMoveInDate: { immediate: <Zap size={14} />, within_1month: <Calendar size={14} />, "1_3months": <CalendarRange size={14} />, "3plus_months": <CalendarClock size={14} /> },
   occupationType: { working_professional: <Briefcase size={14} />, business: <Building2 size={14} /> },
-  visitStatus: { scheduled: <CalendarDays size={14} />, visit: <CalendarCheck size={14} />, not_required: <Ban size={14} /> },
+  visitStatus: { scheduled: <CalendarDays size={14} />, visit: <CalendarCheck size={14} />, visited: <CheckCircle size={14} />, not_required: <Ban size={14} /> },
   dealStatus: { active: <Activity size={14} />, closed_won: <Trophy size={14} />, closed_lost: <XCircle size={14} />, on_hold: <PauseCircle size={14} /> },
 };
 
@@ -107,7 +107,7 @@ function getFieldTreatment(field: CrsFieldConfig, optionsOverride?: FieldOption[
   }
 
   if (field.type === "select") {
-    if (field.key === "floorPreference") return { treatment: "chips" };
+    if (field.key === "enquiryChannel" || field.key === "floorPreference") return { treatment: "chips" };
     const opts = optionsOverride ?? field.options ?? [];
     const count = opts.length;
     if (count <= 3) return { treatment: "chips" };
@@ -441,6 +441,12 @@ export function CRSFieldRenderer({ field, value, onChange, error, optionsOverrid
               value === "visit" ? "bg-blue-50 text-blue-700 border-blue-300 shadow-sm" : "bg-white text-gray-600 border-gray-200 hover:border-blue-300 hover:text-blue-600"
             }`}>
             <CalendarCheck size={13} /> Site Visit
+          </button>
+          <button type="button" onClick={() => onChange("visited")}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all ${
+              value === "visited" ? "bg-emerald-50 text-emerald-700 border-emerald-300 shadow-sm" : "bg-white text-gray-600 border-gray-200 hover:border-emerald-300 hover:text-emerald-600"
+            }`}>
+            <CheckCircle size={13} /> Visited
           </button>
           <button type="button" onClick={() => onChange("not_required")}
             className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-all ${

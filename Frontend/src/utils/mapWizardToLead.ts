@@ -37,5 +37,6 @@ export function mapWizardToLeadRequest(values: Record<string, any>, leadType: nu
       values.additionalNotes || "",
     ].filter(Boolean).join("\n") || null,
     wizardData: JSON.stringify(values),
+    isImported: false,
   };
 }

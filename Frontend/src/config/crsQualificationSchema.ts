@@ -16,13 +16,13 @@ export interface CrsSectionSchema {
 
 export const ENQUIRY_CONTACT_FIELDS: CrsFieldConfig[] = [
   { key: "firstName", label: "First Name", type: "text", required: true, priority: "mandatory" },
-  { key: "lastName", label: "Last Name", type: "text", required: true, priority: "mandatory" },
+  { key: "lastName", label: "Last Name", type: "text", required: false, priority: "mandatory" },
   { key: "contactNumber", label: "Contact Number", type: "text", required: true, priority: "mandatory" },
-  { key: "whatsappNumber", label: "WhatsApp Number", type: "text", required: true, priority: "mandatory" },
+  { key: "whatsappNumber", label: "WhatsApp Number", type: "text", required: false, priority: "mandatory" },
   { key: "emailAddress", label: "Email Address", type: "text", required: false, priority: "low" },
-  { key: "currentResidenceArea", label: "Current Residence Area", type: "text", required: true, priority: "high" },
+  { key: "currentResidenceArea", label: "Current Residence Area", type: "text", required: false, priority: "high" },
   {
-    key: "enquiryChannel", label: "Enquiry Channel", type: "select", required: true, priority: "mandatory",
+    key: "enquiryChannel", label: "Enquiry Channel", type: "select", required: false, priority: "mandatory",
     options: [
       { value: "call", label: "Call" },
       { value: "whatsapp", label: "WhatsApp" },
@@ -30,9 +30,10 @@ export const ENQUIRY_CONTACT_FIELDS: CrsFieldConfig[] = [
       { value: "facebook", label: "Facebook" },
       { value: "website", label: "Website" },
       { value: "walkin", label: "Walk-in" },
+      { value: "past_walkin", label: "Past Walk-in" },
     ],
   },
-  { key: "dateOfEnquiry", label: "Date of Enquiry", type: "date", required: true, priority: "mandatory" },
+  { key: "dateOfEnquiry", label: "Date of Enquiry", type: "date", required: false, priority: "mandatory" },
 ];
 
 export const PARKING_FULL_OPTIONS: FieldOption[] = [
@@ -62,24 +63,24 @@ export function getParkingOptions(propertyCategory?: string, bhkConfiguration?: 
 
 export const PROPERTY_REQUIREMENT_FIELDS: CrsFieldConfig[] = [
   {
-    key: "propertyCategory", label: "Property Category", type: "select", required: true, priority: "mandatory",
+    key: "propertyCategory", label: "Property Category", type: "select", required: false, priority: "mandatory",
     options: [
       { value: "residential", label: "Residential" },
       { value: "commercial", label: "Commercial" },
     ],
   },
   {
-    key: "bhkConfiguration", label: "Configuration", type: "select", required: true, priority: "mandatory",
+    key: "bhkConfiguration", label: "Configuration", type: "select", required: false, priority: "mandatory",
     visibleIf: (v) => !!v.propertyCategory,
     options: [],
   },
   {
-    key: "floorPreference", label: "Floor Preference", type: "select", required: true, priority: "high",
+    key: "floorPreference", label: "Floor Preference", type: "select", required: false, priority: "high",
     visibleIf: (v) => !!v.propertyCategory,
     options: [],
   },
   {
-    key: "facingPreference", label: "Facing Preference", type: "select", required: true, priority: "low",
+    key: "facingPreference", label: "Facing Preference", type: "select", required: false, priority: "low",
     options: [
       { value: "north", label: "North" },
       { value: "south", label: "South" },
@@ -89,7 +90,7 @@ export const PROPERTY_REQUIREMENT_FIELDS: CrsFieldConfig[] = [
     ],
   },
   {
-    key: "requiredTower", label: "Required Tower", type: "chips", required: true, priority: "mandatory",
+    key: "requiredTower", label: "Required Tower", type: "chips", required: false, priority: "mandatory",
     visibleIf: (v) => !!v.propertyCategory,
     options: [
       { value: "A", label: "A" },
@@ -101,7 +102,7 @@ export const PROPERTY_REQUIREMENT_FIELDS: CrsFieldConfig[] = [
     ],
   },
   {
-    key: "parkingRequired", label: "Parking Required", type: "select", required: true, priority: "high",
+    key: "parkingRequired", label: "Parking Required", type: "select", required: false, priority: "high",
     options: [
       { value: "none", label: "None" },
       { value: "1slot", label: "1 Slot" },
@@ -113,9 +114,9 @@ export const PROPERTY_REQUIREMENT_FIELDS: CrsFieldConfig[] = [
 ];
 
 export const BUDGET_FINANCIAL_FIELDS: CrsFieldConfig[] = [
-  { key: "budgetSale", label: "Budget — Sale (if buying)", type: "number", unit: "₹", required: true, priority: "mandatory", visibleIf: (v) => !v.requirementType || v.requirementType === "buy" },
-  { key: "budgetMonthlyRent", label: "Budget — Monthly Rent (if renting)", type: "number", unit: "₹", required: true, priority: "mandatory", visibleIf: (v) => !v.requirementType || v.requirementType === "rent" },
-  { key: "depositAmount", label: "Deposit Amount Acceptable", type: "number", unit: "₹", required: true, priority: "mandatory", visibleIf: (v) => !v.requirementType || v.requirementType === "rent" || v.requirementType === "lease" },
+  { key: "budgetSale", label: "Budget — Sale (if buying)", type: "number", unit: "₹", required: false, priority: "mandatory", visibleIf: (v) => !v.requirementType || v.requirementType === "buy" },
+  { key: "budgetMonthlyRent", label: "Budget — Monthly Rent (if renting)", type: "number", unit: "₹", required: false, priority: "mandatory", visibleIf: (v) => !v.requirementType || v.requirementType === "rent" },
+  { key: "depositAmount", label: "Deposit Amount Acceptable", type: "number", unit: "₹", required: false, priority: "mandatory", visibleIf: (v) => !v.requirementType || v.requirementType === "rent" || v.requirementType === "lease" },
   {
     key: "budgetFlexibility", label: "Budget Flexibility", type: "select", priority: "high",
     options: [
@@ -124,9 +125,9 @@ export const BUDGET_FINANCIAL_FIELDS: CrsFieldConfig[] = [
       { value: "open_to_negotiation", label: "Open to negotiation" },
     ],
   },
-  { key: "cibilScore", label: "CIBIL Score (if buying)", type: "number", required: true, priority: "mandatory", allowUndisclosed: true, visibleIf: (v) => !v.requirementType || v.requirementType === "buy" },
+  { key: "cibilScore", label: "CIBIL Score (if buying)", type: "number", required: false, priority: "mandatory", allowUndisclosed: true, visibleIf: (v) => !v.requirementType || v.requirementType === "buy" },
   {
-    key: "incomeSource", label: "Income Source (if buying)", type: "select", required: true, priority: "mandatory", visibleIf: (v) => !v.requirementType || v.requirementType === "buy",
+    key: "incomeSource", label: "Income Source (if buying)", type: "select", required: false, priority: "mandatory", visibleIf: (v) => !v.requirementType || v.requirementType === "buy",
     options: [
       { value: "salaried", label: "Salaried" },
       { value: "self_employed", label: "Self-Employed" },
@@ -134,10 +135,10 @@ export const BUDGET_FINANCIAL_FIELDS: CrsFieldConfig[] = [
       { value: "other", label: "Other" },
     ],
   },
-  { key: "monthlyIncome", label: "Monthly Income (approx.)", type: "number", unit: "₹", required: true, priority: "mandatory", allowUndisclosed: true, visibleIf: (v) => !v.requirementType || v.requirementType === "buy" },
+  { key: "monthlyIncome", label: "Monthly Income (approx.)", type: "number", unit: "₹", required: false, priority: "mandatory", allowUndisclosed: true, visibleIf: (v) => !v.requirementType || v.requirementType === "buy" },
   { key: "employerBusinessName", label: "Employer / Business Name", type: "text", priority: "high", allowUndisclosed: true, visibleIf: (v) => !v.requirementType || v.requirementType === "buy" },
   {
-    key: "payslipAvailable", label: "Payslip Available (if buying)", type: "select", required: true, priority: "mandatory", allowUndisclosed: true, visibleIf: (v) => !v.requirementType || v.requirementType === "buy",
+    key: "payslipAvailable", label: "Payslip Available (if buying)", type: "select", required: false, priority: "mandatory", allowUndisclosed: true, visibleIf: (v) => !v.requirementType || v.requirementType === "buy",
     options: [
       { value: "yes", label: "Yes" },
       { value: "no", label: "No" },
@@ -154,7 +155,7 @@ export const BUDGET_FINANCIAL_FIELDS: CrsFieldConfig[] = [
 
 export const LIFESTYLE_PERSONAL_FIELDS: CrsFieldConfig[] = [
   {
-    key: "occupationType", label: "Occupation Type", type: "select", required: true, priority: "mandatory", allowUndisclosed: true,
+    key: "occupationType", label: "Occupation Type", type: "select", required: false, priority: "mandatory", allowUndisclosed: true,
     options: [
       { value: "working_professional", label: "Working Professional" },
       { value: "business", label: "Business" },
@@ -170,7 +171,7 @@ export const LIFESTYLE_PERSONAL_FIELDS: CrsFieldConfig[] = [
 
 export const VISIT_DEAL_FIELDS: CrsFieldConfig[] = [
   {
-    key: "expectedMoveInDate", label: "Expected Move-In / Possession Date", type: "select", required: true, priority: "mandatory",
+    key: "expectedMoveInDate", label: "Expected Move-In / Possession Date", type: "select", required: false, priority: "mandatory",
     options: [
       { value: "immediate", label: "Immediate" },
       { value: "within_1month", label: "Within 1 month" },
@@ -179,15 +180,16 @@ export const VISIT_DEAL_FIELDS: CrsFieldConfig[] = [
     ],
   },
   {
-    key: "visitStatus", label: "Visit Status", type: "select", required: true, priority: "mandatory",
+    key: "visitStatus", label: "Visit Status", type: "select", required: false, priority: "mandatory",
     options: [
       { value: "scheduled", label: "Schedule" },
       { value: "visit", label: "Site Visit" },
+      { value: "visited", label: "Visited" },
       { value: "not_required", label: "Not Required" },
     ],
   },
   {
-    key: "dealStatus", label: "Deal Status", type: "select", required: true, priority: "mandatory",
+    key: "dealStatus", label: "Deal Status", type: "select", required: false, priority: "mandatory",
     options: [
       { value: "active", label: "Active" },
       { value: "closed_won", label: "Closed-Won" },
@@ -196,7 +198,7 @@ export const VISIT_DEAL_FIELDS: CrsFieldConfig[] = [
     ],
   },
   {
-    key: "leadCategory", label: "Lead Category", type: "chips", required: true, priority: "mandatory",
+    key: "leadCategory", label: "Lead Category", type: "chips", required: false, priority: "mandatory",
     options: [
       { value: "hot", label: "HOT" },
       { value: "warm", label: "WARM" },

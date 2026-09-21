@@ -92,9 +92,6 @@ export function calculateCompletion(values: Record<string, any>): CompletionResu
     const diff = mandatoryTotal - mandatoryCompleted;
     blockReasons.push(`${diff} mandatory field${diff > 1 ? "s are" : " is"} still incomplete.`);
   }
-  if (percentage < 80) {
-    blockReasons.push("You need at least 80% completion.");
-  }
 
   return {
     total,
@@ -103,7 +100,7 @@ export function calculateCompletion(values: Record<string, any>): CompletionResu
     optional: { total: optionalTotal, completed: optionalCompleted },
     percentage,
     sections,
-    isReady: mandatoryCompleted === mandatoryTotal && percentage >= 80,
+    isReady: mandatoryCompleted === mandatoryTotal,
     blockReasons,
   };
 }

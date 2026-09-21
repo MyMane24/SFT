@@ -119,7 +119,7 @@ export default function CrsDashboard({ stats: _stats }: { stats: any }) {
         else if (ch === "whatsapp") sources.whatsapp++;
         else if (ch === "telephony" || ch === "call" || ch === "phone") sources.telephony++;
         else if (ch === "social" || ch === "meta" || ch === "instagram" || ch === "facebook") sources.social++;
-        else if (ch === "walkin") sources.walkin++;
+        else if (ch === "walkin" || ch === "past_walkin") sources.walkin++;
         else sources.imported++;
       });
       setData({ total, pending, completed, newToday: newToday || 0, followUps: arr.filter(l => l.followUpDate).length, siteVisits: arr.filter(l => { const s = normalizeStatus(l.status); return s === 4 || s === 5; }).length, hotLeads: arr.filter(l => normalizeStatus(l.quality) === 3).length, warmLeads: arr.filter(l => normalizeStatus(l.quality) === 2).length, sources });

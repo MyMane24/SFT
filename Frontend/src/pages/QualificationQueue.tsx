@@ -131,7 +131,7 @@ export default function QualificationQueue() {
           mobileNumber: lead.mobileNumber,
           email: lead.email || "",
           city: lead.city || "",
-          sourceChannel: lead.sourceChannel || "bulk_import",
+          sourceChannel: "past_walkin",
         },
       },
     });

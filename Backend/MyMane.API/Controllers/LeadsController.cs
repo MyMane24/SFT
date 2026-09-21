@@ -132,6 +132,7 @@ public sealed class LeadsController : ControllerBase
             UtmData = request.UtmData,
             Notes = request.Notes,
             WizardData = request.WizardData,
+            IsImported = request.IsImported,
             Status = LeadStatus.NewLead
         };
 
@@ -780,6 +781,7 @@ public sealed class LeadsController : ControllerBase
                     var updatedWizard = BuildWizardData(decision.Data);
                     if (updatedWizard is not null)
                         existing.WizardData = updatedWizard;
+                    existing.IsImported = true;
                     existing.UpdatedAt = DateTime.UtcNow;
                     result.Created++;
                 }
@@ -812,6 +814,7 @@ public sealed class LeadsController : ControllerBase
                 Notes = NullIfEmpty(decision.Data.Notes),
                 WizardData = wizardData,
                 AssignedToUserId = null,
+                IsImported = true,
                 Status = LeadStatus.Unqualified,
                 FollowUpDate = null,
                 CreatedAt = DateTime.UtcNow,

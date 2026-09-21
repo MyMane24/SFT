@@ -117,7 +117,7 @@ export default function LeadSourceView() {
   const sourceData = allLeads.filter(l =>
     isPending ? l.stageValue < 8 : l.stageValue >= 8
   );
-  let filteredLeads = sourceData.filter(l => l.touchpoint === source || (source === "whatsapp" && l.sourceType === "whatsapp"));
+  let filteredLeads = sourceData.filter(l => l.touchpoint === source || (source === "walkin" && l.touchpoint === "past_walkin") || (source === "whatsapp" && l.sourceType === "whatsapp"));
 
   // Apply filters
   if (filters.search) {

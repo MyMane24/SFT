@@ -36,6 +36,7 @@ export interface Lead {
   assignedToUserId: number | null;
   followUpDate: string | null;
   status: number;
+  isImported?: boolean;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
@@ -56,6 +57,7 @@ export interface LeadRequest {
   adSource?: string;
   utmData?: string;
   notes?: string;
+  isImported?: boolean;
 }
 
 export interface Property {

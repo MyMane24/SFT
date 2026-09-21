@@ -5,6 +5,7 @@ import { Card } from "../components/ui/Card";
 import { useAuth } from "../hooks/useAuth";
 import { apiService } from "../services/api";
 import { normalizeStatus } from "../utils/normalizeStatus";
+import { INVENTORY_UNITS } from "../data/inventoryUnits";
 
 type Row = {
   id: number | string;
@@ -21,6 +22,7 @@ type Row = {
   flatNo?: string;
   isInventoryOnly?: boolean;
   inventorySlNo?: number;
+  isImported?: boolean;
 };
 
 const STAGE_LABELS: Record<number, string> = { 8: "Paid", 9: "Closed", 10: "Lost" };
@@ -48,7 +50,7 @@ function mapSourceChannel(sc: string): SourceKey {
   if (s === "whatsapp") return "whatsapp";
   if (s === "call" || s === "telephony" || s === "phone") return "phone";
   if (s === "instagram" || s === "facebook" || s === "social" || s === "meta") return "social";
-  if (s === "walkin" || s === "walk-in") return "walkin";
+  if (s === "walkin" || s === "walk-in" || s === "past_walkin") return "walkin";
   return "phone";
 }
 
@@ -87,28 +89,34 @@ export default function CompletedLeads() {
         budget: l.budget ? `₹${Number(l.budget).toLocaleString("en-IN")}` : "—",
         location: l.city || "—",
         inventorySlNo: l.inventorySlNo ?? undefined,
+        isImported: l.isImported === true,
       }));
 
       const linkedSlNos = new Set(leadRows.map(r => r.inventorySlNo).filter((v): v is number => v != null));
+      const unitLookup = new Map(INVENTORY_UNITS.map(u => [u.slNo, u]));
 
       const inventoryRows: Row[] = invArr
         .filter((u: any) => u.status === "sold" && u.buyerName && !linkedSlNos.has(u.slNo))
-        .map((u: any) => ({
-          id: `inv-${u.slNo}`,
-          leadNumber: `FLAT-${u.slNo}`,
-          leadName: u.buyerName,
-          phone: u.buyerPhone || "—",
-          stage: "Closed",
-          stageValue: 9,
-          sourceChannel: "walkin",
-          assignedFE: "—",
-          createdOn: u.updatedAt ? new Date(u.updatedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—",
-          budget: "—",
-          location: "—",
-          flatNo: `SlNo ${u.slNo}`,
-          isInventoryOnly: true,
-          inventorySlNo: u.slNo,
-        }));
+        .map((u: any) => {
+          const detail = unitLookup.get(u.slNo);
+          const tower = detail?.unitNo?.charAt(0) ?? "";
+          return {
+            id: `inv-${u.slNo}`,
+            leadNumber: detail?.unitNo || `FLAT-${u.slNo}`,
+            leadName: u.buyerName,
+            phone: u.buyerPhone || "—",
+            stage: "Closed",
+            stageValue: 9,
+            sourceChannel: "walkin",
+            assignedFE: "—",
+            createdOn: u.updatedAt ? new Date(u.updatedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—",
+            budget: "—",
+            location: "—",
+            flatNo: detail ? `Wing ${tower} · Floor ${detail.floorNo} · ${detail.unitType}` : `SlNo ${u.slNo}`,
+            isInventoryOnly: true,
+            inventorySlNo: u.slNo,
+          };
+        });
 
       setAllRows([...leadRows, ...inventoryRows]);
     } catch { setAllRows([]); }
@@ -262,6 +270,11 @@ export default function CompletedLeads() {
                     <td className="px-4 py-3"><span className="text-xs font-mono text-gray-500">{row.leadNumber}</span></td>
                     <td className="px-4 py-3">
                       <span className="font-medium text-gray-900">{row.leadName}</span>
+                      {row.isImported && (
+                        <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">
+                          Past visit
+                        </span>
+                      )}
                       {row.flatNo ? (
                         <span className="block text-xs text-gray-400 mt-0.5">{row.flatNo}</span>
                       ) : (

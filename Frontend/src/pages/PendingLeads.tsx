@@ -58,7 +58,7 @@ function mapSourceChannelToCategory(sc: string): SourceKey {
   if (s === "whatsapp") return "whatsapp";
   if (s === "call" || s === "telephony" || s === "phone") return "phone";
   if (s === "instagram" || s === "facebook" || s === "social" || s === "meta") return "social";
-  if (s === "walkin" || s === "walk-in") return "walkin";
+  if (s === "walkin" || s === "walk-in" || s === "past_walkin") return "walkin";
   return "phone";
 }
 
@@ -74,6 +74,7 @@ export default function PendingLeads() {
   const [viewWa, setViewWa] = useState<any>(null);
   const [fieldAssociates, setFieldAssociates] = useState<any[]>([]);
   const [showUnqualified, setShowUnqualified] = useState(false);
+  const [showImportedOnly, setShowImportedOnly] = useState(false);
 
   const loadLeads = useCallback(async (signal?: AbortSignal) => {
     if (!token) return;
@@ -257,7 +258,8 @@ export default function PendingLeads() {
   // Counts per category
   const qualifiedRows = allRows.filter(r => r.stageValue !== 11);
   const unqualifiedRows = allRows.filter(r => r.stageValue === 11);
-  const visibleRows = showUnqualified ? allRows : qualifiedRows;
+  const importedRows = allRows.filter(r => (r.rawData as any)?.isImported === true);
+  const visibleRows = showImportedOnly ? importedRows : (showUnqualified ? allRows : qualifiedRows);
   const counts = {
     all: visibleRows.length,
     website: visibleRows.filter(r => r.sourceChannel === "website").length,
@@ -370,6 +372,20 @@ export default function PendingLeads() {
                 </span>
               )}
             </label>
+            <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none ml-2">
+              <input
+                type="checkbox"
+                checked={showImportedOnly}
+                onChange={() => setShowImportedOnly(v => !v)}
+                className="w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+              />
+              Past walk-ins
+              {importedRows.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">
+                  {importedRows.length}
+                </span>
+              )}
+            </label>
           </div>
 
           {/* Table */}
@@ -418,6 +434,11 @@ export default function PendingLeads() {
                         </td>
                         <td className="px-4 py-3">
                           <span className="font-medium text-gray-900">{row.leadName}</span>
+                          {(row.rawData as any)?.isImported && (
+                            <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">
+                              Past visit
+                            </span>
+                          )}
                           {row.budget && row.budget !== "—" && (
                             <span className="block text-xs text-gray-400 mt-0.5">{row.budget}</span>
                           )}

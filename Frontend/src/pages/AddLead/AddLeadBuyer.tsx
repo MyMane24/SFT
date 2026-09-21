@@ -59,7 +59,7 @@ export default function AddLeadBuyer() {
         whatsappNumber: qData.mobileNumber || "",
         emailAddress: qData.email || "",
         currentResidenceArea: qData.city || "",
-        enquiryChannel: qData.sourceChannel || "bulk_import",
+        enquiryChannel: qData.sourceChannel || "walkin",
         dateOfEnquiry: new Date().toISOString().slice(0, 10),
       });
       setLoaded(true);
@@ -138,6 +138,7 @@ export default function AddLeadBuyer() {
     setError(null);
     try {
       const payload = mapWizardToLeadRequest(values, 2);
+      if (qualificationLeadIdRef.current) payload.isImported = true;
       const res = await apiService.createLead(token, payload);
       const leadId = (res as any)?.id ?? (res as any)?.data?.id;
       const leadNumber = (res as any)?.leadNumber ?? (res as any)?.data?.leadNumber;

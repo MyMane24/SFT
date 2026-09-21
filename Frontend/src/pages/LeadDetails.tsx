@@ -271,7 +271,7 @@ export default function LeadDetails() {
   const sourceLabels: Record<string, string> = {
     website: "Website", whatsapp: "WhatsApp", call: "Phone Calls", telephony: "Phone Calls",
     instagram: "Social Media", facebook: "Social Media", social: "Social Media", meta: "Social Media", manual: "Manual Entry",
-    walkin: "Walk-in",
+    walkin: "Walk-in", past_walkin: "Past Walk-in",
   };
   const rawSource = lead?.sourceChannel || state?.source || "website";
   const sourceLabel = sourceLabels[rawSource.toLowerCase()] || rawSource;
@@ -822,6 +822,11 @@ export default function LeadDetails() {
           <div className="flex-1 min-w-0">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
               <h1 className="text-2xl font-bold text-gray-900 truncate">{lead.name}</h1>
+              {(lead as any).isImported && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">
+                  Past visit
+                </span>
+              )}
               <StatusBadge stage={stageStr} />
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2">
@@ -1079,7 +1084,7 @@ export default function LeadDetails() {
                           <EditRowText fieldKey="contactNumber" value={editContactValues.contactNumber} onChange={setContact} type="tel" />
                           <EditRowText fieldKey="whatsappNumber" value={editContactValues.whatsappNumber} onChange={setContact} type="tel" />
                           <EditRowText fieldKey="emailAddress" value={editContactValues.emailAddress} onChange={setContact} type="email" />
-                          <EditRowSelect fieldKey="enquiryChannel" value={editContactValues.enquiryChannel} onChange={setContact} options={[{ value: "Call", label: "Call" }, { value: "WhatsApp", label: "WhatsApp" }, { value: "Instagram", label: "Instagram" }, { value: "Facebook", label: "Facebook" }, { value: "Website", label: "Website" }, { value: "Walk-in", label: "Walk-in" }]} placeholder="Select Channel" />
+                          <EditRowSelect fieldKey="enquiryChannel" value={editContactValues.enquiryChannel} onChange={setContact} options={[{ value: "Call", label: "Call" }, { value: "WhatsApp", label: "WhatsApp" }, { value: "Instagram", label: "Instagram" }, { value: "Facebook", label: "Facebook" }, { value: "Website", label: "Website" }, { value: "Walk-in", label: "Walk-in" }, { value: "past_walkin", label: "Past Walk-in" }]} placeholder="Select Channel" />
                           <EditRowText fieldKey="dateOfEnquiry" value={editContactValues.dateOfEnquiry} onChange={setContact} type="date" />
                           <EditRowChips fieldKey="leadCategory" value={editContactValues.leadCategory} onChange={setContact} options={[{ value: "HOT", label: "HOT" }, { value: "WARM", label: "WARM" }, { value: "COLD", label: "COLD" }]} />
                           <EditRowSelect fieldKey="occupationType" value={editContactValues.occupationType} onChange={setContact} options={[{ value: "Working Professional", label: "Working Professional" }, { value: "Business", label: "Business" }, { value: "Doctor", label: "Doctor" }, { value: "Engineer", label: "Engineer" }, { value: "Lawyer", label: "Lawyer" }, { value: "Govt Employee", label: "Govt Employee" }, { value: "IT Sector", label: "IT Sector" }, { value: "Other", label: "Other" }]} placeholder="Select Occupation" />

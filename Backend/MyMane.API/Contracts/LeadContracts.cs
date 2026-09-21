@@ -16,7 +16,8 @@ public sealed record LeadRequest(
     string? AdSource,
     string? UtmData,
     string? Notes,
-    string? WizardData);
+    string? WizardData,
+    bool IsImported = false);
 
 public sealed record LeadStatusRequest(LeadStatus Status, int? InventorySlNo = null);
 public sealed record LeadAssignRequest(int? AssignedToUserId);
